@@ -18,6 +18,7 @@
 "allow_local_network" = "允许本地网络";
 "allow_clipboard_access" = "允许剪贴板访问";
 "allow_browser_automation" = "允许浏览器自动化";
+"allow_safari_accessibility" = "使用辅助功能访问 Safari 标签页";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "取消配对所有设备…";

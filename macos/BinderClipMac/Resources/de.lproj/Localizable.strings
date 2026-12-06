@@ -18,6 +18,7 @@
 "allow_local_network" = "Lokales Netzwerk erlauben";
 "allow_clipboard_access" = "Zugriff auf Zwischenablage erlauben";
 "allow_browser_automation" = "Browser-Automatisierung erlauben";
+"allow_safari_accessibility" = "Bedienungshilfen für Safari-Tabs verwenden";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Alle Geräte trennen…";

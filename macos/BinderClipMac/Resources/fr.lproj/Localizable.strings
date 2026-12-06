@@ -18,6 +18,7 @@
 "allow_local_network" = "Autoriser le réseau local";
 "allow_clipboard_access" = "Autoriser l’accès au presse-papiers";
 "allow_browser_automation" = "Autoriser l’automatisation du navigateur";
+"allow_safari_accessibility" = "Utiliser l’accessibilité pour les onglets Safari";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Dissocier tous les appareils…";

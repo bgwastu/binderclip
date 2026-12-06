@@ -27,7 +27,7 @@ final class SecureWebSocketTests: XCTestCase {
         let (server, roster, directory, defaults, suite) = isolated()
         defer { server.stop(); defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
         let page = try XCTUnwrap(URL(string: "https://example.com/test-tab"))
-        var tabResponses: [BrowserTabReader.RemoteResult] = [.disabled, .page(page)]
+        var tabResponses: [BrowserTabReader.RemoteResult] = [.disabled, .safariAccessibilityRequired, .page(page)]
         server.onBrowserTabRequest = { done in done(tabResponses.removeFirst()) }
         let ready = expectation(description: "listener ready")
         var port: UInt16?
@@ -58,7 +58,7 @@ final class SecureWebSocketTests: XCTestCase {
         XCTAssertEqual(auth?["type"] as? String, "auth_ok")
         XCTAssertEqual(auth?["browserTab"] as? Int, 1)
 
-        for expected in [["error": "disabled"], ["url": page.absoluteString]] {
+        for expected in [["error": "disabled"], ["error": "safari_accessibility"], ["url": page.absoluteString]] {
             let id = UUID().uuidString
             try await socket.send(.string(encrypted(["type": "browser_tab_request", "id": id])))
             let reply = try json(await socket.receive())

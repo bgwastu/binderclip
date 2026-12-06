@@ -234,6 +234,7 @@
     <string name="opening_mac_tab">Abrindo aba do Mac…</string>
     <string name="mac_tab_disabled">Ative o compartilhamento de abas no BinderClip do Mac.</string>
     <string name="mac_tab_permission">Permita que o BinderClip controle o navegador nos ajustes de Automação do macOS.</string>
+    <string name="mac_tab_safari_accessibility">No Mac, selecione Usar Acessibilidade para abas do Safari no BinderClip e ative o BinderClip nos Ajustes do Sistema.</string>
     <string name="mac_tab_unavailable">Não há nenhuma página aberta em um navegador compatível no Mac.</string>
     <string name="mac_tab_request_failed">Não foi possível obter a aba do Mac. Tente novamente.</string>
     <string name="mac_tab_no_browser">Nenhum navegador está disponível para abrir a aba do Mac.</string>

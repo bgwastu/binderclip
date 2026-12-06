@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import ServiceManagement
 import Sparkle
 import UserNotifications
@@ -162,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         transport.onLocalNetworkPermissionRequired = { [weak self] required in
             DispatchQueue.main.async { self?.localNetworkPermissionRequired = required }
         }
+        browserTabs.useSafariAccessibility = AppProfile.current.defaults.bool(forKey: "use-safari-accessibility")
         browserTabs.onAutomationPermission = { [weak self] required in
             self?.automationPermissionRequired = required
         }
@@ -574,6 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         command("clipboard_auto_apply", #selector(toggleAutoApplyClipboard), in: settings).state = autoApplyClipboard ? .on : .off
         command("transfers_notify", #selector(toggleTransferNotifications), in: settings).state = transferNotifications ? .on : .off
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
+        command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
         if !AppProfile.current.isDebug {
             command("launch_at_login", #selector(toggleLaunchAtLogin), in: settings).state = SMAppService.mainApp.status == .enabled ? .on : .off
         }
@@ -866,6 +869,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         } else {
             openPrivacySettings()
         }
+    }
+
+    @objc private func toggleSafariAccessibility() {
+        let enabled = !browserTabs.useSafariAccessibility
+        browserTabs.useSafariAccessibility = enabled
+        AppProfile.current.defaults.set(enabled, forKey: "use-safari-accessibility")
+        if enabled {
+            automationPermissionRequired = false
+            if !AXIsProcessTrusted(),
+               let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+            browserTabs.refresh()
+        }
+        scheduleStateRefresh()
     }
 
     @objc private func checkForUpdates() {

@@ -18,6 +18,7 @@
 "allow_local_network" = "Разрешить локальную сеть";
 "allow_clipboard_access" = "Разрешить доступ к буферу обмена";
 "allow_browser_automation" = "Разрешить автоматизацию браузера";
+"allow_safari_accessibility" = "Использовать универсальный доступ для вкладок Safari";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Разорвать пару со всеми устройствами…";

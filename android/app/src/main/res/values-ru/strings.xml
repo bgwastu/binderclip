@@ -236,6 +236,7 @@
     <string name="opening_mac_tab">Открываем вкладку Mac…</string>
     <string name="mac_tab_disabled">Включите общий доступ к вкладкам в BinderClip на Mac.</string>
     <string name="mac_tab_permission">Разрешите BinderClip управлять браузером в настройках автоматизации macOS.</string>
+    <string name="mac_tab_safari_accessibility">На Mac выберите в BinderClip «Использовать универсальный доступ для вкладок Safari», затем включите BinderClip в системных настройках.</string>
     <string name="mac_tab_unavailable">На Mac нет открытой веб-страницы в поддерживаемом браузере.</string>
     <string name="mac_tab_request_failed">Не удалось получить вкладку Mac. Попробуйте ещё раз.</string>
     <string name="mac_tab_no_browser">Нет браузера, в котором можно открыть вкладку Mac.</string>

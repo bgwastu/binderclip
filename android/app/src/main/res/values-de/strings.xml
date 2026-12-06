@@ -234,6 +234,7 @@
     <string name="opening_mac_tab">Mac-Tab wird geöffnet…</string>
     <string name="mac_tab_disabled">Aktiviere die Tab-Freigabe in BinderClip auf dem Mac.</string>
     <string name="mac_tab_permission">Erlaube BinderClip in den macOS-Einstellungen unter „Automation“, den Browser zu steuern.</string>
+    <string name="mac_tab_safari_accessibility">Wähle auf dem Mac in BinderClip „Bedienungshilfen für Safari-Tabs verwenden“ und aktiviere BinderClip in den Systemeinstellungen.</string>
     <string name="mac_tab_unavailable">Auf dem Mac ist keine Webseite in einem unterstützten Browser geöffnet.</string>
     <string name="mac_tab_request_failed">Der Mac-Tab konnte nicht abgerufen werden. Versuche es erneut.</string>
     <string name="mac_tab_no_browser">Zum Öffnen des Mac-Tabs ist kein Browser verfügbar.</string>

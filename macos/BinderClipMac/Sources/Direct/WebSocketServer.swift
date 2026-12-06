@@ -1205,6 +1205,7 @@ public final class WebSocketServer: @unchecked Sendable {
                     case .disabled: reply["error"] = "disabled"
                     case .unavailable: reply["error"] = "unavailable"
                     case .permissionRequired: reply["error"] = "permission"
+                    case .safariAccessibilityRequired: reply["error"] = "safari_accessibility"
                     }
                     session.sendText(reply)
                 }

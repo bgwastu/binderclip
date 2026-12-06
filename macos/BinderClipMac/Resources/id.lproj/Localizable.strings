@@ -18,6 +18,7 @@
 "allow_local_network" = "Izinkan Jaringan Lokal";
 "allow_clipboard_access" = "Izinkan Akses Papan Klip";
 "allow_browser_automation" = "Izinkan Otomatisasi Peramban";
+"allow_safari_accessibility" = "Gunakan Aksesibilitas untuk Tab Safari";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Putuskan Semua Perangkat…";

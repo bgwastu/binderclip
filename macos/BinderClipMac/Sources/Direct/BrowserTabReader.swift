@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import CoreServices
 
 /// What a device's "Send browser tab" menu item carries: the URL it displays and sends.
@@ -18,6 +19,7 @@ final class BrowserTabReader {
         case disabled
         case unavailable
         case permissionRequired
+        case safariAccessibilityRequired
     }
 
     struct Tab {
@@ -48,6 +50,7 @@ final class BrowserTabReader {
     var onAutomationPermission: ((Bool) -> Void)?
     /// Called on the main queue after each read, with nil when no browser has a page open.
     var onRead: ((Tab?) -> Void)?
+    var useSafariAccessibility = false
 
     private(set) var cached: Tab?
 
@@ -106,7 +109,7 @@ final class BrowserTabReader {
         lastActiveBrowser = bundleID
     }
 
-    /// Called on the main queue. Remote requests can only use Automation permission already granted.
+    /// Called on the main queue. Remote requests can only use permissions already granted.
     func readForPeer(_ done: @escaping (RemoteResult) -> Void) {
         let workspace = NSWorkspace.shared
         let frontmost = workspace.frontmostApplication?.bundleIdentifier
@@ -121,17 +124,25 @@ final class BrowserTabReader {
             return done(.unavailable)
         }
         let pid = app.processIdentifier
+        let useAccessibility = useSafariAccessibility
         remoteReadInFlight = true
         remoteQueue.async { [weak self] in
-            let result = Self.readForPeer(browser, pid: pid)
+            let result = Self.readForPeer(browser, pid: pid, useAccessibility: useAccessibility)
             DispatchQueue.main.async {
-                self?.remoteReadInFlight = false
-                done(result)
+                guard let self else { return done(.unavailable) }
+                self.remoteReadInFlight = false
+                done(!browser.isChromium && useAccessibility != self.useSafariAccessibility ? .unavailable : result)
             }
         }
     }
 
-    private static func readForPeer(_ browser: Browser, pid: pid_t) -> RemoteResult {
+    private static func readForPeer(_ browser: Browser, pid: pid_t, useAccessibility: Bool) -> RemoteResult {
+        if !browser.isChromium, useAccessibility {
+            guard AXIsProcessTrusted() else { return .safariAccessibilityRequired }
+            guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == browser.bundleId,
+                  let url = safariWindowURL(pid: pid) else { return .unavailable }
+            return .page(url)
+        }
         guard let target = tabURLSpecifier(isChromium: browser.isChromium) else { return .unavailable }
         let event = NSAppleEventDescriptor(
             eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),
@@ -147,11 +158,11 @@ final class BrowserTabReader {
         let status = AESendMessage(request, &reply, options, 4 * 60)
         if status != noErr {
             AEDisposeDesc(&reply)
-            return automationDenied(Int(status)) ? .permissionRequired : .unavailable
+            return readFailure(Int(status), browser: browser)
         }
         let result = NSAppleEventDescriptor(aeDescNoCopy: &reply)
         if let error = result.paramDescriptor(forKeyword: AEKeyword(keyErrorNumber))?.int32Value, error != 0 {
-            return automationDenied(Int(error)) ? .permissionRequired : .unavailable
+            return readFailure(Int(error), browser: browser)
         }
         guard let url = url(fromAppleScriptResult: result.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue),
               url.absoluteString.utf8.count <= 8192 else { return .unavailable }
@@ -160,6 +171,45 @@ final class BrowserTabReader {
 
     private static func automationDenied(_ error: Int) -> Bool {
         error == errAEEventNotPermitted || error == errAEEventWouldRequireUserConsent
+    }
+
+    private static func readFailure(_ error: Int, browser: Browser) -> RemoteResult {
+        if automationDenied(error) { return .permissionRequired }
+        return error == errAETimeout && !browser.isChromium ? .safariAccessibilityRequired : .unavailable
+    }
+
+    /// Reads the visible top-level web area. The address field can contain an unfinished edit, and
+    /// nested web areas can contain frames for a different site.
+    private static func safariWindowURL(pid: pid_t) -> URL? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.2)
+        let deadline = DispatchTime.now() + 1.5
+        func value(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
+            guard DispatchTime.now() < deadline else { return nil }
+            var result: CFTypeRef?
+            return AXUIElementCopyAttributeValue(element, key as CFString, &result) == .success ? result : nil
+        }
+
+        guard let window = value(app, kAXFocusedWindowAttribute) ?? value(app, kAXMainWindowAttribute),
+              CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+        var elements = [window as! AXUIElement]
+        var page: URL?
+        var index = 0
+        while index < elements.count, index < 100, DispatchTime.now() < deadline {
+            let element = elements[index]
+            index += 1
+            guard let role = value(element, kAXRoleAttribute) as? String else { continue }
+            if role == "AXWebArea" {
+                let address = value(element, kAXURLAttribute)
+                let raw = (address as? URL)?.absoluteString ?? address as? String
+                guard let url = url(fromAppleScriptResult: raw), url.absoluteString.utf8.count <= 8192 else { continue }
+                if let page, page != url { return nil }
+                page = url
+            } else if role != kAXToolbarRole {
+                elements.append(contentsOf: value(element, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            }
+        }
+        return index == elements.count ? page : nil
     }
 
     private static func tabURLSpecifier(isChromium: Bool) -> NSAppleEventDescriptor? {
@@ -195,11 +245,17 @@ final class BrowserTabReader {
             return
         }
         readInFlight = true
+        let useAccessibility = useSafariAccessibility
         queue.async { [weak self] in
-            let read = Self.read()
+            let read = Self.read(useAccessibility: useAccessibility)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.readInFlight = false
+                if useAccessibility != self.useSafariAccessibility {
+                    self.readQueued = false
+                    self.refresh()
+                    return
+                }
                 self.lastReadAt = Date()
                 self.cached = read.tab
                 self.onRead?(read.tab)
@@ -214,11 +270,19 @@ final class BrowserTabReader {
         }
     }
 
-    private static func read() -> (tab: Tab?, automationRequired: Bool?) {
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    private static func read(useAccessibility: Bool) -> (tab: Tab?, automationRequired: Bool?) {
+        let apps = NSWorkspace.shared.runningApplications
+        let running = Set(apps.compactMap(\.bundleIdentifier))
         let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         var automationRequired: Bool?
         for browser in candidates(running: running, frontmost: frontmost) {
+            if !browser.isChromium, useAccessibility {
+                if AXIsProcessTrusted(), let app = apps.first(where: { $0.bundleIdentifier == browser.bundleId }),
+                   let url = safariWindowURL(pid: app.processIdentifier) {
+                    return (Tab(browser: browser.name, url: url), false)
+                }
+                continue
+            }
             guard let script = NSAppleScript(source: script(for: browser)) else { continue }
             var error: NSDictionary?
             let result = script.executeAndReturnError(&error)

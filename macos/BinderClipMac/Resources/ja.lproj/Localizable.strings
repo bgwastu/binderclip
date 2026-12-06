@@ -18,6 +18,7 @@
 "allow_local_network" = "ローカルネットワークを許可";
 "allow_clipboard_access" = "クリップボードへのアクセスを許可";
 "allow_browser_automation" = "ブラウザの自動操作を許可";
+"allow_safari_accessibility" = "Safariタブにアクセシビリティを使う";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "すべてのデバイスのペアリングを解除…";

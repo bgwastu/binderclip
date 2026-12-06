@@ -233,6 +233,7 @@
     <string name="opening_mac_tab">Macのタブを開いています…</string>
     <string name="mac_tab_disabled">MacのBinderClipでブラウザタブの共有を有効にしてください。</string>
     <string name="mac_tab_permission">macOSの「オートメーション」設定で、BinderClipによるブラウザの操作を許可してください。</string>
+    <string name="mac_tab_safari_accessibility">MacのBinderClipで「Safariタブにアクセシビリティを使う」を選び、「システム設定」でBinderClipを有効にしてください。</string>
     <string name="mac_tab_unavailable">Macの対応ブラウザでWebページが開かれていません。</string>
     <string name="mac_tab_request_failed">Macのタブを取得できませんでした。もう一度お試しください。</string>
     <string name="mac_tab_no_browser">Macのタブを開けるブラウザがありません。</string>

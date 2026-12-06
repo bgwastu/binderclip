@@ -233,6 +233,7 @@
     <string name="opening_mac_tab">Membuka tab Mac…</string>
     <string name="mac_tab_disabled">Aktifkan berbagi tab peramban di BinderClip pada Mac.</string>
     <string name="mac_tab_permission">Izinkan BinderClip mengontrol peramban di pengaturan Otomasi macOS.</string>
+    <string name="mac_tab_safari_accessibility">Di Mac, pilih Gunakan Aksesibilitas untuk Tab Safari di BinderClip, lalu aktifkan BinderClip di Pengaturan Sistem.</string>
     <string name="mac_tab_unavailable">Tidak ada halaman web yang terbuka di peramban yang didukung pada Mac.</string>
     <string name="mac_tab_request_failed">Tab Mac tidak dapat diambil. Coba lagi.</string>
     <string name="mac_tab_no_browser">Tidak ada peramban untuk membuka tab Mac.</string>

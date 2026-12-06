@@ -18,6 +18,7 @@
 "allow_local_network" = "Permitir Rede Local";
 "allow_clipboard_access" = "Permitir Acesso à Área de Transferência";
 "allow_browser_automation" = "Permitir Automação do Navegador";
+"allow_safari_accessibility" = "Usar Acessibilidade para abas do Safari";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Desemparelhar Todos os Dispositivos…";

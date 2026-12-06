@@ -234,6 +234,7 @@
     <string name="opening_mac_tab">Abriendo pestaña del Mac…</string>
     <string name="mac_tab_disabled">Activa la opción de compartir pestañas en BinderClip en el Mac.</string>
     <string name="mac_tab_permission">Permite que BinderClip controle el navegador en los ajustes de Automatización de macOS.</string>
+    <string name="mac_tab_safari_accessibility">En el Mac, elige Usar accesibilidad para las pestañas de Safari en BinderClip y actívalo en Ajustes del Sistema.</string>
     <string name="mac_tab_unavailable">No hay ninguna página web abierta en un navegador compatible en el Mac.</string>
     <string name="mac_tab_request_failed">No se pudo obtener la pestaña del Mac. Inténtalo de nuevo.</string>
     <string name="mac_tab_no_browser">No hay ningún navegador disponible para abrir la pestaña del Mac.</string>

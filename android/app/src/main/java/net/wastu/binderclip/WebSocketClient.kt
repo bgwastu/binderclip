@@ -514,6 +514,7 @@ internal class WebSocketClient(
                 val error = when (json.optString("error")) {
                     "disabled" -> R.string.mac_tab_disabled
                     "permission" -> R.string.mac_tab_permission
+                    "safari_accessibility" -> R.string.mac_tab_safari_accessibility
                     else -> R.string.mac_tab_unavailable
                 }
                 finishBrowserTab(if (url == null) error else 0, url)

@@ -18,6 +18,7 @@
 "allow_local_network" = "Allow Local Network";
 "allow_clipboard_access" = "Allow Clipboard Access";
 "allow_browser_automation" = "Allow Browser Automation";
+"allow_safari_accessibility" = "Use Accessibility for Safari Tabs";
 
 /* More Menu & Actions */
 "unpair_all_devices" = "Unpair All Devices…";
