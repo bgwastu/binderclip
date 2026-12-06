@@ -11,6 +11,10 @@ protocol PhoneFileSystem: AnyObject {
     /// the bytes belong to the version it already holds.
     func readWithAttributes(_ path: String, offset: UInt64, count: Int,
                             _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void)
+    /// `readWithAttributes` for data nobody is waiting for yet (readahead): it may wait behind reads
+    /// that someone is.
+    func prefetch(_ path: String, offset: UInt64, count: Int,
+                  _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void)
 }
 
 extension PhoneFileSystem {
@@ -23,6 +27,11 @@ extension PhoneFileSystem {
                 self.attributes(path) { attributes in done(attributes.map { (data, $0) }) }
             }
         }
+    }
+
+    func prefetch(_ path: String, offset: UInt64, count: Int,
+                  _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
+        readWithAttributes(path, offset: offset, count: count, done)
     }
 }
 

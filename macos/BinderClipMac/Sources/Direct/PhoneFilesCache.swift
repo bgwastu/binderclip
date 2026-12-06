@@ -260,14 +260,14 @@ final class PhoneFilesCache: PhoneFileSystem, @unchecked Sendable {
             let lastBlock = (version.size - 1) / size
             if last < lastBlock {
                 for index in (last + 1)...min(lastBlock, last + UInt64(readaheadBlocks)) {
-                    block(Block(version: version, index: index)) { _ in }
+                    block(Block(version: version, index: index), background: true) { _ in }
                 }
             }
         }
     }
 
     /// On the queue; completes on the queue. Loads one block from disk or from the phone.
-    private func block(_ block: Block, _ done: @escaping (Result<Data, PhoneFileError>) -> Void) {
+    private func block(_ block: Block, background: Bool = false, _ done: @escaping (Result<Data, PhoneFileError>) -> Void) {
         let name = relativeName(block)
         if let data = loadBlock(name) { return done(.success(data)) }
         let first = pendingBlocks[block] == nil
@@ -276,7 +276,8 @@ final class PhoneFilesCache: PhoneFileSystem, @unchecked Sendable {
         let start = block.index * UInt64(blockBytes)
         let length = Int(min(UInt64(blockBytes), block.version.size - start))
         let epoch = self.epoch
-        upstream.readWithAttributes(block.version.path, offset: start, count: length) { result in
+        let fetch = background ? upstream.prefetch : upstream.readWithAttributes
+        fetch(block.version.path, start, length) { result in
             self.queue.async {
                 var answer: Result<Data, PhoneFileError>
                 switch result {

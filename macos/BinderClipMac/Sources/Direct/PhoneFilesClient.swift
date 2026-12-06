@@ -2,7 +2,11 @@ import Foundation
 
 /// Asks one connected phone for files over its WebSocket session. Each request completes exactly once:
 /// with the phone's answer, `.io` on a malformed reply, or `.unreachable` on timeout or disconnect.
-/// Reads are windowed so file data never crowds out heartbeats or clipboard frames.
+/// Reads are windowed so file data never crowds out heartbeats or clipboard frames: the window follows
+/// the measured throughput (about `windowSeconds` of data, within `minimumWindowBytes...windowBytes`),
+/// so a slow link never queues more than the session's liveness budget can absorb. Background reads
+/// (the cache's readahead) only go out when no read someone is waiting for is queued, and never take
+/// more than half the window.
 final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
     private enum Request {
         case list([PhoneDirectoryEntry], (Result<[PhoneDirectoryEntry], PhoneFileError>) -> Void)
@@ -13,6 +17,7 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
 
     private struct Read {
         let path: String
+        var background = false
         let offset: UInt64
         let count: Int
         var data = Data()
@@ -27,9 +32,21 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
     private let queue: DispatchQueue
     private let timeout: TimeInterval
     private let windowBytes: Int
+    private let minimumWindowBytes: Int
+    private let windowSeconds: Double
+    private let now: () -> Date
+    /// The current window: starts at the maximum, then follows the measured throughput.
+    private(set) var currentWindow: Int
+    /// Bytes per second, smoothed; nil until the first busy period has been measured.
+    private var throughput: Double?
+    /// Start of the current busy period and the bytes received in it.
+    private var busySince: Date?
+    private var busyBytes = 0
+    private var backgroundInFlight = 0
     private let sendText: ([String: Any]) -> Void
     private var pending: [UUID: Pending] = [:]
     private var waitingReads: [(UUID, Read)] = []
+    private var waitingBackground: [(UUID, Read)] = []
     private var bytesInFlight = 0
     private var closed = false
     private let stateLock = NSLock()
@@ -48,10 +65,15 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
 
     init(queue: DispatchQueue = DispatchQueue(label: "net.wastu.binderclip.phone-files", qos: .userInitiated),
          timeout: TimeInterval = 10, windowBytes: Int = PhoneFilesProtocol.maximumReadBytes,
+         minimumWindowBytes: Int = 512 * 1024, windowSeconds: Double = 1, now: @escaping () -> Date = Date.init,
          sendText: @escaping ([String: Any]) -> Void) {
         self.queue = queue
         self.timeout = timeout
         self.windowBytes = windowBytes
+        self.minimumWindowBytes = min(minimumWindowBytes, windowBytes)
+        self.windowSeconds = windowSeconds
+        self.now = now
+        self.currentWindow = windowBytes
         self.sendText = sendText
     }
 
@@ -75,12 +97,23 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
 
     func readWithAttributes(_ path: String, offset: UInt64, count: Int,
                             _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
+        enqueueRead(path, offset: offset, count: count, background: false, done)
+    }
+
+    func prefetch(_ path: String, offset: UInt64, count: Int,
+                  _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
+        enqueueRead(path, offset: offset, count: count, background: true, done)
+    }
+
+    private func enqueueRead(_ path: String, offset: UInt64, count: Int, background: Bool,
+                             _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
         queue.async {
             guard !self.closed else { return done(.failure(.unreachable)) }
             guard PhonePath.isValid(path), (1...PhoneFilesProtocol.maximumReadBytes).contains(count) else {
                 return done(.failure(.invalid))
             }
-            self.waitingReads.append((UUID(), Read(path: path, offset: offset, count: count, done: done)))
+            let read = Read(path: path, background: background, offset: offset, count: count, done: done)
+            if background { self.waitingBackground.append((UUID(), read)) } else { self.waitingReads.append((UUID(), read)) }
             self.pumpReads()
         }
     }
@@ -101,11 +134,14 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
             guard !self.closed else { return }
             self.closed = true
             self.setEnabled(false)
-            let requests = self.pending.values.map(\.request) + self.waitingReads.map { Request.read($0.1) }
+            let requests = self.pending.values.map(\.request)
+                + (self.waitingReads + self.waitingBackground).map { Request.read($0.1) }
             self.pending.values.forEach { $0.timeout?.cancel() }
             self.pending.removeAll()
             self.waitingReads.removeAll()
+            self.waitingBackground.removeAll()
             self.bytesInFlight = 0
+            self.backgroundInFlight = 0
             requests.forEach { Self.fail($0, .unreachable) }
         }
     }
@@ -129,11 +165,39 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
     }
 
     private func pumpReads() {
-        while !waitingReads.isEmpty, bytesInFlight == 0 || bytesInFlight + waitingReads[0].1.count <= windowBytes {
-            let (rid, read) = waitingReads.removeFirst()
-            bytesInFlight += read.count
-            send(rid, .read(read), ["type": "fs_read", "path": read.path, "offset": read.offset, "length": read.count])
+        while let next = waitingReads.first, fits(next.1.count) {
+            waitingReads.removeFirst()
+            sendRead(next.0, next.1)
         }
+        // Readahead only fills what is left, and keeps room for the next read someone waits for.
+        while waitingReads.isEmpty, let next = waitingBackground.first, fits(next.1.count),
+              backgroundInFlight == 0 || backgroundInFlight + next.1.count <= currentWindow / 2 {
+            waitingBackground.removeFirst()
+            sendRead(next.0, next.1)
+        }
+    }
+
+    private func fits(_ count: Int) -> Bool { bytesInFlight == 0 || bytesInFlight + count <= currentWindow }
+
+    private func sendRead(_ rid: UUID, _ read: Read) {
+        if bytesInFlight == 0 { busySince = now(); busyBytes = 0 }
+        bytesInFlight += read.count
+        if read.background { backgroundInFlight += read.count }
+        send(rid, .read(read), ["type": "fs_read", "path": read.path, "offset": read.offset, "length": read.count])
+    }
+
+    /// Updates the throughput estimate from the current busy period and resizes the window.
+    private func measure() {
+        guard let since = busySince else { return }
+        let elapsed = now().timeIntervalSince(since)
+        // Too short a sample says more about scheduling than about the link.
+        guard elapsed >= 0.05, busyBytes >= 64 * 1024 else { return }
+        let rate = Double(busyBytes) / elapsed
+        let smoothed = throughput.map { $0 * 0.7 + rate * 0.3 } ?? rate
+        throughput = smoothed
+        currentWindow = max(minimumWindowBytes, min(windowBytes, Int(smoothed * windowSeconds)))
+        busySince = now()
+        busyBytes = 0
     }
 
     /// The deadline restarts on every reply, so a long listing or read only fails if it stalls.
@@ -154,6 +218,9 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
         complete(entry.request)
         if case .read(let read) = entry.request {
             bytesInFlight -= read.count
+            if read.background { backgroundInFlight -= read.count }
+            measure()
+            if bytesInFlight == 0 { busySince = nil }
             pumpReads()
         }
     }
@@ -212,6 +279,7 @@ final class PhoneFilesClient: PhoneFileSystem, @unchecked Sendable {
               frame.offset == read.offset + UInt64(read.data.count),
               read.data.count + frame.payload.count <= read.count else { return protocolFailure(frame.rid) }
         read.data.append(frame.payload)
+        busyBytes += frame.payload.count
         pending[frame.rid]?.request = .read(read)
         armTimeout(frame.rid)
     }
@@ -296,6 +364,13 @@ final class PhoneFilesHub: @unchecked Sendable {
                                 _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
             switch current() {
             case .success(let client): client.readWithAttributes(path, offset: offset, count: count, done)
+            case .failure(let error): done(.failure(error))
+            }
+        }
+        func prefetch(_ path: String, offset: UInt64, count: Int,
+                      _ done: @escaping (Result<(Data, PhoneFileAttributes), PhoneFileError>) -> Void) {
+            switch current() {
+            case .success(let client): client.prefetch(path, offset: offset, count: count, done)
             case .failure(let error): done(.failure(error))
             }
         }

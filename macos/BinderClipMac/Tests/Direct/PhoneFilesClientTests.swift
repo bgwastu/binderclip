@@ -101,6 +101,73 @@ final class PhoneFilesClientTests: XCTestCase {
         wait(for: [second], timeout: 3)
     }
 
+    /// Answers a read with `count` bytes in one go, as fast as the test clock allows.
+    private func complete(_ request: [String: Any], on client: PhoneFilesClient) {
+        let count = request["length"] as! Int
+        var offset = request["offset"] as! UInt64
+        var left = count
+        while left > 0 {
+            let size = min(left, PhoneFilesProtocol.frameDataBytes)
+            client.handleFrame(PhoneFilesProtocol.frame(rid: rid(request), offset: offset, payload: Data(count: size)))
+            offset += UInt64(size); left -= size
+        }
+        client.handle(["type": "fs_read_done", "rid": request["rid"]!, "size": 1 << 30, "mtime": 1])
+    }
+
+    func testBackgroundReadsWaitForReadsSomeoneIsWaitingFor() {
+        let done = expectation(description: "all")
+        done.expectedFulfillmentCount = 4
+        client.read("a", offset: 0, count: 2 << 20) { _ in done.fulfill() } // fills the 2 MiB window
+        let first = waitForSent(1)
+        client.prefetch("ahead", offset: 0, count: 1 << 20) { _ in done.fulfill() }
+        client.prefetch("ahead", offset: 1 << 20, count: 1 << 20) { _ in done.fulfill() }
+        client.read("b", offset: 0, count: 1 << 20) { _ in done.fulfill() }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertEqual(sentMessages().count, 1)
+        complete(first, on: client)
+        _ = waitForSent(3)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        let paths = sentMessages().map { $0["path"] as? String }
+        XCTAssertEqual(paths, ["a", "b", "ahead"], "the user's read goes first; readahead takes at most half the window")
+        complete(sentMessages()[1], on: client)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        XCTAssertEqual(sentMessages().count, 3)
+        complete(sentMessages()[2], on: client)
+        complete(waitForSent(4), on: client)
+        wait(for: [done], timeout: 3)
+    }
+
+    func testTheWindowFollowsTheMeasuredThroughput() {
+        var clock = Date(timeIntervalSince1970: 0)
+        let lock = NSLock()
+        let slow = PhoneFilesClient(timeout: 5, windowBytes: 4 << 20, minimumWindowBytes: 512 << 10,
+                                    now: { lock.lock(); defer { lock.unlock() }; return clock }) { [weak self] message in
+            guard let self else { return }
+            self.lock.lock(); self.sent.append(message); self.lock.unlock()
+        }
+        XCTAssertEqual(slow.currentWindow, 4 << 20)
+        // 1 MiB that takes 4 s: about 256 KiB/s, so the window drops to its minimum.
+        for index in 0..<3 {
+            let done = expectation(description: "read \(index)")
+            slow.read("a", offset: UInt64(index) << 20, count: 1 << 20) { _ in done.fulfill() }
+            let request = waitForSent(index + 1)
+            lock.lock(); clock += 4; lock.unlock()
+            complete(request, on: slow)
+            wait(for: [done], timeout: 3)
+        }
+        XCTAssertEqual(slow.currentWindow, 512 << 10)
+        // A fast link opens it up again.
+        for index in 3..<12 {
+            let done = expectation(description: "read \(index)")
+            slow.read("a", offset: UInt64(index) << 20, count: 1 << 20) { _ in done.fulfill() }
+            let request = waitForSent(index + 1)
+            lock.lock(); clock += 0.1; lock.unlock()
+            complete(request, on: slow)
+            wait(for: [done], timeout: 3)
+        }
+        XCTAssertEqual(slow.currentWindow, 4 << 20)
+    }
+
     func testErrorsMapToPhoneFileErrors() {
         let done = expectation(description: "stat")
         client.attributes("x") { result in
