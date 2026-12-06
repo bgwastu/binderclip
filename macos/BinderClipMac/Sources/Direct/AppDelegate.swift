@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     private var workspaceObservers: [NSObjectProtocol] = []
     private var waitingForUserWake = false
+    private var waitingForPhoneFilesShutdown = false
     private lazy var debugClipboardWindow = DebugClipboardWindow(board: clipboard.pasteboard) { [weak self] in self?.clipboard.sendCurrentClipboard() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -247,11 +248,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         clipboard.start()
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if !waitingForPhoneFilesShutdown {
+            waitingForPhoneFilesShutdown = true
+            phoneFiles.shutdown {
+                DispatchQueue.main.async { sender.reply(toApplicationShouldTerminate: true) }
+            }
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         DiagnosticLog.shared.flush()
         clipboard.stop()
-        phoneFiles.shutdown()
         transport.stop()
     }
 

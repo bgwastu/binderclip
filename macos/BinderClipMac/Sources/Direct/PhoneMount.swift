@@ -75,6 +75,18 @@ final class PhoneMount: @unchecked Sendable {
         }
     }
 
+    /// Renaming a volume can wait for open file handles to close.
+    func unmountIfIdle(_ completion: @escaping (Bool) -> Void) {
+        queue.async {
+            if self.mounted, Darwin.unmount(self.mountPoint.path, 0) != 0, Self.isMountPoint(self.mountPoint) {
+                return completion(false)
+            }
+            self.mounted = false
+            self.discard()
+            completion(true)
+        }
+    }
+
     private func unmountLocked() {
         if mounted {
             Self.forceUnmount(mountPoint)

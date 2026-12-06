@@ -4,9 +4,15 @@ import XCTest
 private final class FakeVolume: PhoneVolume {
     let mountPoint: URL
     private(set) var unmounted = false
+    var busy = false
+    private(set) var idleUnmountAttempts = 0
     init(_ mountPoint: URL) { self.mountPoint = mountPoint }
     func unmount(_ completion: (() -> Void)?) { unmounted = true; completion?() }
-    func unmountNow() { unmounted = true }
+    func unmountIfIdle(_ completion: @escaping (Bool) -> Void) {
+        idleUnmountAttempts += 1
+        if !busy { unmounted = true }
+        completion(!busy)
+    }
 }
 
 final class PhoneFilesManagerTests: XCTestCase {
@@ -31,6 +37,7 @@ final class PhoneFilesManagerTests: XCTestCase {
 
     override func tearDownWithError() throws {
         defaults.removePersistentDomain(forName: suite)
+        PhoneMount.cleanUpLeftovers(in: base.appendingPathComponent("Volumes"))
         try? FileManager.default.removeItem(at: base)
     }
 
@@ -206,7 +213,107 @@ final class PhoneFilesManagerTests: XCTestCase {
         start([phone])
         manager.setShown(true, peerID: phone.id)
         connect(enabled: true)
-        manager.shutdown()
+        let finished = expectation(description: "clean shutdown")
+        manager.shutdown { finished.fulfill() }
+        wait(for: [finished], timeout: 5)
         XCTAssertTrue(volumes[0].unmounted)
+    }
+
+    func testShutdownWaitsForAnInProgressMountToBeRemoved() {
+        start([phone])
+        holdMounts = true
+        manager.setShown(true, peerID: phone.id)
+        connect(enabled: true)
+        let finished = expectation(description: "clean shutdown")
+        var stopped = false
+        manager.shutdown {
+            stopped = true
+            finished.fulfill()
+        }
+        settle()
+        XCTAssertFalse(stopped)
+        pendingMounts.removeFirst()(.failure(.timedOut))
+        wait(for: [finished], timeout: 5)
+        XCTAssertEqual(volumes.count, 1)
+        XCTAssertTrue(volumes.first?.unmounted == true)
+        XCTAssertNil(manager.mountPoint(phone.id))
+    }
+
+    func testRenameWaitsForTheOpenVolumeAndMountsTheLatestName() {
+        start([phone])
+        manager.setShown(true, peerID: phone.id)
+        connect(enabled: true)
+        let original = volumes[0]
+        original.busy = true
+        var renamed = phone
+        renamed.name = "First Name"
+        manager.updatePeers([renamed])
+        settle()
+        XCTAssertEqual(original.idleUnmountAttempts, 1)
+        XCTAssertFalse(original.unmounted)
+        XCTAssertEqual(manager.mountPoint(phone.id)?.lastPathComponent, "Pixel")
+
+        renamed.name = "New Name"
+        manager.updatePeers([renamed])
+        original.busy = false
+        waitUntil { manager.mountPoint(phone.id)?.lastPathComponent == "New Name" }
+        XCTAssertTrue(original.unmounted)
+        XCTAssertEqual(volumes.count, 2)
+    }
+
+    func testRenameKeepsTheMountedPhoneAvailableFromCacheWhenItIsAway() {
+        start([phone])
+        manager.setShown(true, peerID: phone.id)
+        let client = connect(enabled: true)
+        hub.detach(client, peerID: phone.id)
+        settle()
+
+        var renamed = phone
+        renamed.name = "Away Phone"
+        manager.updatePeers([renamed])
+        waitUntil { manager.mountPoint(phone.id)?.lastPathComponent == "Away Phone" }
+        XCTAssertTrue(volumes[0].unmounted)
+        XCTAssertEqual(volumes.count, 2)
+        XCTAssertFalse(hub.isAvailable(phone.id))
+    }
+
+    func testRenameRemountsTheRealVolumeAfterTheFileCloses() throws {
+        guard ProcessInfo.processInfo.environment["BINDERCLIP_NFS_MOUNT_TEST"] == "1" else {
+            throw XCTSkip("Set BINDERCLIP_NFS_MOUNT_TEST=1 to mount through the kernel NFS client")
+        }
+        let source = base.appendingPathComponent("source")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let content = Data("read across a rename".utf8)
+        try content.write(to: source.appendingPathComponent("example.txt"))
+        manager = PhoneFilesManager(hub: hub, cacheRoot: base.appendingPathComponent("cache"),
+                                   volumesDirectory: base.appendingPathComponent("Volumes"), defaults: defaults,
+                                   mounter: { _, name, volumes, done in
+                                       PhoneMount.mount(fileSystem: LocalFolderFileSystem(root: source),
+                                                        name: name, volumes: volumes) { done($0.map { $0 as PhoneVolume }) }
+                                   })
+        start([phone])
+        manager.setShown(true, peerID: phone.id)
+        connect(enabled: true)
+        waitUntil { manager.mountPoint(phone.id) != nil }
+        let original = try XCTUnwrap(manager.mountPoint(phone.id))
+        let file = try FileHandle(forReadingFrom: original.appendingPathComponent("example.txt"))
+        defer { try? file.close() }
+
+        var renamed = phone
+        renamed.name = "Renamed Phone"
+        manager.updatePeers([renamed])
+        settle()
+        XCTAssertEqual(try file.readToEnd(), content)
+        XCTAssertEqual(manager.mountPoint(phone.id), original)
+        try file.close()
+
+        waitUntil { manager.mountPoint(phone.id)?.lastPathComponent == renamed.name }
+        let newMount = try XCTUnwrap(manager.mountPoint(phone.id))
+        XCTAssertFalse(PhoneMount.isMountPoint(original))
+        XCTAssertEqual(try Data(contentsOf: newMount.appendingPathComponent("example.txt")), content)
+        let stopped = expectation(description: "unmounted the replacement")
+        manager.shutdown { stopped.fulfill() }
+        wait(for: [stopped], timeout: 5)
+        XCTAssertFalse(PhoneMount.isMountPoint(newMount))
     }
 }

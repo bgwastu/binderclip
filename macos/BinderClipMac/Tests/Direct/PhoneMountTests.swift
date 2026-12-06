@@ -92,15 +92,25 @@ final class PhoneMountTests: XCTestCase {
         }
         let source = base.appendingPathComponent("source")
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let content = Data("read across a rename attempt".utf8)
+        try content.write(to: source.appendingPathComponent("example.txt"))
         let mounted = expectation(description: "mounted")
         var result: Result<PhoneMount, PhoneMount.MountError>?
         PhoneMount.mount(fileSystem: LocalFolderFileSystem(root: source), name: "Phone",
                          volumes: base.appendingPathComponent("Volumes")) { result = $0; mounted.fulfill() }
         wait(for: [mounted], timeout: 40)
         let mount = try XCTUnwrap(result).get()
-        // Something holding the volume open must not keep it mounted.
-        let handle = open(mount.mountPoint.path, O_RDONLY)
-        defer { if handle >= 0 { close(handle) } }
+        // A normal unmount for a rename must preserve open files; shutdown can force it.
+        let file = try FileHandle(forReadingFrom: mount.mountPoint.appendingPathComponent("example.txt"))
+        defer { try? file.close() }
+        let idle = expectation(description: "checked for open files")
+        mount.unmountIfIdle { removed in
+            XCTAssertFalse(removed)
+            idle.fulfill()
+        }
+        wait(for: [idle], timeout: 5)
+        XCTAssertTrue(PhoneMount.isMountPoint(mount.mountPoint))
+        XCTAssertEqual(try file.readToEnd(), content)
         mount.unmountNow()
         XCTAssertFalse(PhoneMount.isMountPoint(mount.mountPoint))
     }
