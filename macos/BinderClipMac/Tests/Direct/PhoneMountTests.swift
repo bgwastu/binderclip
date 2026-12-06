@@ -1,0 +1,99 @@
+import CryptoKit
+import XCTest
+@testable import BinderClip
+
+final class PhoneMountTests: XCTestCase {
+    private var base: URL!
+
+    override func setUpWithError() throws {
+        base = FileManager.default.temporaryDirectory.appendingPathComponent("PhoneMountTests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    override func tearDownWithError() throws {
+        PhoneMount.cleanUpLeftovers(in: base.appendingPathComponent("Volumes"))
+        try? FileManager.default.removeItem(at: base)
+    }
+
+    func testVolumeNamesAreSafeFolderNames() {
+        XCTAssertEqual(PhoneMount.volumeName("Pixel 9 Pro"), "Pixel 9 Pro")
+        XCTAssertEqual(PhoneMount.volumeName("a/b:c"), "a-b-c")
+        XCTAssertEqual(PhoneMount.volumeName("  ..hidden  "), "hidden")
+        XCTAssertEqual(PhoneMount.volumeName("tab\there\n"), "tabhere")
+        XCTAssertEqual(PhoneMount.volumeName("  "), "Phone")
+        XCTAssertEqual(PhoneMount.volumeName("."), "Phone")
+        XCTAssertEqual(PhoneMount.volumeName(String(repeating: "x", count: 100)).count, 64)
+        XCTAssertEqual(PhoneMount.volumeName("Cafe\u{301}"), "Café")
+    }
+
+    func testMountPointsAreUniqueAndOnlyEmptyFoldersAreRemoved() throws {
+        let volumes = base.appendingPathComponent("Volumes")
+        let first = try XCTUnwrap(PhoneMount.makeMountPoint(in: volumes, name: "Pixel"))
+        try Data("x".utf8).write(to: first.appendingPathComponent("busy"))
+        let second = try XCTUnwrap(PhoneMount.makeMountPoint(in: volumes, name: "Pixel"))
+        XCTAssertEqual(first.lastPathComponent, "Pixel")
+        XCTAssertEqual(second.lastPathComponent, "Pixel 2")
+
+        PhoneMount.removeMountPoint(first)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("busy").path), "never deletes contents")
+        PhoneMount.removeMountPoint(second)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.path))
+        // An empty leftover folder is reused rather than numbering past it.
+        let leftover = try XCTUnwrap(PhoneMount.makeMountPoint(in: volumes, name: "Other"))
+        let reused = try XCTUnwrap(PhoneMount.makeMountPoint(in: volumes, name: "Other"))
+        XCTAssertEqual(leftover, reused)
+    }
+
+    func testMountTableIsReadable() {
+        XCTAssertTrue(PhoneMount.mounts().contains { $0.onName == "/" })
+    }
+
+    /// Mounts through the real kernel NFS client, via the cache. Opt-in: it changes the mount table.
+    func testMountServesFilesAndLeftoversAreCleanedUp() throws {
+        guard ProcessInfo.processInfo.environment["BINDERCLIP_NFS_MOUNT_TEST"] == "1" else {
+            throw XCTSkip("Set BINDERCLIP_NFS_MOUNT_TEST=1 to mount through the kernel NFS client")
+        }
+        let source = base.appendingPathComponent("source")
+        let volumes = base.appendingPathComponent("Volumes")
+        try FileManager.default.createDirectory(at: source.appendingPathComponent("DCIM"), withIntermediateDirectories: true)
+        let big = Data((0..<(3 * 1024 * 1024 + 77)).map { _ in UInt8.random(in: 0...255) })
+        try big.write(to: source.appendingPathComponent("DCIM/clip.bin"))
+        let cache = PhoneFilesCache(upstream: LocalFolderFileSystem(root: source), directory: base.appendingPathComponent("cache"))
+
+        let mounted = expectation(description: "mounted")
+        var result: Result<PhoneMount, PhoneMount.MountError>?
+        PhoneMount.mount(fileSystem: cache, name: "Test: Phone", volumes: volumes) { result = $0; mounted.fulfill() }
+        wait(for: [mounted], timeout: 40)
+        let mount = try XCTUnwrap(result).get()
+        XCTAssertEqual(mount.mountPoint.lastPathComponent, "Test- Phone")
+        XCTAssertTrue(PhoneMount.isMountPoint(mount.mountPoint))
+
+        let copy = try Data(contentsOf: mount.mountPoint.appendingPathComponent("DCIM/clip.bin"))
+        XCTAssertEqual(SHA256.hash(data: copy), SHA256.hash(data: big))
+        XCTAssertGreaterThan(cache.cachedBytes, 0)
+
+        // As if the app had crashed: the next launch finds the volume and removes it.
+        XCTAssertEqual(PhoneMount.cleanUpLeftovers(in: volumes), 1)
+        XCTAssertFalse(PhoneMount.isMountPoint(mount.mountPoint))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: mount.mountPoint.path))
+        mount.unmountNow()
+    }
+
+    func testUnmountRemovesTheVolume() throws {
+        guard ProcessInfo.processInfo.environment["BINDERCLIP_NFS_MOUNT_TEST"] == "1" else {
+            throw XCTSkip("Set BINDERCLIP_NFS_MOUNT_TEST=1 to mount through the kernel NFS client")
+        }
+        let source = base.appendingPathComponent("source")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let mounted = expectation(description: "mounted")
+        var result: Result<PhoneMount, PhoneMount.MountError>?
+        PhoneMount.mount(fileSystem: LocalFolderFileSystem(root: source), name: "Phone",
+                         volumes: base.appendingPathComponent("Volumes")) { result = $0; mounted.fulfill() }
+        wait(for: [mounted], timeout: 40)
+        let mount = try XCTUnwrap(result).get()
+        // Something holding the volume open must not keep it mounted.
+        let handle = open(mount.mountPoint.path, O_RDONLY)
+        defer { if handle >= 0 { close(handle) } }
+        mount.unmountNow()
+        XCTAssertFalse(PhoneMount.isMountPoint(mount.mountPoint))
+    }
+}
