@@ -25,6 +25,7 @@ final class PhoneFilesManagerTests: XCTestCase {
     private var pendingMounts: [(Result<PhoneVolume, PhoneMount.MountError>) -> Void] = []
     private var holdMounts = false
     private var failMounts = false
+    private let clientQueue = DispatchQueue(label: "PhoneFilesManagerTests.client")
     private let phone = Peer(id: "peer-1", name: "Pixel", endpoint: DirectEndpoint(host: "100.64.0.2", port: 1), connected: true)
 
     override func setUpWithError() throws {
@@ -76,7 +77,7 @@ final class PhoneFilesManagerTests: XCTestCase {
 
     @discardableResult
     private func connect(enabled: Bool) -> PhoneFilesClient {
-        let client = PhoneFilesClient { _ in }
+        let client = PhoneFilesClient(queue: clientQueue) { _ in }
         hub.attach(client, peerID: phone.id)
         setState(client, enabled)
         return client
@@ -85,7 +86,8 @@ final class PhoneFilesManagerTests: XCTestCase {
     /// Delivers the phone's sharing state and waits for the manager to react.
     private func setState(_ client: PhoneFilesClient, _ enabled: Bool) {
         client.handle(["type": "fs_state", "enabled": enabled])
-        waitUntil { client.isEnabled == enabled }
+        clientQueue.sync {}
+        XCTAssertEqual(client.reportedState, enabled)
         settle()
     }
 
