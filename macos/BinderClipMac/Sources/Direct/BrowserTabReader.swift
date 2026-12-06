@@ -52,6 +52,7 @@ final class BrowserTabReader {
     private(set) var cached: Tab?
 
     private let queue = DispatchQueue(label: "net.wastu.binderclip.browser-tab", qos: .utility)
+    private let remoteQueue = DispatchQueue(label: "net.wastu.binderclip.remote-browser-tab", qos: .userInitiated)
     private var readInFlight = false
     private var readQueued = false
     private var lastReadAt = Date.distantPast
@@ -115,10 +116,14 @@ final class BrowserTabReader {
         }
         let browser = activeBrowser.flatMap { id in running.first { $0.bundleId == id } }
             ?? (running.count == 1 ? running.first : nil)
-        guard !remoteReadInFlight, let browser else { return done(.unavailable) }
+        guard !remoteReadInFlight, let browser,
+              let app = workspace.runningApplications.first(where: { $0.bundleIdentifier == browser.bundleId }) else {
+            return done(.unavailable)
+        }
+        let pid = app.processIdentifier
         remoteReadInFlight = true
-        queue.async { [weak self] in
-            let result = Self.readForPeer(browser)
+        remoteQueue.async { [weak self] in
+            let result = Self.readForPeer(browser, pid: pid)
             DispatchQueue.main.async {
                 self?.remoteReadInFlight = false
                 done(result)
@@ -126,21 +131,57 @@ final class BrowserTabReader {
         }
     }
 
-    private static func readForPeer(_ browser: Browser) -> RemoteResult {
-        var target = AEAddressDesc()
-        let id = Array(browser.bundleId.utf8)
-        guard AECreateDesc(DescType(typeApplicationBundleID), id, id.count, &target) == noErr else { return .unavailable }
-        defer { AEDisposeDesc(&target) }
-        let permission = AEDeterminePermissionToAutomateTarget(&target, AEEventClass(typeWildCard), AEEventID(typeWildCard), false)
-        if permission == errAEEventNotPermitted || permission == errAEEventWouldRequireUserConsent {
-            return .permissionRequired
+    private static func readForPeer(_ browser: Browser, pid: pid_t) -> RemoteResult {
+        guard let target = tabURLSpecifier(isChromium: browser.isChromium) else { return .unavailable }
+        let event = NSAppleEventDescriptor(
+            eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),
+            targetDescriptor: NSAppleEventDescriptor(processIdentifier: pid),
+            returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID)
+        )
+        event.setParam(target, forKeyword: AEKeyword(keyDirectObject))
+        guard let request = event.aeDesc else { return .unavailable }
+        // A permission-enabled local refresh can open a system dialog. A peer request never does,
+        // and uses the event's own deadline so an unresponsive browser cannot hold up later reads.
+        var reply = AEDesc()
+        let options = AESendMode(kAEWaitReply | kAENeverInteract | kAEDoNotPromptForUserConsent)
+        let status = AESendMessage(request, &reply, options, 4 * 60)
+        if status != noErr {
+            AEDisposeDesc(&reply)
+            return automationDenied(Int(status)) ? .permissionRequired : .unavailable
         }
-        guard permission == noErr, let script = NSAppleScript(source: script(for: browser)) else { return .unavailable }
-        var error: NSDictionary?
-        let result = script.executeAndReturnError(&error)
-        guard error == nil, let url = url(fromAppleScriptResult: result.stringValue),
+        let result = NSAppleEventDescriptor(aeDescNoCopy: &reply)
+        if let error = result.paramDescriptor(forKeyword: AEKeyword(keyErrorNumber))?.int32Value, error != 0 {
+            return automationDenied(Int(error)) ? .permissionRequired : .unavailable
+        }
+        guard let url = url(fromAppleScriptResult: result.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue),
               url.absoluteString.utf8.count <= 8192 else { return .unavailable }
         return .page(url)
+    }
+
+    private static func automationDenied(_ error: Int) -> Bool {
+        error == errAEEventNotPermitted || error == errAEEventWouldRequireUserConsent
+    }
+
+    private static func tabURLSpecifier(isChromium: Bool) -> NSAppleEventDescriptor? {
+        func specifier(_ want: OSType, _ form: OSType, _ key: NSAppleEventDescriptor,
+                       in container: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
+            let record = NSAppleEventDescriptor.record()
+            record.setDescriptor(NSAppleEventDescriptor(typeCode: want), forKeyword: AEKeyword(keyAEDesiredClass))
+            record.setDescriptor(NSAppleEventDescriptor(enumCode: form), forKeyword: AEKeyword(keyAEKeyForm))
+            record.setDescriptor(key, forKeyword: AEKeyword(keyAEKeyData))
+            record.setDescriptor(container, forKeyword: AEKeyword(keyAEContainer))
+            return record.coerce(toDescriptorType: DescType(typeObjectSpecifier))
+        }
+
+        // Safari calls the window property 'cTab'; Chromium uses 'acTa'. The tab URL codes
+        // are 'pURL' and 'URL ' respectively.
+        let tabCode: OSType = isChromium ? 0x61635461 : 0x63546162
+        let urlCode: OSType = isChromium ? 0x55524c20 : OSType(pURL)
+        guard let front = specifier(OSType(cWindow), OSType(formAbsolutePosition),
+                                    NSAppleEventDescriptor(int32: 1), in: .null()),
+              let tab = specifier(OSType(cProperty), OSType(formPropertyID),
+                                  NSAppleEventDescriptor(typeCode: tabCode), in: front) else { return nil }
+        return specifier(OSType(cProperty), OSType(formPropertyID), NSAppleEventDescriptor(typeCode: urlCode), in: tab)
     }
 
     /// Never blocks the caller. Call on the main queue.
