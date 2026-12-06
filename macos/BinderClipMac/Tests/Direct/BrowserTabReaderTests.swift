@@ -51,6 +51,7 @@ final class BrowserTabReaderTests: XCTestCase {
         XCTAssertNil(BrowserTabReader.url(fromAppleScriptResult: "   "))
         XCTAssertNil(BrowserTabReader.url(fromAppleScriptResult: "file:///etc/passwd"))
         XCTAssertNil(BrowserTabReader.url(fromAppleScriptResult: "javascript:alert(1)"))
+        XCTAssertNil(BrowserTabReader.url(fromAppleScriptResult: "https:missing-host"))
         XCTAssertNil(BrowserTabReader.url(fromAppleScriptResult: "not a url"))
     }
 

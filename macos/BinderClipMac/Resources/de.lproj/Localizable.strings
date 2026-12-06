@@ -9,6 +9,7 @@
 "no_phones_yet" = "Noch keine Telefone";
 "add_device" = "Gerät hinzufügen";
 "send_browser_tab" = "Aktuellen Browser-Tab senden";
+"allow_devices_to_open_tabs" = "Gekoppelten Geräten das Öffnen von Browser-Tabs erlauben";
 "quit_binderclip" = "BinderClip beenden";
 
 /* Permissions */

@@ -229,4 +229,11 @@
     <string name="phone_files_desc_needs_access">このスマートフォンのすべてのファイルへのアクセスが必要です。</string>
     <string name="phone_files_allow_access">ファイルへのアクセスを許可</string>
     <string name="notif_mac_browsing_files">%1$s · Mac がファイルを閲覧中</string>
+    <string name="open_mac_tab">Macのタブを開く</string>
+    <string name="opening_mac_tab">Macのタブを開いています…</string>
+    <string name="mac_tab_disabled">MacのBinderClipでブラウザタブの共有を有効にしてください。</string>
+    <string name="mac_tab_permission">macOSの「オートメーション」設定で、BinderClipによるブラウザの操作を許可してください。</string>
+    <string name="mac_tab_unavailable">Macの対応ブラウザでWebページが開かれていません。</string>
+    <string name="mac_tab_request_failed">Macのタブを取得できませんでした。もう一度お試しください。</string>
+    <string name="mac_tab_no_browser">Macのタブを開けるブラウザがありません。</string>
 </resources>

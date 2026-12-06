@@ -66,6 +66,14 @@ internal class WebSocketClient(
     @Volatile private var clipboardSync = false
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
+    @Volatile private var browserTabSupported = false
+    private data class BrowserTabRequest(
+        val socket: WebSocket,
+        val id: String,
+        val timeout: ScheduledFuture<*>,
+        val done: (Int, String?) -> Unit,
+    )
+    private var browserTabRequest: BrowserTabRequest? = null
     private val candidateSockets = ConcurrentHashMap<String, WebSocket>()
     @Volatile
     private var activeSocket: WebSocket? = null
@@ -93,6 +101,7 @@ internal class WebSocketClient(
 
     fun isConnected(): Boolean = isConnected.get()
     fun supportsClipboardSync(): Boolean = isConnected.get() && clipboardSync
+    fun supportsBrowserTabs(): Boolean = isConnected.get() && browserTabSupported
     fun connectedEndpoint(): String? = activeEndpoint
     fun currentBackoffSeconds(): Long = policy.delaySeconds
     fun isConnecting(): Boolean = isConnecting.get()
@@ -193,6 +202,7 @@ internal class WebSocketClient(
         stopHeartbeatWatch()
         closeCandidateSockets()
         closeTransferSessions()
+        resetBrowserTabs()
         clipboardSync = false
         activeSocket?.cancel()
         activeSocket = null
@@ -346,6 +356,7 @@ internal class WebSocketClient(
                 clipboardSync = json.optInt(ClipboardStamp.CAPABILITY) == 1
                 sharing = json.optInt("sharing") == 1
                 shareReceipts = json.optInt("shareReceipts") == 1
+                browserTabSupported = json.optInt("browserTab") == 1
                 transferExecutor.execute {
                     if (activeSocket !== webSocket) return@execute
                     transferSessions[webSocket] = ChunkedTransferSession(
@@ -495,6 +506,18 @@ internal class WebSocketClient(
                 require(isConnected.get() && activeSocket === webSocket)
                 phoneFiles?.takeIf { it.first === webSocket }?.second?.handle(json)
             }
+
+            "browser_tab_result" -> {
+                val pending = browserTabRequest ?: return
+                if (activeSocket !== webSocket || pending.socket !== webSocket || json.optString("id") != pending.id) return
+                val url = (json.opt("url") as? String)?.takeIf { it.length <= 8192 && WebLinks.isWebUrl(it) }
+                val error = when (json.optString("error")) {
+                    "disabled" -> R.string.mac_tab_disabled
+                    "permission" -> R.string.mac_tab_permission
+                    else -> R.string.mac_tab_unavailable
+                }
+                finishBrowserTab(if (url == null) error else 0, url)
+            }
         }
     }
 
@@ -522,6 +545,7 @@ internal class WebSocketClient(
         if (webSocket == activeSocket) {
             Log.w(TAG, "Active connection closed: $reason")
             stopHeartbeatWatch()
+            resetBrowserTabs()
             activeSocket = null
             activeEndpoint = null
             isConnected.set(false)
@@ -549,6 +573,33 @@ internal class WebSocketClient(
     }
 
     private fun remoteId(json: JSONObject): String = json.getString("deviceId").also { require(it.isNotBlank()) }
+
+    fun requestBrowserTab(done: (Int, String?) -> Unit) {
+        executor.execute {
+            val socket = activeSocket
+            if (socket == null || !supportsBrowserTabs() || browserTabRequest != null) {
+                done(R.string.mac_tab_request_failed, null)
+                return@execute
+            }
+            val id = java.util.UUID.randomUUID().toString()
+            val timeout = executor.schedule({ finishBrowserTab(R.string.mac_tab_request_failed) }, 8, TimeUnit.SECONDS)
+            browserTabRequest = BrowserTabRequest(socket, id, timeout, done)
+            val request = JSONObject().put("type", "browser_tab_request").put("id", id)
+            if (!sendSecureText(socket, request.toString())) finishBrowserTab(R.string.mac_tab_request_failed)
+        }
+    }
+
+    private fun finishBrowserTab(error: Int, url: String? = null) {
+        val pending = browserTabRequest ?: return
+        browserTabRequest = null
+        pending.timeout.cancel(false)
+        pending.done(error, url)
+    }
+
+    private fun resetBrowserTabs() {
+        browserTabSupported = false
+        finishBrowserTab(R.string.mac_tab_request_failed)
+    }
 
     private fun sendSecureBinary(socket: WebSocket, plaintext: ByteArray): Boolean = synchronized(sendLock) {
         val channel = secureChannels[socket] ?: return false
@@ -693,6 +744,7 @@ internal class WebSocketClient(
         stopHeartbeatWatch()
         closeCandidateSockets()
         closeTransferSessions()
+        resetBrowserTabs()
         phoneFiles?.second?.close()
         phoneFiles = null
         clipboardSync = false
@@ -710,6 +762,7 @@ internal class WebSocketClient(
             generation.incrementAndGet()
             pairingScan = false
             val socket = activeSocket
+            resetBrowserTabs()
             activeSocket = null
             clipboardSync = false
             closeTransferSessions()

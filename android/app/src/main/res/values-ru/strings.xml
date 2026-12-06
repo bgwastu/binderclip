@@ -232,4 +232,11 @@
     <string name="phone_files_desc_needs_access">Нужен доступ ко всем файлам на этом телефоне.</string>
     <string name="phone_files_allow_access">Разрешить доступ к файлам</string>
     <string name="notif_mac_browsing_files">%1$s · Mac просматривает файлы</string>
+    <string name="open_mac_tab">Открыть вкладку Mac</string>
+    <string name="opening_mac_tab">Открываем вкладку Mac…</string>
+    <string name="mac_tab_disabled">Включите общий доступ к вкладкам в BinderClip на Mac.</string>
+    <string name="mac_tab_permission">Разрешите BinderClip управлять браузером в настройках автоматизации macOS.</string>
+    <string name="mac_tab_unavailable">На Mac нет открытой веб-страницы в поддерживаемом браузере.</string>
+    <string name="mac_tab_request_failed">Не удалось получить вкладку Mac. Попробуйте ещё раз.</string>
+    <string name="mac_tab_no_browser">Нет браузера, в котором можно открыть вкладку Mac.</string>
 </resources>

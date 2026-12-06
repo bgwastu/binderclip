@@ -230,4 +230,11 @@
     <string name="phone_files_desc_needs_access">Necesita acceso a todos los archivos de este teléfono.</string>
     <string name="phone_files_allow_access">Permitir acceso a archivos</string>
     <string name="notif_mac_browsing_files">%1$s · El Mac está explorando archivos</string>
+    <string name="open_mac_tab">Abrir pestaña del Mac</string>
+    <string name="opening_mac_tab">Abriendo pestaña del Mac…</string>
+    <string name="mac_tab_disabled">Activa la opción de compartir pestañas en BinderClip en el Mac.</string>
+    <string name="mac_tab_permission">Permite que BinderClip controle el navegador en los ajustes de Automatización de macOS.</string>
+    <string name="mac_tab_unavailable">No hay ninguna página web abierta en un navegador compatible en el Mac.</string>
+    <string name="mac_tab_request_failed">No se pudo obtener la pestaña del Mac. Inténtalo de nuevo.</string>
+    <string name="mac_tab_no_browser">No hay ningún navegador disponible para abrir la pestaña del Mac.</string>
 </resources>

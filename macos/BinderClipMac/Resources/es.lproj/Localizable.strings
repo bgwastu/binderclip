@@ -9,6 +9,7 @@
 "no_phones_yet" = "Sin teléfonos aún";
 "add_device" = "Añadir dispositivo";
 "send_browser_tab" = "Enviar pestaña actual del navegador";
+"allow_devices_to_open_tabs" = "Permitir que los dispositivos enlazados abran pestañas";
 "quit_binderclip" = "Salir de BinderClip";
 
 /* Permissions */

@@ -230,4 +230,11 @@
     <string name="phone_files_desc_needs_access">Nécessite l’accès à tous les fichiers de ce téléphone.</string>
     <string name="phone_files_allow_access">Autoriser l’accès aux fichiers</string>
     <string name="notif_mac_browsing_files">%1$s · Le Mac parcourt les fichiers</string>
+    <string name="open_mac_tab">Ouvrir l’onglet du Mac</string>
+    <string name="opening_mac_tab">Ouverture de l’onglet du Mac…</string>
+    <string name="mac_tab_disabled">Activez le partage d’onglets dans BinderClip sur le Mac.</string>
+    <string name="mac_tab_permission">Autorisez BinderClip à contrôler le navigateur dans les réglages Automatisation de macOS.</string>
+    <string name="mac_tab_unavailable">Aucune page web n’est ouverte dans un navigateur compatible sur le Mac.</string>
+    <string name="mac_tab_request_failed">Impossible de récupérer l’onglet du Mac. Réessayez.</string>
+    <string name="mac_tab_no_browser">Aucun navigateur ne peut ouvrir l’onglet du Mac.</string>
 </resources>

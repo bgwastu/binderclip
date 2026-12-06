@@ -26,6 +26,9 @@ final class SecureWebSocketTests: XCTestCase {
     func testEncryptedAuthClipboardAndSleepWakeOverRealWebSocket() async throws {
         let (server, roster, directory, defaults, suite) = isolated()
         defer { server.stop(); defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
+        let page = try XCTUnwrap(URL(string: "https://example.com/test-tab"))
+        var tabResponses: [BrowserTabReader.RemoteResult] = [.disabled, .page(page)]
+        server.onBrowserTabRequest = { done in done(tabResponses.removeFirst()) }
         let ready = expectation(description: "listener ready")
         var port: UInt16?
         server.onListening = { port = $0; ready.fulfill() }
@@ -53,6 +56,17 @@ final class SecureWebSocketTests: XCTestCase {
         let authPacket = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(reply["data"] as? String)))
         let auth = try JSONSerialization.jsonObject(with: channel.open(authPacket, kind: 1)) as? [String: Any]
         XCTAssertEqual(auth?["type"] as? String, "auth_ok")
+        XCTAssertEqual(auth?["browserTab"] as? Int, 1)
+
+        for expected in [["error": "disabled"], ["url": page.absoluteString]] {
+            let id = UUID().uuidString
+            try await socket.send(.string(encrypted(["type": "browser_tab_request", "id": id])))
+            let reply = try json(await socket.receive())
+            let packet = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(reply["data"] as? String)))
+            let data = try channel.open(packet, kind: 1)
+            let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+            XCTAssertEqual(response, expected.merging(["type": "browser_tab_result", "id": id]) { value, _ in value })
+        }
         let received = expectation(description: "clipboard delivered")
         server.onClipboard = { value in XCTAssertEqual(value, "wire test"); received.fulfill() }
         try await socket.send(.string(encrypted(["type": "clipboard", "text": "wire test"])))

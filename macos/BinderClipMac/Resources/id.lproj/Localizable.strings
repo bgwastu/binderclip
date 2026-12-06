@@ -9,6 +9,7 @@
 "no_phones_yet" = "Belum ada ponsel";
 "add_device" = "Tambah Perangkat";
 "send_browser_tab" = "Kirim Tab Peramban Saat Ini";
+"allow_devices_to_open_tabs" = "Izinkan Perangkat Terpasang Membuka Tab Peramban";
 "quit_binderclip" = "Keluar dari BinderClip";
 
 /* Permissions */

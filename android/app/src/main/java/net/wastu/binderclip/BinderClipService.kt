@@ -74,6 +74,7 @@ data class AppState(
     val phoneFilesEnabled: Boolean = false,
     /** "All files access" is granted, which browsing needs. */
     val phoneFilesGranted: Boolean = false,
+    val macTabSupported: Boolean = false,
 )
 
 object AppRuntime {
@@ -87,6 +88,9 @@ class BinderClipService : Service() {
         val ACTION_PAIR = "${BuildConfig.APPLICATION_ID}.PAIR"
         val ACTION_UNPAIR = "${BuildConfig.APPLICATION_ID}.UNPAIR"
         val ACTION_SEND_CURRENT = "${BuildConfig.APPLICATION_ID}.SEND_CURRENT"
+        val ACTION_OPEN_MAC_TAB = "${BuildConfig.APPLICATION_ID}.OPEN_MAC_TAB"
+        const val EXTRA_MAC_TAB_RECEIVER = "macTabReceiver"
+        const val EXTRA_MAC_TAB_URL = "macTabUrl"
         val ACTION_COPY_SHARED_TEXT = "${BuildConfig.APPLICATION_ID}.COPY_SHARED_TEXT"
         val ACTION_COPY_SHARED_IMAGE = "${BuildConfig.APPLICATION_ID}.COPY_SHARED_IMAGE"
         val ACTION_COPY_PENDING = "${BuildConfig.APPLICATION_ID}.COPY_PENDING"
@@ -429,6 +433,15 @@ class BinderClipService : Service() {
             ACTION_UNPAIR -> runServiceWork(::unpair)
 
             ACTION_SEND_CURRENT -> runServiceWork { sendCurrentClipboard(userInitiated = true) }
+
+            ACTION_OPEN_MAC_TAB -> {
+                val receiver = intent?.let {
+                    androidx.core.content.IntentCompat.getParcelableExtra(it, EXTRA_MAC_TAB_RECEIVER, android.os.ResultReceiver::class.java)
+                }
+                if (receiver != null) client.requestBrowserTab { error, url ->
+                    receiver.send(error, android.os.Bundle().apply { putString(EXTRA_MAC_TAB_URL, url) })
+                }
+            }
 
             ACTION_SEARCH_RECONNECT -> resetReconnectBackoffAndTrigger("user_reconnect")
 
@@ -1305,6 +1318,7 @@ class BinderClipService : Service() {
             autostartEnabled = store.isAutostartEnabled(),
             phoneFilesEnabled = store.isPhoneFilesEnabled(),
             phoneFilesGranted = android.os.Environment.isExternalStorageManager(),
+            macTabSupported = client.supportsBrowserTabs(),
         )
     }
 

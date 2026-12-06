@@ -9,6 +9,7 @@
 "no_phones_yet" = "接続された端末はありません";
 "add_device" = "デバイスを追加";
 "send_browser_tab" = "現在のブラウザタブを送信";
+"allow_devices_to_open_tabs" = "ペアリング済みのデバイスにブラウザタブを開くことを許可";
 "quit_binderclip" = "BinderClip を終了";
 
 /* Permissions */

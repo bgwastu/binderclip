@@ -9,6 +9,7 @@
 "no_phones_yet" = "Aucun téléphone";
 "add_device" = "Ajouter un appareil";
 "send_browser_tab" = "Envoyer l’onglet actif du navigateur";
+"allow_devices_to_open_tabs" = "Autoriser les appareils jumelés à ouvrir les onglets du navigateur";
 "quit_binderclip" = "Quitter BinderClip";
 
 /* Permissions */

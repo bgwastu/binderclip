@@ -228,4 +228,11 @@
     <string name="phone_files_desc_needs_access">Needs access to all files on this phone.</string>
     <string name="phone_files_allow_access">Allow file access</string>
     <string name="notif_mac_browsing_files">%1$s · Mac is browsing files</string>
+    <string name="open_mac_tab">Open Mac tab</string>
+    <string name="opening_mac_tab">Opening Mac tab…</string>
+    <string name="mac_tab_disabled">Enable browser tab sharing in BinderClip on your Mac.</string>
+    <string name="mac_tab_permission">Allow BinderClip to control your browser in macOS Automation settings.</string>
+    <string name="mac_tab_unavailable">There is no web page open in a supported browser on the Mac.</string>
+    <string name="mac_tab_request_failed">Could not get the Mac tab. Try again.</string>
+    <string name="mac_tab_no_browser">No browser is available to open the Mac tab.</string>
 </resources>

@@ -20,6 +20,7 @@ public final class WebSocketServer: @unchecked Sendable {
     var receivedFolder: URL { transferStore.receivedDirectory }
     var onPrepareClipboardSync: (() -> Void)?
     public var onOpenURL: ((URL) -> Void)?
+    var onBrowserTabRequest: ((@escaping (BrowserTabReader.RemoteResult) -> Void) -> Void)?
     public var onImage: ((ImagePayload) -> Void)?
     public var onFile: ((URL) -> Void)?
     public var onTransferStatus: ((String) -> Void)?
@@ -1135,6 +1136,11 @@ public final class WebSocketServer: @unchecked Sendable {
                 }
             }
 
+        case "browser_tab_request":
+            guard session.isAuthenticated,
+                  let requestID = json["id"] as? String, UUID(uuidString: requestID) != nil else { return }
+            handleBrowserTabRequest(session, id: requestID)
+
         case "rename":
             guard session.isAuthenticated else { return }
             if let peerID = json["id"] as? String, let name = json["name"] as? String {
@@ -1179,6 +1185,30 @@ public final class WebSocketServer: @unchecked Sendable {
 
         default:
             break
+        }
+    }
+
+    private func handleBrowserTabRequest(_ session: WebSocketSession, id: String) {
+        guard !session.browserTabRequestInFlight, let read = onBrowserTabRequest else { return }
+        session.browserTabRequestInFlight = true
+        DispatchQueue.main.async { [weak self, weak session] in
+            guard let self, let session else { return }
+            read { [weak self, weak session] result in
+                guard let self, let session else { return }
+                self.queue.async {
+                    guard self.lifecycle.active,
+                          self.activeSessions[ObjectIdentifier(session.connection)] === session else { return }
+                    session.browserTabRequestInFlight = false
+                    var reply: [String: Any] = ["type": "browser_tab_result", "id": id]
+                    switch result {
+                    case .page(let url): reply["url"] = url.absoluteString
+                    case .disabled: reply["error"] = "disabled"
+                    case .unavailable: reply["error"] = "unavailable"
+                    case .permissionRequired: reply["error"] = "permission"
+                    }
+                    session.sendText(reply)
+                }
+            }
         }
     }
 
@@ -1246,6 +1276,7 @@ public final class WebSocketServer: @unchecked Sendable {
             "sharing": 1,
             "shareReceipts": 1,
             PhoneFilesProtocol.capability: PhoneFilesProtocol.version,
+            "browserTab": onBrowserTabRequest == nil ? 0 : 1,
             "clockProbe": json["clockProbe"] as? Int64 ?? 0,
             "clockReceive": clockReceive,
             "clockNow": Int64(Date().timeIntervalSince1970 * 1000),
@@ -1840,6 +1871,7 @@ private final class WebSocketSession: @unchecked Sendable {
     var sharing = false
     var shareReceipts = false
     var phoneFiles = false
+    var browserTabRequestInFlight = false
     var peerID: String?
     var peerName: String?
     var boundLocalAddress: String?

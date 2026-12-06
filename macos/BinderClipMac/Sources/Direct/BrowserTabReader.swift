@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 
 /// What a device's "Send browser tab" menu item carries: the URL it displays and sends.
 struct BrowserTabTarget {
@@ -12,6 +13,13 @@ struct BrowserTabTarget {
 /// prompt is up. The status menu must open instantly, so every read runs on a private queue and
 /// lands in `cached`; the menu renders from the cache and refreshes it just after opening.
 final class BrowserTabReader {
+    enum RemoteResult {
+        case page(URL)
+        case disabled
+        case unavailable
+        case permissionRequired
+    }
+
     struct Tab {
         let browser: String
         let url: URL
@@ -47,6 +55,8 @@ final class BrowserTabReader {
     private var readInFlight = false
     private var readQueued = false
     private var lastReadAt = Date.distantPast
+    private var lastActiveBrowser: String?
+    private var remoteReadInFlight = false
 
     static func isSupported(bundleId: String) -> Bool {
         browsers.contains { $0.bundleId == bundleId }
@@ -87,9 +97,50 @@ final class BrowserTabReader {
     /// Only real web pages leave the Mac: a browser tab that answers with something else is ignored.
     static func url(fromAppleScriptResult text: String?) -> URL? {
         guard let raw = text?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
-        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased() else { return nil }
-        guard scheme == "http" || scheme == "https" else { return nil }
+        guard let url = URL(string: raw), SyncProtocol.isBrowsableURL(url) else { return nil }
         return url
+    }
+
+    func noteBrowserActivation(_ bundleID: String) {
+        lastActiveBrowser = bundleID
+    }
+
+    /// Called on the main queue. Remote requests can only use Automation permission already granted.
+    func readForPeer(_ done: @escaping (RemoteResult) -> Void) {
+        let workspace = NSWorkspace.shared
+        let frontmost = workspace.frontmostApplication?.bundleIdentifier
+        let activeBrowser = frontmost.flatMap { Self.isSupported(bundleId: $0) ? $0 : nil } ?? lastActiveBrowser
+        let running = Self.browsers.filter { browser in
+            workspace.runningApplications.contains { $0.bundleIdentifier == browser.bundleId }
+        }
+        let browser = activeBrowser.flatMap { id in running.first { $0.bundleId == id } }
+            ?? (running.count == 1 ? running.first : nil)
+        guard !remoteReadInFlight, let browser else { return done(.unavailable) }
+        remoteReadInFlight = true
+        queue.async { [weak self] in
+            let result = Self.readForPeer(browser)
+            DispatchQueue.main.async {
+                self?.remoteReadInFlight = false
+                done(result)
+            }
+        }
+    }
+
+    private static func readForPeer(_ browser: Browser) -> RemoteResult {
+        var target = AEAddressDesc()
+        let id = Array(browser.bundleId.utf8)
+        guard AECreateDesc(DescType(typeApplicationBundleID), id, id.count, &target) == noErr else { return .unavailable }
+        defer { AEDisposeDesc(&target) }
+        let permission = AEDeterminePermissionToAutomateTarget(&target, AEEventClass(typeWildCard), AEEventID(typeWildCard), false)
+        if permission == errAEEventNotPermitted || permission == errAEEventWouldRequireUserConsent {
+            return .permissionRequired
+        }
+        guard permission == noErr, let script = NSAppleScript(source: script(for: browser)) else { return .unavailable }
+        var error: NSDictionary?
+        let result = script.executeAndReturnError(&error)
+        guard error == nil, let url = url(fromAppleScriptResult: result.stringValue),
+              url.absoluteString.utf8.count <= 8192 else { return .unavailable }
+        return .page(url)
     }
 
     /// Never blocks the caller. Call on the main queue.

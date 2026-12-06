@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private var transferNotifications: Bool {
         AppProfile.current.defaults.object(forKey: "transfer-notifications") as? Bool ?? true
     }
+    private var allowPairedDevicesToOpenTabs: Bool {
+        AppProfile.current.defaults.bool(forKey: "allow-paired-devices-to-open-tabs")
+    }
     private lazy var updaterController = SPUStandardUpdaterController(
         startingUpdater: !AppProfile.current.isDebug,
         updaterDelegate: self,
@@ -162,6 +165,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             self?.automationPermissionRequired = required
         }
         browserTabs.onRead = { [weak self] tab in self?.applyBrowserTab(tab) }
+        transport.onBrowserTabRequest = { [weak self] done in
+            guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else {
+                return done(.disabled)
+            }
+            self.browserTabs.readForPeer { [weak self] result in
+                guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else {
+                    return done(.disabled)
+                }
+                if case .permissionRequired = result { self.automationPermissionRequired = true }
+                done(result)
+            }
+        }
         if !AppProfile.current.isDebug { browserTabs.refresh() }
 
         transport.onPrepareClipboardSync = { [weak self] in self?.clipboard.captureChanges() }
@@ -192,10 +207,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         })
         // Keep the cached tab warm so opening the menu rarely shows a page the user already left.
         workspaceObservers.append(workspaceNotifications.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
-            guard let self, !AppProfile.current.isDebug else { return }
+            guard let self else { return }
             let bundleId = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             guard let bundleId, BrowserTabReader.isSupported(bundleId: bundleId) else { return }
-            self.browserTabs.refresh(minimumInterval: 1)
+            self.browserTabs.noteBrowserActivation(bundleId)
+            if !AppProfile.current.isDebug || self.allowPairedDevicesToOpenTabs {
+                self.browserTabs.refresh(minimumInterval: 1)
+            }
         })
         peers = transport.peersSnapshot()
         phoneFiles.onChange = { [weak self] in
@@ -335,6 +353,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func toggleTransferNotifications() {
         AppProfile.current.defaults.set(!transferNotifications, forKey: "transfer-notifications")
+        scheduleStateRefresh()
+    }
+
+    @objc private func togglePairedDevicesOpenTabs() {
+        let enabled = !allowPairedDevicesToOpenTabs
+        AppProfile.current.defaults.set(enabled, forKey: "allow-paired-devices-to-open-tabs")
+        if enabled { runAfterMenuCloses { [weak self] in self?.browserTabs.refresh() } }
         scheduleStateRefresh()
     }
 
@@ -538,6 +563,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         settings.autoenablesItems = false
         command("clipboard_auto_apply", #selector(toggleAutoApplyClipboard), in: settings).state = autoApplyClipboard ? .on : .off
         command("transfers_notify", #selector(toggleTransferNotifications), in: settings).state = transferNotifications ? .on : .off
+        command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
         if !AppProfile.current.isDebug {
             command("launch_at_login", #selector(toggleLaunchAtLogin), in: settings).state = SMAppService.mainApp.status == .enabled ? .on : .off
         }

@@ -9,6 +9,7 @@
 "no_phones_yet" = "暂无手机";
 "add_device" = "添加设备";
 "send_browser_tab" = "发送当前浏览器标签页";
+"allow_devices_to_open_tabs" = "允许已配对设备打开浏览器标签页";
 "quit_binderclip" = "退出 BinderClip";
 
 /* Permissions */

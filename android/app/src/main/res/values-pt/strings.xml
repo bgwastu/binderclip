@@ -230,4 +230,11 @@
     <string name="phone_files_desc_needs_access">Precisa de acesso a todos os arquivos deste celular.</string>
     <string name="phone_files_allow_access">Permitir acesso aos arquivos</string>
     <string name="notif_mac_browsing_files">%1$s · O Mac está navegando nos arquivos</string>
+    <string name="open_mac_tab">Abrir aba do Mac</string>
+    <string name="opening_mac_tab">Abrindo aba do Mac…</string>
+    <string name="mac_tab_disabled">Ative o compartilhamento de abas no BinderClip do Mac.</string>
+    <string name="mac_tab_permission">Permita que o BinderClip controle o navegador nos ajustes de Automação do macOS.</string>
+    <string name="mac_tab_unavailable">Não há nenhuma página aberta em um navegador compatível no Mac.</string>
+    <string name="mac_tab_request_failed">Não foi possível obter a aba do Mac. Tente novamente.</string>
+    <string name="mac_tab_no_browser">Nenhum navegador está disponível para abrir a aba do Mac.</string>
 </resources>

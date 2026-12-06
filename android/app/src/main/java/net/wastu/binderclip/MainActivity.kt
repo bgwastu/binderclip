@@ -1,11 +1,15 @@
 package net.wastu.binderclip
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ResultReceiver
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -92,6 +96,7 @@ import net.wastu.binderclip.shizuku.ShizukuAccess
 
 class MainActivity : AppCompatActivity() {
     private var permissionRevision by mutableIntStateOf(0)
+    private var macTabReceiver by mutableStateOf<ResultReceiver?>(null)
     /** A pairing link from outside the app (browser, chat) waiting for the user to confirm. */
     private var pendingInvite by mutableStateOf<Pair<String, PairingInfo>?>(null)
     private val chooseFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -171,6 +176,8 @@ class MainActivity : AppCompatActivity() {
                     onScan = ::scan,
                     onRequestNotifications = { if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
+                    onOpenMacTab = ::openMacTab,
+                    openingMacTab = macTabReceiver != null,
                     onSendFile = { chooseFiles.launch(arrayOf("*/*")) },
                     onCancelTransfer = { id ->
                         ContextCompat.startForegroundService(this, Intent(this, BinderClipService::class.java)
@@ -335,6 +342,36 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    override fun onPause() {
+        macTabReceiver = null
+        super.onPause()
+    }
+
+    private fun openMacTab() {
+        if (macTabReceiver != null) return
+        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+                if (macTabReceiver !== this) return
+                macTabReceiver = null
+                val url = resultData?.getString(BinderClipService.EXTRA_MAC_TAB_URL)
+                if (resultCode != 0 || url == null || !WebLinks.isWebUrl(url)) {
+                    val message = if (resultCode != 0) resultCode else R.string.mac_tab_unavailable
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                    return
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this@MainActivity, R.string.mac_tab_no_browser, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        macTabReceiver = receiver
+        ContextCompat.startForegroundService(this, Intent(this, BinderClipService::class.java)
+            .setAction(BinderClipService.ACTION_OPEN_MAC_TAB)
+            .putExtra(BinderClipService.EXTRA_MAC_TAB_RECEIVER, receiver))
+    }
+
     private fun startService(
         action: String,
         visible: Boolean? = null,
@@ -363,6 +400,8 @@ internal fun BinderClipScreen(
     onScan: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSend: () -> Unit,
+    onOpenMacTab: () -> Unit = {},
+    openingMacTab: Boolean = false,
     onSendFile: () -> Unit,
     onCancelTransfer: (String) -> Unit,
     onRetryTransfer: (String) -> Unit = {},
@@ -507,6 +546,8 @@ internal fun BinderClipScreen(
                             onCancelTransfer = onCancelTransfer,
                             onScan = onScan,
                             onSend = onSend,
+                            onOpenMacTab = onOpenMacTab,
+                            openingMacTab = openingMacTab,
                             onSendFile = onSendFile,
                             onCopy = onCopy,
                             onCopyShared = onCopyShared,

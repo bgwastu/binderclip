@@ -229,4 +229,11 @@
     <string name="phone_files_desc_needs_access">Memerlukan akses ke semua file di ponsel ini.</string>
     <string name="phone_files_allow_access">Izinkan akses file</string>
     <string name="notif_mac_browsing_files">%1$s · Mac sedang menjelajah file</string>
+    <string name="open_mac_tab">Buka tab Mac</string>
+    <string name="opening_mac_tab">Membuka tab Mac…</string>
+    <string name="mac_tab_disabled">Aktifkan berbagi tab peramban di BinderClip pada Mac.</string>
+    <string name="mac_tab_permission">Izinkan BinderClip mengontrol peramban di pengaturan Otomasi macOS.</string>
+    <string name="mac_tab_unavailable">Tidak ada halaman web yang terbuka di peramban yang didukung pada Mac.</string>
+    <string name="mac_tab_request_failed">Tab Mac tidak dapat diambil. Coba lagi.</string>
+    <string name="mac_tab_no_browser">Tidak ada peramban untuk membuka tab Mac.</string>
 </resources>

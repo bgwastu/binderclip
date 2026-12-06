@@ -21,6 +21,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Check
@@ -89,6 +90,8 @@ internal fun HomeScreen(
     onCancelTransfer: (String) -> Unit,
     onScan: () -> Unit,
     onSend: () -> Unit,
+    onOpenMacTab: () -> Unit,
+    openingMacTab: Boolean,
     onSendFile: () -> Unit,
     onCopy: () -> Unit,
     onCopyShared: () -> Unit,
@@ -118,7 +121,7 @@ internal fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item(key = "device") {
-                ConnectionCard(device, state, onScan, onSend, onSendFile, onReconnect) {
+                ConnectionCard(device, state, onScan, onSend, onOpenMacTab, openingMacTab, onSendFile, onReconnect) {
                     device?.let(onManage)
                 }
             }
@@ -171,6 +174,8 @@ private fun ConnectionCard(
     state: AppState,
     onScan: () -> Unit,
     onSend: () -> Unit,
+    onOpenMacTab: () -> Unit,
+    openingMacTab: Boolean,
     onSendFile: () -> Unit,
     onReconnect: () -> Unit,
     onManage: () -> Unit,
@@ -257,6 +262,14 @@ private fun ConnectionCard(
                                 disabledContentColor = Color(0xFFCEDBEA),
                             ),
                         ) { ActionLabel(Icons.Rounded.FolderOpen, R.string.send_file) }
+                        if (state.macTabSupported) {
+                            CardButton(
+                                if (openingMacTab) R.string.opening_mac_tab else R.string.open_mac_tab,
+                                Icons.AutoMirrored.Rounded.OpenInNew,
+                                onOpenMacTab,
+                                enabled = !openingMacTab,
+                            )
+                        }
                         if (viaBluetooth) {
                             Text(stringResource(R.string.file_connection_required), style = MaterialTheme.typography.bodySmall)
                         }

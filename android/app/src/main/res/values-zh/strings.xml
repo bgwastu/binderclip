@@ -229,4 +229,11 @@
     <string name="phone_files_desc_needs_access">需要访问此手机上所有文件的权限。</string>
     <string name="phone_files_allow_access">允许访问文件</string>
     <string name="notif_mac_browsing_files">%1$s · Mac 正在浏览文件</string>
+    <string name="open_mac_tab">打开 Mac 标签页</string>
+    <string name="opening_mac_tab">正在打开 Mac 标签页…</string>
+    <string name="mac_tab_disabled">请在 Mac 的 BinderClip 中启用浏览器标签页共享。</string>
+    <string name="mac_tab_permission">请在 macOS 的“自动化”设置中允许 BinderClip 控制浏览器。</string>
+    <string name="mac_tab_unavailable">Mac 上受支持的浏览器中没有打开的网页。</string>
+    <string name="mac_tab_request_failed">无法获取 Mac 标签页。请重试。</string>
+    <string name="mac_tab_no_browser">没有可用于打开 Mac 标签页的浏览器。</string>
 </resources>
