@@ -202,6 +202,12 @@ class MainActivity : AppCompatActivity() {
                             enabled = enabled
                         )
                     },
+                    onTogglePhoneFiles = { enabled ->
+                        startService(BinderClipService.ACTION_SET_PHONE_FILES, enabled = enabled)
+                        // Browsing needs "All files access"; take the user there right away.
+                        if (enabled && !android.os.Environment.isExternalStorageManager()) openAllFilesAccess()
+                    },
+                    onAllowPhoneFiles = { openAllFilesAccess() },
                     onRequestBluetooth = {
                         if (Build.VERSION.SDK_INT >= 31) {
                             val perms = arrayOf(
@@ -265,6 +271,16 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+    }
+
+    /** The system page for this app's "All files access"; some devices only offer the general list. */
+    private fun openAllFilesAccess() {
+        val specific = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))
+        try {
+            startActivity(specific)
+        } catch (_: android.content.ActivityNotFoundException) {
+            runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         }
     }
 
@@ -356,6 +372,8 @@ internal fun BinderClipScreen(
     onReconnect: () -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleAutostart: (Boolean) -> Unit = {},
+    onTogglePhoneFiles: (Boolean) -> Unit = {},
+    onAllowPhoneFiles: () -> Unit = {},
     onRequestBluetooth: () -> Unit,
     onRemove: (String) -> Unit,
     onUpdateDeviceName: (String?, String?) -> Unit,
@@ -504,6 +522,8 @@ internal fun BinderClipScreen(
                             missingPermissions = missingPermissions,
                             onToggleBtFallback = onToggleBtFallback,
                             onToggleAutostart = onToggleAutostart,
+                            onTogglePhoneFiles = onTogglePhoneFiles,
+                            onAllowPhoneFiles = onAllowPhoneFiles,
                             onAutoApplyClipboard = onAutoApplyClipboard,
                             onRequestBluetooth = onRequestBluetooth,
                             onOpenSetup = { showSetup = true },

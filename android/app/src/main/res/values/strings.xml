@@ -221,4 +221,11 @@
     <string name="clipboard_auto_apply_off">Use Copy to apply incoming clipboard items.</string>
     <string name="shared_text_ready">Shared text ready to copy</string>
     <string name="transfers_open">Open</string>
+    <string name="phone_files_title">Files on your Mac</string>
+    <string name="phone_files_toggle">Let Mac browse files</string>
+    <string name="phone_files_desc_off">Off. Your Mac can’t see this phone’s files.</string>
+    <string name="phone_files_desc_on">Your Mac can open and copy files from this phone. It can’t change or delete them. On the Mac, choose Show Files in Finder.</string>
+    <string name="phone_files_desc_needs_access">Needs access to all files on this phone.</string>
+    <string name="phone_files_allow_access">Allow file access</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac is browsing files</string>
 </resources>

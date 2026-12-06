@@ -70,6 +70,10 @@ data class AppState(
     val localDeviceId: String = "",
     val localDeviceName: String = "",
     val autostartEnabled: Boolean = true,
+    /** The user lets the paired Mac browse this phone's files. */
+    val phoneFilesEnabled: Boolean = false,
+    /** "All files access" is granted, which browsing needs. */
+    val phoneFilesGranted: Boolean = false,
 )
 
 object AppRuntime {
@@ -90,6 +94,9 @@ class BinderClipService : Service() {
         val ACTION_SET_SYNC_TOASTS = "${BuildConfig.APPLICATION_ID}.SET_SYNC_TOASTS"
         val ACTION_SET_BT_FALLBACK = "${BuildConfig.APPLICATION_ID}.SET_BT_FALLBACK"
         val ACTION_SET_AUTOSTART = "${BuildConfig.APPLICATION_ID}.SET_AUTOSTART"
+        val ACTION_SET_PHONE_FILES = "${BuildConfig.APPLICATION_ID}.SET_PHONE_FILES"
+        /** How long after the Mac's last file request the notification still says it is browsing. */
+        private const val FILES_BROWSING_MS = 30_000L
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
         val ACTION_REMOVE_MEMBER = "${BuildConfig.APPLICATION_ID}.REMOVE_MEMBER"
         val ACTION_UPDATE_DEVICE_NAME = "${BuildConfig.APPLICATION_ID}.UPDATE_DEVICE_NAME"
@@ -143,6 +150,8 @@ class BinderClipService : Service() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val reconnectExecutor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
+    @Volatile private var filesServedAtMs = 0L
+    @Volatile private var filesBrowsing = false
     private var shareRetry: ScheduledFuture<*>? = null
     private var networkDebounceFuture: ScheduledFuture<*>? = null
     private var bluetoothLink: BluetoothLink? = null
@@ -249,6 +258,23 @@ class BinderClipService : Service() {
         // thread before it touches state, so `store`, the transport flags and publishState() are
         // only ever mutated by that single thread. receiveText/receiveImage already serialize
         // themselves through receiveOrderedClipboard.
+        val phoneFilesHost = object : PhoneFilesHost {
+            private val storage by lazy { PhoneStorage(android.os.Environment.getExternalStorageDirectory()) }
+            override fun access() = when {
+                !store.isPhoneFilesEnabled() -> PhoneFilesAccess.DISABLED
+                !android.os.Environment.isExternalStorageManager() -> PhoneFilesAccess.DENIED
+                else -> PhoneFilesAccess.ENABLED
+            }
+            override fun storage() = storage
+            override fun onServed() {
+                filesServedAtMs = android.os.SystemClock.elapsedRealtime()
+                if (!filesBrowsing) runServiceWork { refreshFilesBrowsing() }
+            }
+            override fun volume(): Pair<Long, Long> {
+                val stats = android.os.StatFs(storage.root.path)
+                return stats.totalBytes to stats.availableBytes
+            }
+        }
         client = WebSocketClient(
             store = store,
             transferStore = FileTransferStore.forContext(this),
@@ -272,6 +298,7 @@ class BinderClipService : Service() {
             onSyncControl = { json -> clipboardControl(json, websocket = true) },
             onSyncText = { text, stamp -> receiveOrderedClipboard(LocalClipboardContent.Text(text), stamp) },
             onSyncImage = { image, stamp -> receiveOrderedClipboard(LocalClipboardContent.Image(image), stamp) },
+            phoneFilesHost = phoneFilesHost,
             onUnpaired = { runServiceWork {
                 discardPendingPairingSwap()
                 lastError = null
@@ -491,11 +518,19 @@ class BinderClipService : Service() {
                 publishState()
             }
 
+            ACTION_SET_PHONE_FILES -> runServiceWork {
+                store.setPhoneFilesEnabled(intent?.getBooleanExtra("enabled", false) ?: false)
+                client.phoneFilesStateChanged()
+                publishState()
+            }
+
             ACTION_REFRESH_CAPABILITIES -> runServiceWork {
                 ShizukuAccess.refresh()
                 applyClipboardAutomation()
                 if (stopping) return@runServiceWork
                 if (store.groupKey != null && !client.isConnected()) client.connect()
+                // The user may be back from granting or revoking "All files access".
+                client.phoneFilesStateChanged()
                 publishState()
             }
 
@@ -1239,7 +1274,9 @@ class BinderClipService : Service() {
             TransportType.MESH -> getString(R.string.status_via_mesh, statusText)
             else -> statusText
         }
-        if (notify) updateNotification(statusWithTransport)
+        if (notify) updateNotification(
+            if (filesBrowsing && phase == ConnectionPhase.Connected) getString(R.string.notif_mac_browsing_files, statusWithTransport)
+            else statusWithTransport)
 
         AppRuntime.state.value = AppState(
             status = statusText,
@@ -1266,7 +1303,21 @@ class BinderClipService : Service() {
             localDeviceId = store.deviceId,
             localDeviceName = DeviceNames.android(this),
             autostartEnabled = store.isAutostartEnabled(),
+            phoneFilesEnabled = store.isPhoneFilesEnabled(),
+            phoneFilesGranted = android.os.Environment.isExternalStorageManager(),
         )
+    }
+
+    /** Shows "browsing files" in the notification while the Mac keeps asking, and clears it after. */
+    private fun refreshFilesBrowsing() {
+        val idleMs = android.os.SystemClock.elapsedRealtime() - filesServedAtMs
+        val browsing = filesServedAtMs > 0 && idleMs < FILES_BROWSING_MS
+        if (browsing != filesBrowsing) {
+            filesBrowsing = browsing
+            publishState()
+        }
+        if (browsing && !stopping) reconnectExecutor.schedule({ runServiceWork { refreshFilesBrowsing() } },
+            FILES_BROWSING_MS - idleMs, TimeUnit.MILLISECONDS)
     }
 
     private fun isWebUrl(text: String): Boolean {

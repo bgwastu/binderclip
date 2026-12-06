@@ -223,4 +223,11 @@
     <string name="clipboard_auto_apply_off">Utilisez Copier pour appliquer un élément reçu.</string>
     <string name="shared_text_ready">Texte partagé prêt à être copié</string>
     <string name="transfers_open">Ouvrir</string>
+    <string name="phone_files_title">Fichiers sur le Mac</string>
+    <string name="phone_files_toggle">Autoriser le Mac à parcourir les fichiers</string>
+    <string name="phone_files_desc_off">Désactivé. Votre Mac ne voit pas les fichiers de ce téléphone.</string>
+    <string name="phone_files_desc_on">Votre Mac peut ouvrir et copier les fichiers de ce téléphone, sans pouvoir les modifier ni les supprimer. Sur le Mac, choisissez Afficher les fichiers dans le Finder.</string>
+    <string name="phone_files_desc_needs_access">Nécessite l’accès à tous les fichiers de ce téléphone.</string>
+    <string name="phone_files_allow_access">Autoriser l’accès aux fichiers</string>
+    <string name="notif_mac_browsing_files">%1$s · Le Mac parcourt les fichiers</string>
 </resources>

@@ -116,7 +116,7 @@
 "log_filter_info" = "信息";
 "log_auto_scroll" = "自动滚动";
 "log_events_count" = "%d 条事件";
-"toast_click_to_reveal" = "点按以在“访达”中显示";
+"toast_click_to_reveal" = "点按以在访达中显示";
 "send_clipboard" = "发送剪贴板";
 "sent_clipboard_to_phones" = "已发送到已连接的手机";
 "sent_url_to_phones" = "已将链接发送到已连接的手机";
@@ -153,3 +153,10 @@
 "shared_text_ready" = "共享的文本可供复制";
 "transfers_cancelled" = "已取消";
 "clipboard_copy_shared" = "复制共享的文本";
+"phone_files_show_in_finder" = "在访达中显示文件";
+"phone_files_open" = "在访达中打开";
+"phone_files_status_waiting" = "文件：正在等待手机…";
+"phone_files_status_not_sharing" = "文件：请在手机上开启文件共享";
+"phone_files_status_mounting" = "文件：正在连接…";
+"phone_files_status_failed" = "文件：无法在访达中显示";
+"phone_files_status_unsupported" = "文件：请更新手机上的 BinderClip";

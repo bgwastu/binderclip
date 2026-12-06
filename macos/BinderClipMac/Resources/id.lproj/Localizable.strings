@@ -153,3 +153,10 @@
 "shared_text_ready" = "Teks yang dibagikan siap disalin";
 "transfers_cancelled" = "Dibatalkan";
 "clipboard_copy_shared" = "Salin Teks yang Dibagikan";
+"phone_files_show_in_finder" = "Tampilkan File di Finder";
+"phone_files_open" = "Buka di Finder";
+"phone_files_status_waiting" = "File: menunggu ponsel…";
+"phone_files_status_not_sharing" = "File: aktifkan berbagi file di ponsel";
+"phone_files_status_mounting" = "File: menghubungkan…";
+"phone_files_status_failed" = "File: tidak dapat ditampilkan di Finder";
+"phone_files_status_unsupported" = "File: perbarui BinderClip di ponsel";

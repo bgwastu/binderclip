@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LaptopMac
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -343,6 +344,8 @@ internal fun SettingsScreen(
     missingPermissions: List<PermissionNeed>,
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleAutostart: (Boolean) -> Unit,
+    onTogglePhoneFiles: (Boolean) -> Unit,
+    onAllowPhoneFiles: () -> Unit,
     onAutoApplyClipboard: (Boolean) -> Unit,
     onRequestBluetooth: () -> Unit,
     onOpenSetup: () -> Unit,
@@ -369,6 +372,26 @@ internal fun SettingsScreen(
                         onChanged = onAutoApplyClipboard,
                     )
                     if (paired) CaptureRow(state, onOpenSetup, 1, 2)
+                }
+            }
+            if (state.peer != null) item {
+                SettingsGroup(R.string.phone_files_title) {
+                    val needsAccess = state.phoneFilesEnabled && !state.phoneFilesGranted
+                    val count = if (needsAccess) 2 else 1
+                    PreferenceToggle(
+                        title = R.string.phone_files_toggle,
+                        summary = when {
+                            !state.phoneFilesEnabled -> R.string.phone_files_desc_off
+                            needsAccess -> R.string.phone_files_desc_needs_access
+                            else -> R.string.phone_files_desc_on
+                        },
+                        icon = Icons.Rounded.FolderOpen,
+                        checked = state.phoneFilesEnabled,
+                        index = 0,
+                        count = count,
+                        onChanged = onTogglePhoneFiles,
+                    )
+                    if (needsAccess) SettingsAction(Icons.Rounded.Lock, R.string.phone_files_allow_access, onAllowPhoneFiles, 1, count)
                 }
             }
             if (missingPermissions.isNotEmpty()) item {

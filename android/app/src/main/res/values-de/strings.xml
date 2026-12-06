@@ -223,4 +223,11 @@
     <string name="clipboard_auto_apply_off">Wähle „Kopieren“, um empfangene Zwischenablageinhalte zu übernehmen.</string>
     <string name="shared_text_ready">Geteilter Text kann kopiert werden</string>
     <string name="transfers_open">Öffnen</string>
+    <string name="phone_files_title">Dateien auf dem Mac</string>
+    <string name="phone_files_toggle">Mac darf Dateien durchsuchen</string>
+    <string name="phone_files_desc_off">Aus. Dein Mac kann die Dateien dieses Telefons nicht sehen.</string>
+    <string name="phone_files_desc_on">Dein Mac kann Dateien dieses Telefons öffnen und kopieren, aber nicht ändern oder löschen. Wähle auf dem Mac „Dateien im Finder anzeigen“.</string>
+    <string name="phone_files_desc_needs_access">Benötigt Zugriff auf alle Dateien dieses Telefons.</string>
+    <string name="phone_files_allow_access">Dateizugriff erlauben</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac durchsucht Dateien</string>
 </resources>

@@ -12,6 +12,16 @@ import UserNotifications
 */
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdaterDelegate {
     private let transport = WebSocketServer()
+    /// The phone whose volume should open in Finder as soon as it mounts.
+    private var pendingPhoneFilesOpen: String?
+    private lazy var phoneFiles = PhoneFilesManager(
+        hub: transport.phoneFiles,
+        cacheRoot: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(AppProfile.current.bundleID, isDirectory: true)
+            .appendingPathComponent("phone-files", isDirectory: true),
+        volumesDirectory: AppProfile.current.stateDirectory.appendingPathComponent("Volumes", isDirectory: true),
+        defaults: AppProfile.current.defaults,
+        onLog: { DiagnosticLog.shared.info($0) })
     private let clipboard = ClipboardBridge()
     private let pairing = PairingWindow()
     private let logWindow = LogWindowController()
@@ -125,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         transport.onPeersChanged = { [weak self] peers in
             self?.peers = peers
             self?.clipboard.setSyncActive(!peers.isEmpty)
+            self?.phoneFiles.updatePeers(peers)
         }
         transport.onLog = { message in
             DiagnosticLog.shared.info(message)
@@ -187,6 +198,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             self.browserTabs.refresh(minimumInterval: 1)
         })
         peers = transport.peersSnapshot()
+        phoneFiles.onChange = { [weak self] in
+            self?.openPendingPhoneFiles()
+            self?.scheduleStateRefresh()
+        }
+        phoneFiles.start(peers: peers)
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         renderMenu()
@@ -217,6 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         DiagnosticLog.shared.flush()
         clipboard.stop()
+        phoneFiles.shutdown()
         transport.stop()
     }
 
@@ -413,11 +430,73 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             entry.toolTip = tab.url.absoluteString
             submenu.addItem(entry)
         }
+        if peer.platform == "Android" { addPhoneFilesItems(for: peer, to: submenu) }
         submenu.addItem(.separator())
         action(L10n.tr("rename_device_menu"), #selector(renameDevice(_:)))
         action(L10n.tr("unpair_device_menu"), #selector(removePeer(_:)))
         item.submenu = submenu
         return item
+    }
+
+    /// "Show in Finder" toggle, then either "Open in Finder" or why the volume is not there.
+    private func addPhoneFilesItems(for peer: Peer, to submenu: NSMenu) {
+        submenu.addItem(.separator())
+        let toggle = NSMenuItem(title: L10n.tr("phone_files_show_in_finder"), action: #selector(togglePhoneFiles(_:)), keyEquivalent: "")
+        toggle.target = self
+        toggle.representedObject = peer.id
+        toggle.state = phoneFiles.isShown(peer.id) ? .on : .off
+        submenu.addItem(toggle)
+
+        let status = phoneFiles.status(peer.id)
+        if case .mounted = status {
+            let open = NSMenuItem(title: L10n.tr("phone_files_open"), action: #selector(openPhoneFiles(_:)), keyEquivalent: "")
+            open.target = self
+            open.representedObject = peer.id
+            submenu.addItem(open)
+            return
+        }
+        let key: String
+        switch status {
+        case .hidden, .mounted: return
+        case .mounting: key = "phone_files_status_mounting"
+        case .notSharing: key = "phone_files_status_not_sharing"
+        case .failed: key = "phone_files_status_failed"
+        case .waiting:
+            // Connected but no file session: the phone's app predates file browsing.
+            key = peer.connected && transport.phoneFiles.client(peer.id) == nil
+                ? "phone_files_status_unsupported" : "phone_files_status_waiting"
+        }
+        let caption = NSMenuItem(title: L10n.tr(key), action: nil, keyEquivalent: "")
+        caption.isEnabled = false
+        submenu.addItem(caption)
+    }
+
+    @objc private func togglePhoneFiles(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        let show = !phoneFiles.isShown(id)
+        pendingPhoneFilesOpen = show ? id : nil
+        phoneFiles.setShown(show, peerID: id)
+        openPendingPhoneFiles()
+        scheduleStateRefresh()
+    }
+
+    @objc private func openPhoneFiles(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String, let url = phoneFiles.mountPoint(id) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Opens the volume the user just chose to show, once it has mounted.
+    private func openPendingPhoneFiles() {
+        guard let id = pendingPhoneFilesOpen else { return }
+        switch phoneFiles.status(id) {
+        case .mounted(let url):
+            pendingPhoneFilesOpen = nil
+            NSWorkspace.shared.open(url)
+        case .hidden, .failed:
+            pendingPhoneFilesOpen = nil
+        case .waiting, .notSharing, .mounting:
+            break
+        }
     }
 
     private func renderMenu() {

@@ -225,4 +225,11 @@
     <string name="clipboard_auto_apply_off">Нажмите «Копировать», чтобы поместить полученный элемент в буфер обмена.</string>
     <string name="shared_text_ready">Полученный текст готов к копированию</string>
     <string name="transfers_open">Открыть</string>
+    <string name="phone_files_title">Файлы на Mac</string>
+    <string name="phone_files_toggle">Разрешить Mac просматривать файлы</string>
+    <string name="phone_files_desc_off">Выключено. Mac не видит файлы этого телефона.</string>
+    <string name="phone_files_desc_on">Mac может открывать и копировать файлы с этого телефона, но не может изменять или удалять их. На Mac выберите «Показать файлы в Finder».</string>
+    <string name="phone_files_desc_needs_access">Нужен доступ ко всем файлам на этом телефоне.</string>
+    <string name="phone_files_allow_access">Разрешить доступ к файлам</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac просматривает файлы</string>
 </resources>

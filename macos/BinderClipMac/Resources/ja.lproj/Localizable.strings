@@ -153,3 +153,10 @@
 "shared_text_ready" = "共有テキストをコピーできます";
 "transfers_cancelled" = "キャンセル済み";
 "clipboard_copy_shared" = "共有テキストをコピー";
+"phone_files_show_in_finder" = "Finder でファイルを表示";
+"phone_files_open" = "Finder で開く";
+"phone_files_status_waiting" = "ファイル：スマートフォンを待っています…";
+"phone_files_status_not_sharing" = "ファイル：スマートフォンでファイル共有をオンにしてください";
+"phone_files_status_mounting" = "ファイル：接続中…";
+"phone_files_status_failed" = "ファイル：Finder に表示できませんでした";
+"phone_files_status_unsupported" = "ファイル：スマートフォンの BinderClip をアップデートしてください";

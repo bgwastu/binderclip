@@ -222,4 +222,11 @@
     <string name="clipboard_auto_apply_off">点击“复制”以使用接收的剪贴板项目。</string>
     <string name="shared_text_ready">共享的文本可供复制</string>
     <string name="transfers_open">打开</string>
+    <string name="phone_files_title">Mac 上的文件</string>
+    <string name="phone_files_toggle">允许 Mac 浏览文件</string>
+    <string name="phone_files_desc_off">已关闭。Mac 无法看到此手机上的文件。</string>
+    <string name="phone_files_desc_on">Mac 可以打开和拷贝此手机上的文件，但无法修改或删除。在 Mac 上选择“在访达中显示文件”。</string>
+    <string name="phone_files_desc_needs_access">需要访问此手机上所有文件的权限。</string>
+    <string name="phone_files_allow_access">允许访问文件</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac 正在浏览文件</string>
 </resources>

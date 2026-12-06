@@ -153,3 +153,10 @@
 "shared_text_ready" = "Geteilter Text kann kopiert werden";
 "transfers_cancelled" = "Abgebrochen";
 "clipboard_copy_shared" = "Geteilten Text kopieren";
+"phone_files_show_in_finder" = "Dateien im Finder anzeigen";
+"phone_files_open" = "Im Finder öffnen";
+"phone_files_status_waiting" = "Dateien: Warten auf das Telefon …";
+"phone_files_status_not_sharing" = "Dateien: Dateifreigabe auf dem Telefon aktivieren";
+"phone_files_status_mounting" = "Dateien: Verbindung wird hergestellt …";
+"phone_files_status_failed" = "Dateien: Anzeige im Finder fehlgeschlagen";
+"phone_files_status_unsupported" = "Dateien: BinderClip auf dem Telefon aktualisieren";

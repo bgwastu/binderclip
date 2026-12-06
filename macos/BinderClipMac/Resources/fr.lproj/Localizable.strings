@@ -153,3 +153,10 @@
 "shared_text_ready" = "Texte partagé prêt à être copié";
 "transfers_cancelled" = "Annulé";
 "clipboard_copy_shared" = "Copier le texte partagé";
+"phone_files_show_in_finder" = "Afficher les fichiers dans le Finder";
+"phone_files_open" = "Ouvrir dans le Finder";
+"phone_files_status_waiting" = "Fichiers : en attente du téléphone…";
+"phone_files_status_not_sharing" = "Fichiers : activez le partage de fichiers sur le téléphone";
+"phone_files_status_mounting" = "Fichiers : connexion…";
+"phone_files_status_failed" = "Fichiers : impossible d’afficher dans le Finder";
+"phone_files_status_unsupported" = "Fichiers : mettez à jour BinderClip sur le téléphone";

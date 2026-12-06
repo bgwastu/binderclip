@@ -222,4 +222,11 @@
     <string name="clipboard_auto_apply_off">「コピー」で受信したクリップボード項目を適用します。</string>
     <string name="shared_text_ready">共有テキストをコピーできます</string>
     <string name="transfers_open">開く</string>
+    <string name="phone_files_title">Mac でのファイル</string>
+    <string name="phone_files_toggle">Mac にファイルの閲覧を許可</string>
+    <string name="phone_files_desc_off">オフ。Mac からこのスマートフォンのファイルは見えません。</string>
+    <string name="phone_files_desc_on">Mac からこのスマートフォンのファイルを開いたりコピーしたりできます。変更や削除はできません。Mac で「Finder でファイルを表示」を選んでください。</string>
+    <string name="phone_files_desc_needs_access">このスマートフォンのすべてのファイルへのアクセスが必要です。</string>
+    <string name="phone_files_allow_access">ファイルへのアクセスを許可</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac がファイルを閲覧中</string>
 </resources>

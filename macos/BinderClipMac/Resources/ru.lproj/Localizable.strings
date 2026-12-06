@@ -153,3 +153,10 @@
 "shared_text_ready" = "Полученный текст готов к копированию";
 "transfers_cancelled" = "Отменено";
 "clipboard_copy_shared" = "Скопировать полученный текст";
+"phone_files_show_in_finder" = "Показать файлы в Finder";
+"phone_files_open" = "Открыть в Finder";
+"phone_files_status_waiting" = "Файлы: ожидание телефона…";
+"phone_files_status_not_sharing" = "Файлы: включите общий доступ к файлам на телефоне";
+"phone_files_status_mounting" = "Файлы: подключение…";
+"phone_files_status_failed" = "Файлы: не удалось показать в Finder";
+"phone_files_status_unsupported" = "Файлы: обновите BinderClip на телефоне";

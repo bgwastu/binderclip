@@ -222,4 +222,11 @@
     <string name="clipboard_auto_apply_off">Gunakan Salin untuk menerapkan item papan klip yang masuk.</string>
     <string name="shared_text_ready">Teks yang dibagikan siap disalin</string>
     <string name="transfers_open">Buka</string>
+    <string name="phone_files_title">File di Mac</string>
+    <string name="phone_files_toggle">Izinkan Mac menjelajah file</string>
+    <string name="phone_files_desc_off">Nonaktif. Mac tidak dapat melihat file di ponsel ini.</string>
+    <string name="phone_files_desc_on">Mac dapat membuka dan menyalin file dari ponsel ini, tetapi tidak dapat mengubah atau menghapusnya. Di Mac, pilih Tampilkan File di Finder.</string>
+    <string name="phone_files_desc_needs_access">Memerlukan akses ke semua file di ponsel ini.</string>
+    <string name="phone_files_allow_access">Izinkan akses file</string>
+    <string name="notif_mac_browsing_files">%1$s · Mac sedang menjelajah file</string>
 </resources>
