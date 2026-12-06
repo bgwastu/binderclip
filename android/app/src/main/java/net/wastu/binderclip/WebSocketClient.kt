@@ -389,8 +389,10 @@ internal class WebSocketClient(
                 store.lastGoodEndpoint = endpoint
                 applyRemoteEndpoints(SyncProtocol.endpointsFromJson(json))
 
-                onSyncConnected?.invoke(clipboardSync, clipboardClockSample(json, android.os.SystemClock.elapsedRealtime()))
+                // Identity first: committing a new pairing resets clipboard ordering, which must not
+                // erase the readiness and clock calibration that the sync callback sets up.
                 onPeerIdentity(remoteId, remoteName)
+                onSyncConnected?.invoke(clipboardSync, clipboardClockSample(json, android.os.SystemClock.elapsedRealtime()))
                 onRosterChanged(store.members)
                 onStatus(ClientStatus.Connected)
                 DiagnosticLog.info("Connected to $remoteName via $endpoint")

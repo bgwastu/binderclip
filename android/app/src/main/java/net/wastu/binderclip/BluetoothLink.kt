@@ -824,8 +824,9 @@ class BluetoothLink(
                 sharing = uint("sharing") == 1L
                 shareReceipts = uint("shareReceipts") == 1L
                 val clockJson = org.json.JSONObject().also { json -> fields.forEach { (key, value) -> json.put(key, value) } }
-                callbacks.onSyncConnected(clipboardSync, clipboardClockSample(clockJson, android.os.SystemClock.elapsedRealtime()))
+                // Authenticated first, so a pairing commit cannot reset the clipboard sync set up next.
                 callbacks.onAuthenticated(id, name)
+                callbacks.onSyncConnected(clipboardSync, clipboardClockSample(clockJson, android.os.SystemClock.elapsedRealtime()))
                 // Surface the Mac's live endpoints so the service can try the faster
                 // WebSocket path first (mesh beats LAN beats Bluetooth).
                 endpointsFromFields(fields)?.let { callbacks.onEndpoints(it) }
