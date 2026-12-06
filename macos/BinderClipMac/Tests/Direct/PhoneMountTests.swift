@@ -61,11 +61,15 @@ final class PhoneMountTests: XCTestCase {
 
         let mounted = expectation(description: "mounted")
         var result: Result<PhoneMount, PhoneMount.MountError>?
-        PhoneMount.mount(fileSystem: cache, name: "Test: Phone", volumes: volumes) { result = $0; mounted.fulfill() }
+        PhoneMount.mount(fileSystem: cache, name: "Café: Phone", volumes: volumes) { result = $0; mounted.fulfill() }
         wait(for: [mounted], timeout: 40)
         let mount = try XCTUnwrap(result).get()
-        XCTAssertEqual(mount.mountPoint.lastPathComponent, "Test- Phone")
-        XCTAssertTrue(PhoneMount.isMountPoint(mount.mountPoint))
+        XCTAssertEqual(mount.mountPoint.lastPathComponent, "Café- Phone")
+        let entry = try XCTUnwrap(PhoneMount.mounts().first { $0.onName == PhoneMount.realPath(mount.mountPoint) })
+        let export = entry.fromName.split(separator: "/")
+        XCTAssertEqual(export.count, 3)
+        XCTAssertEqual(export.last, "Café- Phone")
+        XCTAssertEqual(export.dropLast().last?.count, 32)
 
         var info = statfs()
         XCTAssertEqual(statfs(mount.mountPoint.path, &info), 0)

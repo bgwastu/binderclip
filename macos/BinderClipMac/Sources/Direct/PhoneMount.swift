@@ -30,8 +30,10 @@ final class PhoneMount: @unchecked Sendable {
         DispatchQueue.global(qos: .userInitiated).async {
             guard let mountPoint = makeMountPoint(in: volumes, name: name) else { return completion(.failure(.mountPoint)) }
             let token = (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
-            let program = NFSProgram(fileSystem: fileSystem, exportPath: "/" + token, uid: getuid(), gid: getgid())
-            let mount = PhoneMount(mountPoint: mountPoint, server: NFSServer(program: program, onLog: onLog), exportPath: "/" + token)
+            // Finder uses the last component of the NFS export as its title.
+            let exportPath = "/\(token)/\(mountPoint.lastPathComponent)"
+            let program = NFSProgram(fileSystem: fileSystem, exportPath: exportPath, uid: getuid(), gid: getgid())
+            let mount = PhoneMount(mountPoint: mountPoint, server: NFSServer(program: program, onLog: onLog), exportPath: exportPath)
             mount.start { result in
                 if case .failure = result { mount.discard() }
                 completion(result.map { mount })
