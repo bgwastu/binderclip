@@ -20,6 +20,8 @@
     <!-- Deliberate: on rooted phones BinderClip grants this privileged permission via su; Shizuku capture does not need it. -->
     <uses-permission android:name="android.permission.READ_CLIPBOARD_IN_BACKGROUND" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets the paired Mac browse shared storage read-only, only after the user turns it on. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
 
     <queries>
         <!-- CleanCopy shares through this private FileProvider. -->

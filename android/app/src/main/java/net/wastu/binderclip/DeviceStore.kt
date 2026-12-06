@@ -253,6 +253,7 @@ class DeviceStore(context: Context) {
     /** Unpair and clear saved keys and member roster. Preserves stable device ID. */
     fun unpair() {
         clearPairedData()
+        setPhoneFilesEnabled(false)
         groupKey = null
         peer = null
         peerCandidates = emptyList()
@@ -325,6 +326,10 @@ class DeviceStore(context: Context) {
     /** Suppress transient toasts shown for clipboard copy/receive/send by default. */
     fun isSyncToastHidden(): Boolean = prefs.getBoolean("hide_sync_toasts", true)
     fun setSyncToastHidden(hidden: Boolean) { prefs.edit().putBoolean("hide_sync_toasts", hidden).apply() }
+
+    /** Lets the paired Mac browse shared storage read-only. Off by default and after unpairing. */
+    fun isPhoneFilesEnabled(): Boolean = prefs.getBoolean("phone_files_enabled", false)
+    fun setPhoneFilesEnabled(enabled: Boolean) { prefs.edit().putBoolean("phone_files_enabled", enabled).apply() }
 
     fun isAutostartEnabled(): Boolean = prefs.getBoolean("autostart_enabled", true)
     fun setAutostartEnabled(enabled: Boolean) { prefs.edit().putBoolean("autostart_enabled", enabled).apply() }

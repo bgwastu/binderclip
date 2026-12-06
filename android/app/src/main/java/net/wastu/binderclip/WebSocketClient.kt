@@ -41,6 +41,7 @@ internal class WebSocketClient(
     private val onSharedAck: (String) -> Unit = {},
     private val onSharedText: (QueuedShare, () -> Boolean, () -> Unit) -> Unit = { _, _, _ -> },
     private val onSyncImage: ((ImagePayload, ClipboardStamp?) -> Unit)? = null,
+    private val phoneFilesHost: PhoneFilesHost? = null,
 ) {
     companion object {
         private const val TAG = "BinderClipWS"
@@ -59,6 +60,9 @@ internal class WebSocketClient(
     }
     private val transferExecutor = Executors.newSingleThreadScheduledExecutor()
     private val transferSessions = HashMap<WebSocket, ChunkedTransferSession>()
+    /** Serves the Mac's file browsing; separate from transfers so one cannot stall the other. */
+    private val filesExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var phoneFiles: Pair<WebSocket, PhoneFilesServer>? = null
     @Volatile private var clipboardSync = false
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
@@ -250,6 +254,7 @@ internal class WebSocketClient(
                                 .put("deviceName", localName).put("platform", "Android").put("version", SyncProtocol.VERSION)
                                 .put(FileTransferProtocol.CAPABILITY, FileTransferProtocol.VERSION)
                                 .put("sharing", 1).put("shareReceipts", 1)
+                                .apply { if (phoneFilesHost != null) put(PhoneFilesProtocol.CAPABILITY, PhoneFilesProtocol.VERSION) }
                                 .put(ClipboardStamp.CAPABILITY, 1).put("clockProbe", android.os.SystemClock.elapsedRealtime())
                                 .put("pairing", pairingScan).toString())
                         } else {
@@ -356,6 +361,14 @@ internal class WebSocketClient(
                             }
                         },
                     ).also { it.pump() }
+                }
+                if (phoneFilesHost != null && json.optInt(PhoneFilesProtocol.CAPABILITY) == PhoneFilesProtocol.VERSION) {
+                    val server = PhoneFilesServer(phoneFilesHost, filesExecutor,
+                        sendText = { activeSocket === webSocket && sendSecureText(webSocket, it) },
+                        sendBinary = { activeSocket === webSocket && sendSecureBinary(webSocket, it) },
+                        queuedBytes = { webSocket.queueSize() })
+                    phoneFiles = webSocket to server
+                    sendSecureText(webSocket, server.stateMessage())
                 }
                 activeEndpoint = endpoint
                 lastConnectedMs = android.os.SystemClock.elapsedRealtime()
@@ -477,6 +490,11 @@ internal class WebSocketClient(
                 require(isConnected.get() && activeSocket === webSocket)
                 transferExecutor.execute { if (activeSocket === webSocket) transferSessions[webSocket]?.handle(json) }
             }
+
+            in PhoneFilesProtocol.REQUEST_TYPES -> {
+                require(isConnected.get() && activeSocket === webSocket)
+                phoneFiles?.takeIf { it.first === webSocket }?.second?.handle(json)
+            }
         }
     }
 
@@ -500,6 +518,7 @@ internal class WebSocketClient(
             handshakeRejected.incrementAndGet()
         }
         transferExecutor.execute { transferSessions.remove(webSocket)?.close() }
+        phoneFiles?.takeIf { it.first === webSocket }?.let { it.second.close(); phoneFiles = null }
         if (webSocket == activeSocket) {
             Log.w(TAG, "Active connection closed: $reason")
             stopHeartbeatWatch()
@@ -536,6 +555,12 @@ internal class WebSocketClient(
         // Chunk acknowledgement bounds file traffic; leave ample room for text and heartbeats.
         if (socket.queueSize() + plaintext.size + 24 > 12L * 1024 * 1024) { socket.cancel(); return false }
         socket.send(channel.seal(plaintext, 2).toByteString()).also { if (!it) socket.cancel() }
+    }
+
+    /** Tells the Mac whether this phone's files can be browsed, after the setting or permission changed. */
+    fun phoneFilesStateChanged() {
+        val (socket, server) = phoneFiles ?: return
+        if (activeSocket === socket) sendSecureText(socket, server.stateMessage())
     }
 
     fun resumeQueuedTransfers() {
@@ -634,6 +659,8 @@ internal class WebSocketClient(
     fun shutdown() {
         close()
         transferExecutor.shutdownNow()
+        phoneFiles?.second?.close()
+        filesExecutor.shutdownNow()
         executor.shutdownNow()
         httpClient.dispatcher.executorService.shutdown()
         httpClient.connectionPool.evictAll()
@@ -666,6 +693,8 @@ internal class WebSocketClient(
         stopHeartbeatWatch()
         closeCandidateSockets()
         closeTransferSessions()
+        phoneFiles?.second?.close()
+        phoneFiles = null
         clipboardSync = false
         activeSocket?.close(1000, "Closed by user")
         activeSocket = null
