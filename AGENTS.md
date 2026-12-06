@@ -13,6 +13,7 @@ Mac menu bar app and Android app that sync the clipboard. The Mac hosts the WebS
 ## Rules
 
 - Separate commits by concern: protocol/features, networking, storage, tooling.
+- Commit directly to `main` using Conventional Commits. Omit co-author trailers.
 - Do not revert unrelated worktree changes.
 - Never log clipboard content, URLs, PSKs, key fragments, or pairing invitations.
 - Localize every string for en, id, es, zh, ja, de, fr, pt, ru. macOS uses `L10n.tr`; Android uses `strings.xml`.
