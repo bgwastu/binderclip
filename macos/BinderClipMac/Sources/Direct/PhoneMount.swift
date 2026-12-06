@@ -10,8 +10,10 @@ final class PhoneMount: @unchecked Sendable {
     /// Longer than the phone client's 10 s timeout, so the kernel never resends a slow read and makes
     /// the phone read it twice. `soft` with a `deadtimeout` lets a dead server fail instead of hanging
     /// Finder, and the kernel unmounts it on its own if the app is gone.
+    /// `nobrowse` keeps Finder from advertising the NFS host as a location. BinderClip opens the
+    /// phone's named mount point directly.
     static let mountOptions = [
-        "vers=3", "tcp", "rdonly", "nosuid", "nodev", "soft", "intr", "locallocks",
+        "vers=3", "tcp", "rdonly", "nosuid", "nodev", "nobrowse", "soft", "intr", "locallocks",
         "timeo=150", "retrans=2", "deadtimeout=60", "rsize=1048576", "readahead=8",
     ]
 

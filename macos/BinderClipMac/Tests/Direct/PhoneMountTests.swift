@@ -67,6 +67,10 @@ final class PhoneMountTests: XCTestCase {
         XCTAssertEqual(mount.mountPoint.lastPathComponent, "Test- Phone")
         XCTAssertTrue(PhoneMount.isMountPoint(mount.mountPoint))
 
+        var info = statfs()
+        XCTAssertEqual(statfs(mount.mountPoint.path, &info), 0)
+        XCTAssertNotEqual(info.f_flags & UInt32(MNT_DONTBROWSE), 0)
+
         let copy = try Data(contentsOf: mount.mountPoint.appendingPathComponent("DCIM/clip.bin"))
         XCTAssertEqual(SHA256.hash(data: copy), SHA256.hash(data: big))
         XCTAssertGreaterThan(cache.cachedBytes, 0)
