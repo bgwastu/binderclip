@@ -233,7 +233,14 @@ public final class WebSocketServer: @unchecked Sendable {
         stopBluetoothRadioWatch()
         listener?.cancel(); listener = nil
         bluetoothConnector.stop()
-        for session in activeSessions.values { session.close() }
+        for (id, session) in activeSessions {
+            // Closing clears the state handler, so `handleConnectionClosed` will not run for these:
+            // detach file browsing here, or Finder's reads would wait out a timeout instead of failing fast.
+            if let client = phoneFilesClients.removeValue(forKey: id), let peerID = session.peerID {
+                phoneFiles.detach(client, peerID: peerID)
+            }
+            session.close()
+        }
         transferQueue.async { [weak self] in
             self?.transferSessions.values.forEach { $0.close() }
             self?.transferSessions.removeAll()

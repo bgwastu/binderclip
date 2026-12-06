@@ -47,7 +47,8 @@ final class SecureWebSocketTests: XCTestCase {
             let packet = try channel.seal(JSONSerialization.data(withJSONObject: object), kind: 1)
             return try text(["type": "secure", "data": packet.base64EncodedString()])
         }
-        try await socket.send(.string(encrypted(["type": "auth", "deviceId": "test-phone", "deviceName": "Test", "version": 3, "pairing": true, "chunkedTransfers": 1])))
+        try await socket.send(.string(encrypted(["type": "auth", "deviceId": "test-phone", "deviceName": "Test", "version": 3, "pairing": true, "chunkedTransfers": 1,
+                                                 PhoneFilesProtocol.capability: PhoneFilesProtocol.version])))
         let reply = try json(await socket.receive())
         let authPacket = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(reply["data"] as? String)))
         let auth = try JSONSerialization.jsonObject(with: channel.open(authPacket, kind: 1)) as? [String: Any]
@@ -56,9 +57,17 @@ final class SecureWebSocketTests: XCTestCase {
         server.onClipboard = { value in XCTAssertEqual(value, "wire test"); received.fulfill() }
         try await socket.send(.string(encrypted(["type": "clipboard", "text": "wire test"])))
         await fulfillment(of: [received], timeout: 5)
+        XCTAssertNotNil(server.phoneFiles.client("test-phone"), "the phone's files can be browsed")
         let awake = expectation(description: "listener returns after sleep")
         server.onListening = { _ in awake.fulfill() }
+        let detached = expectation(description: "sleep detaches file browsing")
+        detached.assertForOverFulfill = false
+        server.phoneFiles.onAvailabilityChange = { peerID in
+            if peerID == "test-phone", server.phoneFiles.client(peerID) == nil { detached.fulfill() }
+        }
         server.setSystemSleeping(true)
+        await fulfillment(of: [detached], timeout: 5)
+        server.phoneFiles.onAvailabilityChange = nil
         server.setSystemSleeping(false)
         await fulfillment(of: [awake], timeout: 5)
         socket.cancel(with: .goingAway, reason: nil)
