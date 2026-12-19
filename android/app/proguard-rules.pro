@@ -14,3 +14,5 @@
 -keep class net.wastu.binderclip.shizuku.ShizukuClipboardUserService { <init>(...); }
 -keep class android.content.IOnPrimaryClipChangedListener { *; }
 -keep class android.content.IOnPrimaryClipChangedListener$* { *; }
+
+-keep class net.wastu.binderclip.TetherCommand { public static void main(java.lang.String[]); }

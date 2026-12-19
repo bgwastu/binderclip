@@ -49,6 +49,15 @@ object RootClipboardBridge {
         return findSu() != null
     }
 
+    /** Invoke one fixed operation under Android's shell identity. No caller-supplied shell arguments. */
+    fun startHotspot(context: Context): Boolean {
+        if (AppProfile.current.isDebug || !isAvailable()) return false
+        val su = workingSu ?: return false
+        val apk = shellQuote(context.applicationInfo.sourceDir)
+        val command = "CLASSPATH=$apk app_process /system/bin net.wastu.binderclip.TetherCommand start"
+        return RootCommandRunner.succeeds(listOf(su, "2000", "-c", command), 16_000)
+    }
+
     fun enableBackgroundAccess(context: Context): Boolean {
         if (AppProfile.current.isDebug) return true
         val pkg = shellQuote(context.packageName)

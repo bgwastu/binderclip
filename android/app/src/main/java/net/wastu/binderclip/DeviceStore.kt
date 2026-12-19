@@ -150,6 +150,10 @@ class DeviceStore(context: Context) {
             if (value == null) remove("group_key")
             else putString("group_key", encrypt(value))
         }.apply()
+    var allowRemoteHotspot: Boolean
+        get() = prefs.getBoolean("allow_remote_hotspot", false)
+        set(value) { prefs.edit().putBoolean("allow_remote_hotspot", value).apply() }
+
     var peer: RememberedPeer?
         get() {
             val host = prefs.getString("peer_host", null) ?: return null
@@ -239,6 +243,7 @@ class DeviceStore(context: Context) {
 
     /** Everything that belongs to a pairing, apart from the key and the peer identity itself. */
     fun clearPairedData() {
+        allowRemoteHotspot = false
         saveClipboardCheckpoint(null)
         clearQueuedShares()
         members = emptyList()
