@@ -1272,7 +1272,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func scheduleAddressRefresh() {
+    func scheduleAddressRefresh() {
         queue.async { [weak self] in
             guard let self, self.lifecycle.active else { return }
             self.addressDebounce?.cancel()

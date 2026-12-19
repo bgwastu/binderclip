@@ -7,6 +7,15 @@ final class HotspotJoinTests: XCTestCase {
         XCTAssertTrue(HotspotJoin.parseNetworks("Command failed").isEmpty)
     }
 
+    func testRetryCeilingAndWiFiGuards() {
+        XCTAssertEqual([15, 30, 60, 120, 240, 300].map(HotspotJoin.nextDelay), [30, 60, 120, 240, 300, 300])
+        XCTAssertTrue(HotspotJoin.canAttempt(powered: true, active: true, associated: false, saved: true))
+        XCTAssertFalse(HotspotJoin.canAttempt(powered: false, active: true, associated: false, saved: true))
+        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: true, associated: true, saved: true))
+        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: true, associated: false, saved: false))
+        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: false, associated: false, saved: true))
+    }
+
     func testDefaultOffAndUnpairClearsSelection() {
         let suite = UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!

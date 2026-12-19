@@ -171,6 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         clipboard.onLocalEmpty = { [weak transport] bootstrap in transport?.observeEmptyClipboard(bootstrap: bootstrap) }
 
+        hotspot.onWiFiAvailable = { [weak transport] in transport?.scheduleAddressRefresh() }
         transport.start()
         clipboard.start()
         let workspaceNotifications = NSWorkspace.shared.notificationCenter
