@@ -66,7 +66,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -153,10 +152,6 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 var showBluetoothGuide by remember { mutableStateOf(false) }
-                DisposableEffect(Unit) {
-                    startService(BinderClipService.ACTION_UI_VISIBLE, visible = true)
-                    onDispose { startService(BinderClipService.ACTION_UI_VISIBLE, visible = false) }
-                }
                 BinderClipScreen(
                     state = state,
                     notificationsGranted = notificationsGranted,
@@ -253,6 +248,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        startService(BinderClipService.ACTION_UI_VISIBLE, visible = true)
         permissionRevision += 1
         ShizukuAccess.refresh()
         startService(BinderClipService.ACTION_REFRESH_CAPABILITIES)
@@ -304,6 +300,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         macTabReceiver = null
+        startService(BinderClipService.ACTION_UI_VISIBLE, visible = false)
         super.onPause()
     }
 

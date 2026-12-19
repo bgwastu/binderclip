@@ -189,11 +189,16 @@ class BinderClipService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (stopping) return
             when (intent?.action) {
+                android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED -> runServiceWork {
+                    evaluateBluetooth()
+                    publishState()
+                }
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> runServiceWork {
                     interactive = true
                     remoteSleepUntilMs = 0L
                     clipboardReadCache.invalidate()
                     bluetoothLink?.resetRetry()
+                    evaluateBluetooth()
                     client.setInteractive(true)
                     bluetoothLink?.setInteractive(true)
                     if (automaticClipboardEnabled) startBackgroundPolling()
@@ -236,7 +241,7 @@ class BinderClipService : Service() {
         nsdManager = getSystemService(Context.NSD_SERVICE) as NsdManager
 
         createChannel()
-        enterForeground("Starting BinderClip…")
+        enterForeground(getString(R.string.status_connecting))
 
         // Transport callbacks arrive on socket and Bluetooth threads. Each one hops onto the work
         // thread before it touches state, so `store`, the transport flags and publishState() are
@@ -292,7 +297,7 @@ class BinderClipService : Service() {
                 wsStableSinceMs = 0L
                 wsProbedOnThisBtSession = false
                 btTornDownForWsAtMs = 0L
-                client.setReconnectSuppressed(true)
+                evaluateBluetooth()
                 publishState()
             }
 
@@ -315,6 +320,7 @@ class BinderClipService : Service() {
 
             override fun onLinkDown(reason: String) = runServiceWork {
                 btClipboardReady = false
+                evaluateBluetooth()
                 if (store.groupKey != null) DiagnosticLog.info("Bluetooth link down ($reason)")
                 client.setReconnectSuppressed(false)
                 if (!client.isConnected()) resumeTextShares()
@@ -356,11 +362,11 @@ class BinderClipService : Service() {
         clipboard.addPrimaryClipChangedListener(clipboardListener!!)
 
         registerNetworkCallback()
-        refreshNetworkAvailable()
         refreshNsdDiscovery()
-        bluetoothEvaluator = reconnectExecutor.scheduleWithFixedDelay({ runServiceWork(::evaluateBluetooth) }, 5_000, 5_000, TimeUnit.MILLISECONDS)
+        runServiceWork(::evaluateBluetooth)
 
         val screenFilter = IntentFilter().apply {
+            addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -437,6 +443,7 @@ class BinderClipService : Service() {
 
             ACTION_UI_VISIBLE -> runServiceWork {
                 uiVisible = intent?.getBooleanExtra("visible", false) ?: false
+                if (interactive && automaticClipboardEnabled) startBackgroundPolling()
                 if (uiVisible && !client.isConnected() && store.groupKey != null) {
                     requestConnectResettingBackoff("ui_visible")
                 }
@@ -463,6 +470,7 @@ class BinderClipService : Service() {
                 ShizukuAccess.refresh()
                 applyClipboardAutomation()
                 if (stopping) return@runServiceWork
+                evaluateBluetooth()
                 if (store.groupKey != null && !client.isConnected()) client.connect()
                 publishState()
             }
@@ -644,6 +652,7 @@ class BinderClipService : Service() {
     /** The Mac answered with its own identity: the WebSocket link is authenticated end to end. */
     private fun onPeerIdentified(id: String, name: String) {
         commitPairingSwap(id)
+        evaluateBluetooth()
         if (automaticClipboardEnabled && interactive) startBackgroundPolling()
         updateShizukuCapture()
         resumeTextShares()
@@ -662,6 +671,7 @@ class BinderClipService : Service() {
             btTornDownForWsAtMs = 0L
             bluetoothLink?.takeIf { store.isBtFallbackEnabled() && !it.isConnected() && !it.isListening() }?.startListening()
         }
+        evaluateBluetooth()
         refreshNsdDiscovery()
         publishState()
     }
@@ -928,12 +938,15 @@ class BinderClipService : Service() {
         client.setReconnectSuppressed(false)
         client.deferReconnect(PowerPolicy.REMOTE_SLEEP_MS)
         bluetoothLink?.deferReconnect(PowerPolicy.REMOTE_SLEEP_MS)
+        evaluateBluetooth()
     }
 
     @Synchronized private fun startBackgroundPolling() {
         if (stopping) return
         stopBackgroundPolling()
         if (!interactive || store.groupKey == null) return
+        // The foreground activity already receives clipboard listener callbacks.
+        val interval = PowerPolicy.pollInterval(uiVisible, AppProfile.current.isDebug)
         // The read executes on this scheduler, so fixed delay bounds in-flight polls to one.
         backgroundPoll = reconnectExecutor.scheduleWithFixedDelay({
             if (!pollAllowed() || !pollInFlight.compareAndSet(false, true)) return@scheduleWithFixedDelay
@@ -945,7 +958,7 @@ class BinderClipService : Service() {
                 val metadata = primary?.let { clip ->
                     val item = clip.takeIf { it.itemCount > 0 }?.getItemAt(0)
                     // Once/minute revalidation also catches providers mutating a stable URI.
-                    val bucket = android.os.SystemClock.elapsedRealtime() / 60_000
+                    val bucket = if (item?.uri == null) 0L else android.os.SystemClock.elapsedRealtime() / 60_000
                     "$bucket:${clip.description.timestamp}:${clip.description}:${item?.uri}:${item?.text}"
                 } ?: run { pollInFlight.set(false); return@scheduleWithFixedDelay }
                 val clip = clipboardReadCache.read(metadata) {
@@ -968,7 +981,7 @@ class BinderClipService : Service() {
                     } finally { pollInFlight.set(false) }
                 }
             } catch (_: Exception) { pollInFlight.set(false) }
-        }, PowerPolicy.POLL_MS, PowerPolicy.POLL_MS, TimeUnit.MILLISECONDS)
+        }, interval, interval, TimeUnit.MILLISECONDS)
     }
 
     @Synchronized private fun stopBackgroundPolling() {
@@ -1090,6 +1103,7 @@ class BinderClipService : Service() {
     }
 
     private fun updateStatus(status: ClientStatus) {
+        evaluateBluetooth()
         when {
             status is ClientStatus.Pairing -> pairingHint = getString(R.string.status_pairing_with, status.macName)
             client.isConnected() -> {
@@ -1230,7 +1244,11 @@ class BinderClipService : Service() {
         return builder.build()
     }
 
+    private var lastNotification: String? = null
+
     private fun updateNotification(text: String) {
+        if (lastNotification == text) return
+        lastNotification = text
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID, notification(text))
     }
@@ -1374,14 +1392,28 @@ class BinderClipService : Service() {
 
     // MARK: - Bluetooth fallback
 
+    // One deadline at a time. A healthy single transport needs no polling timer.
+    private fun checkBluetoothAfter(delayMs: Long) {
+        if (stopping) return
+        bluetoothEvaluator = reconnectExecutor.schedule({ runServiceWork(::evaluateBluetooth) },
+            delayMs.coerceAtLeast(100), TimeUnit.MILLISECONDS)
+    }
+
     private fun evaluateBluetooth() {
         if (stopping) return
+        bluetoothEvaluator?.cancel(false)
+        bluetoothEvaluator = null
         val link = bluetoothLink ?: return
         if (store.groupKey == null) {
             link.stop()
             return
         }
-        if (android.os.SystemClock.elapsedRealtime() < remoteSleepUntilMs) return
+        if (!store.isBtFallbackEnabled()) {
+            client.setReconnectSuppressed(false)
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now < remoteSleepUntilMs) return checkBluetoothAfter(remoteSleepUntilMs - now)
         val btConnected = link.isConnected()
         val decision = BtPolicy.decide(
             paired = true,
@@ -1399,13 +1431,12 @@ class BinderClipService : Service() {
         when (decision) {
             BtPolicy.Decision.LISTEN_BT -> {
                 if (!btConnected && !link.isListening()) {
-                    android.util.Log.i("BinderClipBLE", "Triggering link.startListening()")
-                    val started = link.startListening()
-                    if (!started) {
-                        // startListening can fail (permission/adapter race); retry next cycle.
-                        android.util.Log.w("BinderClipBLE", "startListening() did not start, will retry")
-                    }
+                    if (!link.canRetry()) checkBluetoothAfter(link.nextScanMs() - now)
+                    else if (!link.startListening()) checkBluetoothAfter(PowerPolicy.SCAN_WINDOW_MS)
                 }
+            }
+            BtPolicy.Decision.IDLE -> if (!btConnected && !client.isConnected()) {
+                checkBluetoothAfter(client.lastConnectedAtMs() + BtPolicy.FALLBACK_AFTER_STALL_MS - now)
             }
             BtPolicy.Decision.PROMPT_ENABLE_BT -> {
                 // The fallback is active (paired, off-network/unreachable) but the radio is off.
@@ -1429,7 +1460,7 @@ class BinderClipService : Service() {
                 btTornDownForWsAtMs = System.currentTimeMillis()
                 link.stop()
                 publishState()
-            }
+            } else checkBluetoothAfter(BT_TO_WS_GRACE_MS - stableForMs)
         } else {
             wsStableSinceMs = 0L
         }

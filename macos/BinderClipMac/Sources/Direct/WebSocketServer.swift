@@ -108,7 +108,6 @@ public final class WebSocketServer: @unchecked Sendable {
     public convenience init() {
         let profile = AppProfile.current
         self.init(rosterManager: RosterManager(), bluetoothEnabled: profile.bluetoothEnabledByDefault || profile.defaults.bool(forKey: "debug-bluetooth-enabled"))
-
     }
 
     init(rosterManager: RosterManager, port: UInt16 = SyncProtocol.defaultPort, bluetoothEnabled: Bool = AppProfile.current.bluetoothEnabledByDefault,
@@ -1241,15 +1240,16 @@ public final class WebSocketServer: @unchecked Sendable {
             &context
         ) {
             let patterns = ["State:/Network/Interface/.*/IPv4", "State:/Network/Global/IPv4"] as CFArray
-            SCDynamicStoreSetNotificationKeys(store, nil, patterns)
-            if let source = SCDynamicStoreCreateRunLoopSource(nil, store, 0) {
+            if SCDynamicStoreSetNotificationKeys(store, nil, patterns),
+               let source = SCDynamicStoreCreateRunLoopSource(nil, store, 0) {
                 CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
                 dynamicStoreSource = source
             }
             dynamicStore = store
         }
         let sampler = DispatchSource.makeTimerSource(queue: queue)
-        sampler.schedule(deadline: .now() + 30, repeating: 30, leeway: .seconds(5))
+        let interval = dynamicStoreSource == nil ? 30 : 120
+        sampler.schedule(deadline: .now() + .seconds(interval), repeating: .seconds(interval), leeway: .seconds(5))
         sampler.setEventHandler { [weak self] in
             self?.refreshAddresses(reason: "sample")
         }
@@ -1287,6 +1287,7 @@ public final class WebSocketServer: @unchecked Sendable {
         EnergyCounters.add("network.address.sample")
         let addresses = Self.localAddresses()
         guard addresses != lastLocalAddresses else { return }
+        if reason == "sample" { EnergyCounters.add("network.address.sampleChange") }
         lastLocalAddresses = addresses
         refreshBonjour()
         broadcastCurrentEndpoints()
@@ -1338,6 +1339,10 @@ public final class WebSocketServer: @unchecked Sendable {
                 continue
             }
             guard session.nextPing <= now else { continue }
+            // Suppress probes only with recent traffic in BOTH directions.
+            if let heard = session.lastHeard,
+               now.timeIntervalSince(heard) < SyncProtocol.heartbeatInterval,
+               now.timeIntervalSince(session.lastPayloadSent) < SyncProtocol.heartbeatInterval { continue }
             EnergyCounters.add("heartbeat.sent")
             session.nextPing = now.addingTimeInterval(session.livenessBudget == SyncProtocol.heartbeatBudget ? SyncProtocol.heartbeatInterval : SessionLiveness.idleHeartbeatInterval)
             session.sendText([
@@ -1661,6 +1666,7 @@ private final class WebSocketSession: @unchecked Sendable {
     var boundLocalAddress: String?
     var lastHeard: Date?
     var livenessBudget: TimeInterval = SyncProtocol.heartbeatBudget
+    var lastPayloadSent = Date.distantPast
     var nextPing = SessionLiveness.now()
     var authDeadline: DispatchWorkItem?
 
@@ -1681,6 +1687,7 @@ private final class WebSocketSession: @unchecked Sendable {
             guard let secure else { throw SecureChannelError.invalidHandshake }
             let plaintext = try JSONSerialization.data(withJSONObject: object)
             let packet = try secure.seal(plaintext, kind: 1)
+            if object["type"] as? String != "ping" { lastPayloadSent = SessionLiveness.now() }
             let data = try JSONSerialization.data(withJSONObject: ["type": "secure", "data": packet.base64EncodedString()])
             let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
             let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
@@ -1698,6 +1705,7 @@ private final class WebSocketSession: @unchecked Sendable {
 
     func sendBinary(_ plaintext: Data) {
         guard let secure, let data = try? secure.seal(plaintext, kind: 2) else { connection.forceCancel(); return }
+        lastPayloadSent = SessionLiveness.now()
         let metadata = NWProtocolWebSocket.Metadata(opcode: .binary)
         let context = NWConnection.ContentContext(identifier: "binary", metadata: [metadata])
         connection.send(content: data, contentContext: context, isComplete: true, completion: .contentProcessed { error in

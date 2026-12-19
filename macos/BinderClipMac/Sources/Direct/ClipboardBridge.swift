@@ -7,6 +7,13 @@ final class ClipboardBridge {
     let pasteboard: NSPasteboard
     private var changeCount: Int
     private var timer: Timer?
+    private var connected = false
+    func setConnected(_ value: Bool) {
+        guard value != connected else { return }
+        connected = value
+        if running { configureTimer() }
+    }
+
     private var syncActive = false
     private var running = false
     private var hasCaptured = false
@@ -42,8 +49,8 @@ final class ClipboardBridge {
         // Track copies while paired, including disconnected periods, so their version reflects
         // the copy time rather than the time a network connection happens to return.
         guard running, syncActive else { return }
-        let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
-        timer.tolerance = 0.1
+        let timer = Timer(timeInterval: connected ? 0.5 : 1.5, repeats: true) { [weak self] _ in self?.poll() }
+        timer.tolerance = connected ? 0.1 : 0.3
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -92,7 +99,7 @@ final class ClipboardBridge {
 
     private func poll() {
         EnergyCounters.add("clipboard.poll")
-        guard !isAccessDenied, !hasCaptured || pasteboard.changeCount != changeCount else { return }
+        guard !hasCaptured || pasteboard.changeCount != changeCount, !isAccessDenied else { return }
         let bootstrap = !hasCaptured
         hasCaptured = true
         changeCount = pasteboard.changeCount

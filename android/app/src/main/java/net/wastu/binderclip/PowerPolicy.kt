@@ -7,6 +7,8 @@ object PowerPolicy {
     const val SCAN_WINDOW_MS = 8_000L
     const val POLL_MS = 3_000L
     const val REMOTE_SLEEP_MS = 60_000L
+    fun pollInterval(visible: Boolean, debug: Boolean): Long =
+        if (visible && !debug) 15_000L else POLL_MS
     fun heartbeatMs(interactive: Boolean) = if (interactive) SyncProtocol.HEARTBEAT_INTERVAL_MS else IDLE_HEARTBEAT_MS
     fun budgetMs(interactive: Boolean) = if (interactive) SyncProtocol.HEARTBEAT_BUDGET_MS else IDLE_BUDGET_MS
     fun shouldPoll(enabled: Boolean, interactive: Boolean, paired: Boolean) =

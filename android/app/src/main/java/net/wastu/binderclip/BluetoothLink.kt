@@ -179,6 +179,8 @@ class BluetoothLink(
     /** Alias for startConnecting, matching the existing service evaluator contract. */
     fun startListening(): Boolean = startConnecting()
 
+    fun nextScanMs(): Long = maxOf(deferredUntilMs, retry.nextAttemptMs)
+
     fun canRetry(): Boolean = android.os.SystemClock.elapsedRealtime().let { it >= deferredUntilMs && retry.canAttempt(it) }
 
     fun resetRetry() { retry.reset(); deferredUntilMs = 0L }

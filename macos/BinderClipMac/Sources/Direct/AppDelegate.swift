@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
     private var peers: [Peer] = [] {
         didSet {
+            clipboard.setSyncActive(!peers.isEmpty)
+            clipboard.setConnected(peers.contains(where: \.connected))
             if !waitingForUserWake { hotspot.update(peers: peers) }
             scheduleStateRefresh()
         }
@@ -130,7 +132,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         transport.onPeersChanged = { [weak self] peers in
             self?.peers = peers
-            self?.clipboard.setSyncActive(!peers.isEmpty)
         }
         transport.onLog = { message in
             DiagnosticLog.shared.info(message)
@@ -199,7 +200,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
         })
         peers = transport.peersSnapshot()
-        clipboard.setSyncActive(!peers.isEmpty)
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         renderMenu()

@@ -4,6 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PowerPolicyTest {
+    @Test fun foregroundCallbacksAllowSlowerSafetyPolls() {
+        assertEquals(15_000L, PowerPolicy.pollInterval(visible = true, debug = false))
+        assertEquals(3_000L, PowerPolicy.pollInterval(visible = false, debug = false))
+        assertEquals(3_000L, PowerPolicy.pollInterval(visible = true, debug = true))
+    }
     @Test fun fragmentedTransferDoesNotStarveReverseHeartbeat() {
         assertFalse(PowerPolicy.shouldProbeHeartbeat(1_999, 0, true))
         assertTrue(PowerPolicy.shouldProbeHeartbeat(2_000, 0, true))
