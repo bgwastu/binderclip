@@ -11,13 +11,12 @@ public final class TetherCommand {
     private TetherCommand() {}
 
     public static void main(String[] args) throws Exception {
-        if (Process.myUid() != 2000 || args.length != 1) System.exit(2);
+        if (Process.myUid() != 1000 || args.length != 1) System.exit(2);
         Looper.prepareMainLooper();
         Class<?> thread = Class.forName("android.app.ActivityThread");
         Object runtime = thread.getMethod("systemMain").invoke(null);
         Context system = (Context) thread.getMethod("getSystemContext").invoke(runtime);
-        Context shell = system.createPackageContext("com.android.shell", 0);
-        Object manager = shell.getSystemService(Context.TETHERING_SERVICE);
+        Object manager = system.getSystemService(Context.TETHERING_SERVICE);
         if (manager == null) System.exit(3);
 
         // TetheringManager exists since Android 11, but its request API was hidden before API 36.
