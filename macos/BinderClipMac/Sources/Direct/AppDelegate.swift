@@ -136,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         transport.onLog = { message in
             DiagnosticLog.shared.info(message)
         }
-        transport.onShareError = { [weak self] message in
+        transport.onShareError = { message in
             ToastHUD.shared.show(message: message, icon: "exclamationmark.circle")
         }
         transport.onLocalNetworkPermissionRequired = { [weak self] required in
@@ -332,7 +332,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             scheduleStateRefresh()
             return
         }
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let networks = HotspotJoin.savedNetworks()
             DispatchQueue.main.async { [weak self] in
                 guard let self, !self.waitingForUserWake else { return }

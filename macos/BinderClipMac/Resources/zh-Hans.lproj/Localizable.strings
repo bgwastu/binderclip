@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "重命名设备";
 "dialog_rename_prompt" = "为此设备输入新名称：";
 "dialog_save_button" = "保存";
-"dialog_unpair_all_title" = "取消配对所有设备？";
-"dialog_unpair_all_message" = "此 Mac 将停止与所有已配对手机同步。您随时可以使用新二维码重新添加。";
 "dialog_unpair_button" = "取消配对";
 "dialog_unpair_single_title" = "取消配对 %@？";
 "dialog_unpair_single_message" = "此手机将不再与此 Mac 同步剪贴板文本或图片。";
@@ -80,9 +78,6 @@
 "log_close" = "关闭";
 "log_no_events" = "$ 暂无事件日志。";
 
-"share_error_file" = "无法将文件加入队列。上限为512 MiB（剪贴板图片为30 MiB）。请检查访问权限和可用空间。";
-"file_connection_required" = "文件传输需要Wi-Fi或mesh连接，且两端应用均已更新。";
-"file_received_format" = "已收到文件：%@";
 "launch_at_login" = "登录时启动";
 "diagnostic_logs" = "诊断日志…";
 "menu_settings" = "设置";

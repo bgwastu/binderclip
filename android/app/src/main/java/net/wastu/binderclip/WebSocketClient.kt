@@ -53,8 +53,8 @@ internal class WebSocketClient(
     private val executor = Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "BinderClipWS").also { executorThread = it }
     }
-    private val transferExecutor = Executors.newSingleThreadScheduledExecutor()
-    private val transferSessions = HashMap<WebSocket, ClipboardImageSession>()
+    private val imageExecutor = Executors.newSingleThreadScheduledExecutor()
+    private val imageSessions = HashMap<WebSocket, ClipboardImageSession>()
     @Volatile private var clipboardSync = false
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
@@ -193,7 +193,7 @@ internal class WebSocketClient(
         cancelPendingReconnect()
         stopHeartbeatWatch()
         closeCandidateSockets()
-        closeTransferSessions()
+        closeImageSessions()
         resetBrowserTabs()
         clipboardSync = false
         activeSocket?.cancel()
@@ -348,10 +348,10 @@ internal class WebSocketClient(
                 sharing = json.optInt("sharing") == 1
                 shareReceipts = json.optInt("shareReceipts") == 1
                 browserTabSupported = json.optInt("browserTab") == 1
-                transferExecutor.execute {
+                imageExecutor.execute {
                     if (activeSocket !== webSocket) return@execute
-                    transferSessions[webSocket] = ClipboardImageSession(
-                        transferExecutor,
+                    imageSessions[webSocket] = ClipboardImageSession(
+                        imageExecutor,
                         sendText = { activeSocket === webSocket && sendSecureText(webSocket, it.toString()) },
                         sendBinary = { activeSocket === webSocket && sendSecureBinary(webSocket, it) },
                         disconnect = { webSocket.cancel() },
@@ -471,7 +471,7 @@ internal class WebSocketClient(
 
             "transfer_offer", "transfer_ack", "transfer_done", "transfer_cancel" -> {
                 require(isConnected.get() && activeSocket === webSocket)
-                transferExecutor.execute { if (activeSocket === webSocket) transferSessions[webSocket]?.handle(json) }
+                imageExecutor.execute { if (activeSocket === webSocket) imageSessions[webSocket]?.handle(json) }
             }
 
 
@@ -494,7 +494,7 @@ internal class WebSocketClient(
         noteActivity()
         val plaintext = bytes.toByteArray()
         require(ImageFrames.isChunk(plaintext) && plaintext.size <= ImageFrames.HEADER_BYTES + ImageFrames.CHUNK_BYTES)
-        transferExecutor.execute { if (activeSocket === webSocket) transferSessions[webSocket]?.handleChunk(plaintext) }
+        imageExecutor.execute { if (activeSocket === webSocket) imageSessions[webSocket]?.handleChunk(plaintext) }
     }
 
     private fun handleSocketClosed(webSocket: WebSocket, endpoint: String, reason: String) {
@@ -509,7 +509,7 @@ internal class WebSocketClient(
         if (secureChannels.remove(webSocket) != null && webSocket != activeSocket && !isConnected.get()) {
             handshakeRejected.incrementAndGet()
         }
-        transferExecutor.execute { transferSessions.remove(webSocket)?.close() }
+        imageExecutor.execute { imageSessions.remove(webSocket)?.close() }
         if (webSocket == activeSocket) {
             Log.w(TAG, "Active connection closed: $reason")
             stopHeartbeatWatch()
@@ -571,13 +571,13 @@ internal class WebSocketClient(
 
     private fun sendSecureBinary(socket: WebSocket, plaintext: ByteArray): Boolean = synchronized(sendLock) {
         val channel = secureChannels[socket] ?: return false
-        // Chunk acknowledgement bounds file traffic; leave ample room for text and heartbeats.
+        // Chunk acknowledgement bounds image traffic; leave ample room for text and heartbeats.
         if (socket.queueSize() + plaintext.size + 24 > 12L * 1024 * 1024) { socket.cancel(); return false }
         socket.send(channel.seal(plaintext, 2).toByteString()).also { if (!it) socket.cancel() }
     }
 
-    private fun closeTransferSessions() {
-        transferExecutor.execute { transferSessions.values.forEach { it.close() }; transferSessions.clear() }
+    private fun closeImageSessions() {
+        imageExecutor.execute { imageSessions.values.forEach { it.close() }; imageSessions.clear() }
     }
 
     fun sendShare(share: QueuedShare): Boolean {
@@ -633,13 +633,13 @@ internal class WebSocketClient(
 
     fun sendImage(image: ImagePayload, stamp: ClipboardStamp? = null): Boolean {
         val socket = activeSocket ?: return false
-        transferExecutor.execute { if (activeSocket === socket) transferSessions[socket]?.send(image, stamp) }
+        imageExecutor.execute { if (activeSocket === socket) imageSessions[socket]?.send(image, stamp) }
         return true
     }
 
     fun shutdown() {
         close()
-        transferExecutor.shutdownNow()
+        imageExecutor.shutdownNow()
         executor.shutdownNow()
         httpClient.dispatcher.executorService.shutdown()
         httpClient.connectionPool.evictAll()
@@ -671,7 +671,7 @@ internal class WebSocketClient(
         cancelPendingReconnect()
         stopHeartbeatWatch()
         closeCandidateSockets()
-        closeTransferSessions()
+        closeImageSessions()
         resetBrowserTabs()
         clipboardSync = false
         activeSocket?.close(1000, "Closed by user")
@@ -691,7 +691,7 @@ internal class WebSocketClient(
             resetBrowserTabs()
             activeSocket = null
             clipboardSync = false
-            closeTransferSessions()
+            closeImageSessions()
             store.unpair()
             cancelPendingReconnect()
             stopHeartbeatWatch()

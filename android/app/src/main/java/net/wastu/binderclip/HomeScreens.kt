@@ -250,7 +250,7 @@ internal fun SettingsScreen(
                     PreferenceToggle(
                         title = R.string.bt_fallback_title,
                         summary = when {
-                            !bluetoothGranted -> R.string.bt_fallback_desc_needs_permission
+                            !bluetoothGranted && state.btFallbackEnabled -> R.string.bt_fallback_desc_needs_permission
                             !state.btFallbackEnabled -> R.string.bt_fallback_desc_off
                             !state.bluetoothEnabled -> R.string.bt_fallback_desc_disabled
                             else -> R.string.bt_fallback_desc_on

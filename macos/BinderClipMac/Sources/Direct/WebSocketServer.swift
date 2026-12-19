@@ -58,8 +58,8 @@ public final class WebSocketServer: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "net.wastu.binderclip.websocket.server", qos: .userInitiated)
-    private let transferQueue = DispatchQueue(label: "net.wastu.binderclip.images", qos: .utility)
-    private var transferSessions: [ObjectIdentifier: ClipboardImageSession] = [:]
+    private let imageQueue = DispatchQueue(label: "net.wastu.binderclip.images", qos: .utility)
+    private var imageSessions: [ObjectIdentifier: ClipboardImageSession] = [:]
     private let rosterManager: RosterManager
     private let profile: AppProfile
     private let listenPort: UInt16
@@ -222,9 +222,9 @@ public final class WebSocketServer: @unchecked Sendable {
         listener?.cancel(); listener = nil
         bluetoothConnector.stop()
         for session in activeSessions.values { session.close() }
-        transferQueue.async { [weak self] in
-            self?.transferSessions.values.forEach { $0.close() }
-            self?.transferSessions.removeAll()
+        imageQueue.async { [weak self] in
+            self?.imageSessions.values.forEach { $0.close() }
+            self?.imageSessions.removeAll()
         }
         activeSessions.removeAll()
         rosterManager.markAllDisconnected()
@@ -232,37 +232,10 @@ public final class WebSocketServer: @unchecked Sendable {
         publishPeers()
     }
 
-    public func resetPairingKey() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            let sessions = Array(self.activeSessions.values)
-            self.notifyUnpairAndDrop(sessions)
-            _ = self.rosterManager.rotateGroupKey()
-            self.clearClipboardPairing()
-            self.clearPeerData()
-            self.updateCachedState()
-            self.publishPeers()
-            self.onLog?("New pairing key generated")
-        }
-    }
-
-    public func unpairAll() {
-        queue.async { [weak self] in
-            guard let self else { return }
-            let sessions = Array(self.activeSessions.values)
-            self.rosterManager.forgetAllPeers()
-            self.clearClipboardPairing()
-            self.clearPeerData()
-            self.notifyUnpairAndDrop(sessions)
-            self.updateCachedState()
-            self.publishPeers()
-            self.onLog?("Unpaired from all devices")
-        }
-    }
-
     public func removePeer(_ peerID: String) {
         queue.async { [weak self] in
             guard let self else { return }
+            guard self.rosterManager.peers[peerID] != nil else { return }
             self.rosterManager.forgetPeer(id: peerID)
             if self.rosterManager.peers.isEmpty { self.clearClipboardPairing() }
             self.clearPeerData(peerID: peerID)
@@ -275,10 +248,8 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    /// `bluetoothPeer` nil means every Bluetooth session; otherwise only that phone's, so removing one
-    /// device never tells the others they were unpaired.
-    private func notifyUnpairAndDrop(_ sessions: [WebSocketSession], bluetoothPeer: String? = nil) {
-        for session in bluetoothConnector.authenticatedSessions where bluetoothPeer == nil || session.peerID == bluetoothPeer {
+    private func notifyUnpairAndDrop(_ sessions: [WebSocketSession], bluetoothPeer: String) {
+        for session in bluetoothConnector.authenticatedSessions where session.peerID == bluetoothPeer {
             session.sendFrame([("type", .text("unpair"))])
             session.close()
         }
@@ -428,15 +399,14 @@ public final class WebSocketServer: @unchecked Sendable {
 
     private func shareError(_ status: String) { DispatchQueue.main.async { [weak self] in self?.onShareError?(status) } }
 
-    private func clearPeerData(peerID: String? = nil) {
+    private func clearPeerData(peerID: String) {
         do { try sharedTextOutbox.clear(peerID: peerID, key: rosterManager.groupKey) }
         catch { onLog?("Could not clear shared text outbox") }
-        if let peerID { lastShareAttempt.removeValue(forKey: peerID) }
-        else { lastShareAttempt.removeAll() }
-        transferQueue.async { [weak self] in
+        lastShareAttempt.removeValue(forKey: peerID)
+        imageQueue.async { [weak self] in
             guard let self else { return }
-            let ids = self.transferSessions.filter { peerID == nil || $0.value.peerID == peerID }.map(\.key)
-            for id in ids { self.transferSessions.removeValue(forKey: id)?.close() }
+            let ids = self.imageSessions.filter { $0.value.peerID == peerID }.map(\.key)
+            for id in ids { self.imageSessions.removeValue(forKey: id)?.close() }
         }
     }
 
@@ -446,18 +416,18 @@ public final class WebSocketServer: @unchecked Sendable {
             guard session.peerID != peerID, targetPeerID == nil || session.peerID == targetPeerID else { continue }
             if session.peerID != nil {
                 let id = ObjectIdentifier(session.connection)
-                transferQueue.async { [weak self] in
-                    self?.transferSessions[id]?.send(image, stamp: clipboard)
+                imageQueue.async { [weak self] in
+                    self?.imageSessions[id]?.send(image, stamp: clipboard)
                 }
             }
         }
     }
 
-    private func attachTransfers(_ session: WebSocketSession, peerID: String) {
+    private func attachImageSession(_ session: WebSocketSession, peerID: String) {
         let id = ObjectIdentifier(session.connection)
-        transferQueue.async { [weak self, weak session] in
+        imageQueue.async { [weak self, weak session] in
             guard let self, let session else { return }
-            let engine = ClipboardImageSession(peerID: peerID, queue: self.transferQueue,
+            let engine = ClipboardImageSession(peerID: peerID, queue: self.imageQueue,
                 sendText: { [weak self, weak session] object in
                     self?.queue.async { [weak self, weak session] in
                         guard let self, let session, self.activeSessions[id] === session else { return }
@@ -479,7 +449,7 @@ public final class WebSocketServer: @unchecked Sendable {
                         self.receivedClipboard(text: nil, image: image, stamp: stamp, peerID: peerID, reply: { session.sendText($0) })
                     }
                 })
-            self.transferSessions[id] = engine
+            self.imageSessions[id] = engine
         }
     }
 
@@ -747,7 +717,7 @@ public final class WebSocketServer: @unchecked Sendable {
     private func handleConnectionClosed(session: WebSocketSession) {
         let id = ObjectIdentifier(session.connection)
         let wasActive = activeSessions.removeValue(forKey: id) != nil
-        transferQueue.async { [weak self] in self?.transferSessions.removeValue(forKey: id)?.close() }
+        imageQueue.async { [weak self] in self?.imageSessions.removeValue(forKey: id)?.close() }
         session.close()
         guard wasActive else { return }
         publishPresence()
@@ -975,7 +945,7 @@ public final class WebSocketServer: @unchecked Sendable {
         case "transfer_offer", "transfer_ack", "transfer_done", "transfer_cancel":
             guard session.isAuthenticated else { handleConnectionClosed(session: session); return }
             let id = ObjectIdentifier(session.connection)
-            transferQueue.async { [weak self] in self?.transferSessions[id]?.handle(json) }
+            imageQueue.async { [weak self] in self?.imageSessions[id]?.handle(json) }
 
         default:
             break
@@ -1075,7 +1045,7 @@ public final class WebSocketServer: @unchecked Sendable {
             "clockNow": Int64(Date().timeIntervalSince1970 * 1000),
             "endpoints": advertisedEndpointList()
         ])
-        attachTransfers(session, peerID: clientID)
+        attachImageSession(session, peerID: clientID)
         lastShareAttempt.removeValue(forKey: clientID)
         drainSharedText()
         if session.clipboardSync {
@@ -1095,7 +1065,7 @@ public final class WebSocketServer: @unchecked Sendable {
             handleConnectionClosed(session: session); return
         }
         let id = ObjectIdentifier(session.connection)
-        transferQueue.async { [weak self] in self?.transferSessions[id]?.handleChunk(data) }
+        imageQueue.async { [weak self] in self?.imageSessions[id]?.handleChunk(data) }
     }
 
     private func broadcastText(_ object: [String: Any], targetPeerId: String? = nil, excludeSessionId: ObjectIdentifier? = nil, excludePeerID: String? = nil) {

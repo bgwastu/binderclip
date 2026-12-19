@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Renombrar dispositivo";
 "dialog_rename_prompt" = "Introduzca un nuevo nombre para este dispositivo:";
 "dialog_save_button" = "Guardar";
-"dialog_unpair_all_title" = "¿Desvincular todos los dispositivos?";
-"dialog_unpair_all_message" = "Este Mac dejará de sincronizarse con todos los teléfonos emparejados. Puede añadirlos de nuevo en cualquier momento.";
 "dialog_unpair_button" = "Desvincular";
 "dialog_unpair_single_title" = "¿Desvincular %@?";
 "dialog_unpair_single_message" = "Este teléfono ya no sincronizará texto o imágenes del portapapeles con este Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Cerrar";
 "log_no_events" = "$ Sin eventos todavía.";
 
-"share_error_file" = "No se pudo poner el archivo en cola. Límite: 512 MiB (imágenes del portapapeles: 30 MiB). Revisa el acceso y el espacio.";
-"file_connection_required" = "Los archivos requieren Wi-Fi o mesh y ambas aplicaciones actualizadas.";
-"file_received_format" = "Archivo recibido: %@";
 "launch_at_login" = "Abrir al iniciar sesión";
 "diagnostic_logs" = "Registros de diagnóstico…";
 "menu_settings" = "Ajustes";

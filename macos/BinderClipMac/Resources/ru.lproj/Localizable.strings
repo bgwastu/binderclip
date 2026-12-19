@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Переименовать устройство";
 "dialog_rename_prompt" = "Введите новое имя устройства:";
 "dialog_save_button" = "Сохранить";
-"dialog_unpair_all_title" = "Разорвать пару со всеми устройствами?";
-"dialog_unpair_all_message" = "Этот Mac прекратит синхронизацию со всеми подключёнными телефонами. Вы сможете добавить их снова по новому QR-коду.";
 "dialog_unpair_button" = "Разорвать пару";
 "dialog_unpair_single_title" = "Разорвать пару с %@?";
 "dialog_unpair_single_message" = "Этот телефон больше не будет синхронизировать буфер обмена с этим Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Закрыть";
 "log_no_events" = "$ Событий пока нет.";
 
-"share_error_file" = "Не удалось добавить файл в очередь. Лимит: 512 MiB (изображения буфера: 30 MiB). Проверьте доступ и свободное место.";
-"file_connection_required" = "Для файлов нужны Wi-Fi или mesh и обновлённые приложения на обоих устройствах.";
-"file_received_format" = "Получен файл: %@";
 "launch_at_login" = "Запуск при входе";
 "diagnostic_logs" = "Журнал диагностики…";
 "menu_settings" = "Настройки";

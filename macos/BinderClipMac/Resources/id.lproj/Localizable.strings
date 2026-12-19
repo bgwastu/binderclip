@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Ubah Nama Perangkat";
 "dialog_rename_prompt" = "Masukkan nama baru untuk perangkat ini:";
 "dialog_save_button" = "Simpan";
-"dialog_unpair_all_title" = "Putuskan Semua Perangkat?";
-"dialog_unpair_all_message" = "Mac ini akan berhenti menyinkronkan dengan semua ponsel yang dipasangkan. Anda dapat menambahkannya lagi kapan saja.";
 "dialog_unpair_button" = "Putuskan";
 "dialog_unpair_single_title" = "Putuskan %@?";
 "dialog_unpair_single_message" = "Ponsel ini tidak akan lagi menyinkronkan teks atau gambar papan klip dengan Mac ini.";
@@ -80,9 +78,6 @@
 "log_close" = "Tutup";
 "log_no_events" = "$ Belum ada log peristiwa.";
 
-"share_error_file" = "File gagal masuk antrean. Batas: 512 MiB (gambar papan klip: 30 MiB). Periksa akses dan ruang kosong.";
-"file_connection_required" = "File memerlukan Wi-Fi atau mesh dan aplikasi terbaru di kedua perangkat.";
-"file_received_format" = "File diterima: %@";
 "launch_at_login" = "Buka Saat Masuk";
 "diagnostic_logs" = "Log Diagnostik…";
 "menu_settings" = "Pengaturan";

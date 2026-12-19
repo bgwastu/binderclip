@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Renommer l’appareil";
 "dialog_rename_prompt" = "Saisissez un nouveau nom pour cet appareil :";
 "dialog_save_button" = "Enregistrer";
-"dialog_unpair_all_title" = "Dissocier tous les appareils ?";
-"dialog_unpair_all_message" = "Ce Mac ne synchronisera plus avec les téléphones associés. Vous pourrez les reconnecter à tout moment.";
 "dialog_unpair_button" = "Dissocier";
 "dialog_unpair_single_title" = "Dissocier %@ ?";
 "dialog_unpair_single_message" = "Ce téléphone ne synchronisera plus le presse-papiers avec ce Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Fermer";
 "log_no_events" = "$ Aucun événement.";
 
-"share_error_file" = "Impossible de mettre le fichier en attente. Limite : 512 MiB (images du presse-papiers : 30 MiB). Vérifiez l’accès et l’espace libre.";
-"file_connection_required" = "Les fichiers nécessitent le Wi-Fi ou mesh et les deux applications à jour.";
-"file_received_format" = "Fichier reçu : %@";
 "launch_at_login" = "Lancer à la connexion";
 "diagnostic_logs" = "Journaux de diagnostic…";
 "menu_settings" = "Réglages";

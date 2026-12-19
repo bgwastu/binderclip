@@ -54,7 +54,6 @@ write_info_plist() {
       <key>NSSendTypes</key>
       <array>
         <string>NSStringPboardType</string>
-        <string>NSFilenamesPboardType</string>
         <string>public.url</string>
         <string>public.plain-text</string>
         <string>public.image</string>

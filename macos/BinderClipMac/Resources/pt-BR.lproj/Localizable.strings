@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Renomear Dispositivo";
 "dialog_rename_prompt" = "Digite um novo nome para este dispositivo:";
 "dialog_save_button" = "Salvar";
-"dialog_unpair_all_title" = "Desemparelhar todos os dispositivos?";
-"dialog_unpair_all_message" = "Este Mac parará de sincronizar com todos os telefones emparelhados. Você poderá reconectá-los a qualquer momento.";
 "dialog_unpair_button" = "Desemparelhar";
 "dialog_unpair_single_title" = "Desemparelhar %@?";
 "dialog_unpair_single_message" = "Este telefone não sincronizará mais textos ou imagens com este Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Fechar";
 "log_no_events" = "$ Nenhum evento ainda.";
 
-"share_error_file" = "Não foi possível colocar o arquivo na fila. Limite: 512 MiB (imagens da área de transferência: 30 MiB). Verifique o acesso e o espaço livre.";
-"file_connection_required" = "Arquivos exigem Wi-Fi ou mesh e aplicativos atualizados nos dois dispositivos.";
-"file_received_format" = "Arquivo recebido: %@";
 "launch_at_login" = "Iniciar no Login";
 "diagnostic_logs" = "Registros de Diagnóstico…";
 "menu_settings" = "Ajustes";

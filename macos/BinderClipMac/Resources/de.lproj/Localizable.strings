@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Gerät umbenennen";
 "dialog_rename_prompt" = "Geben Sie einen neuen Namen für dieses Gerät ein:";
 "dialog_save_button" = "Speichern";
-"dialog_unpair_all_title" = "Alle Geräte trennen?";
-"dialog_unpair_all_message" = "Dieser Mac synchronisiert nicht mehr mit gekoppelten Telefonen. Sie können sie jederzeit mit einem neuen QR-Code hinzufügen.";
 "dialog_unpair_button" = "Trennen";
 "dialog_unpair_single_title" = "%@ trennen?";
 "dialog_unpair_single_message" = "Dieses Telefon synchronisiert keine Zwischenablagedaten mehr mit diesem Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Schließen";
 "log_no_events" = "$ Noch keine Ereignisse.";
 
-"share_error_file" = "Datei konnte nicht vorgemerkt werden. Limit: 512 MiB (Zwischenablagebilder: 30 MiB). Zugriff und freien Speicher prüfen.";
-"file_connection_required" = "Dateien benötigen WLAN oder mesh und aktuelle Apps auf beiden Geräten.";
-"file_received_format" = "Datei empfangen: %@";
 "launch_at_login" = "Beim Login starten";
 "diagnostic_logs" = "Diagnoseprotokolle…";
 "menu_settings" = "Einstellungen";

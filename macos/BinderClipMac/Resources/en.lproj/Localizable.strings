@@ -55,8 +55,6 @@
 "dialog_rename_device_title" = "Rename Device";
 "dialog_rename_prompt" = "Enter a new name for this device:";
 "dialog_save_button" = "Save";
-"dialog_unpair_all_title" = "Unpair All Devices?";
-"dialog_unpair_all_message" = "This Mac will stop syncing with every paired phone. You can add them again with a new QR at any time.";
 "dialog_unpair_button" = "Unpair";
 "dialog_unpair_single_title" = "Unpair %@?";
 "dialog_unpair_single_message" = "This phone will no longer sync clipboard text or images with this Mac.";
@@ -80,9 +78,6 @@
 "log_close" = "Close";
 "log_no_events" = "$ No events yet.";
 
-"share_error_file" = "Couldn’t queue file. Limit: 512 MiB (clipboard images: 30 MiB). Check access and free space.";
-"file_connection_required" = "Files need Wi-Fi or mesh and updated apps on both devices.";
-"file_received_format" = "Received file: %@";
 "launch_at_login" = "Launch at Login";
 "diagnostic_logs" = "Diagnostic Logs…";
 "menu_settings" = "Settings";
