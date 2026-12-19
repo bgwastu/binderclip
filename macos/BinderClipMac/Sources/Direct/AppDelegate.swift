@@ -37,9 +37,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         userDriverDelegate: nil
     )
     private var peerIdsBeforePairing: Set<String>?
+    private let connectivity = MacConnectivity()
+    private var phoneStatus: [String: DeviceStatus] = [:]
+    private var pendingHotspot: (peer: String, id: String, network: String)?
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
     private var peers: [Peer] = [] {
         didSet {
+            if oldValue.contains(where: { old in !peers.contains(where: { $0.id == old.id }) }) { hotspot.cancelManual() }
+            phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
+            if let pendingHotspot, !peers.contains(where: { $0.id == pendingHotspot.peer }) {
+                self.pendingHotspot = nil
+                hotspot.cancelManual()
+            }
             clipboard.setSyncActive(!peers.isEmpty)
             clipboard.setConnected(peers.contains(where: \.connected))
             if !waitingForUserWake { hotspot.update(peers: peers) }
@@ -171,6 +180,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         clipboard.onLocalEmpty = { [weak transport] bootstrap in transport?.observeEmptyClipboard(bootstrap: bootstrap) }
 
+        transport.onDeviceControl = { [weak self] peer, type, value in
+            self?.receiveControl(peer: peer, type: type, value: value)
+        }
+        connectivity.changed = { [weak self] in
+            guard let self, !self.waitingForUserWake else { return }
+            self.updateOfflineRow()
+            if self.peers.contains(where: \.connected) {
+                self.transport.sendDeviceControl("device_status", value: DeviceStatus.macWire(network: self.connectivity.network))
+            }
+        }
+        connectivity.start()
         hotspot.onWiFiAvailable = { [weak transport] in transport?.scheduleAddressRefresh() }
         transport.start()
         clipboard.start()
@@ -178,6 +198,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         workspaceObservers.append(workspaceNotifications.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.waitingForUserWake = true
+            self.pendingHotspot = nil
+            self.connectivity.stop()
             self.hotspot.stop()
             self.clipboard.stop()
             self.transport.setSystemSleeping(true)
@@ -223,12 +245,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         // Maintenance wakes with a sleeping display must not re-arm the radio/clipboard loop.
         guard SystemWakePolicy.shouldResume(waiting: waitingForUserWake, displayAwake: CGDisplayIsAsleep(CGMainDisplayID()) == 0) else { return }
         waitingForUserWake = false
+        connectivity.start()
         transport.setSystemSleeping(false)
         hotspot.update(peers: peers)
         clipboard.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        connectivity.stop()
         hotspot.stop()
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         DiagnosticLog.shared.flush()
@@ -238,6 +262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     func menuWillOpen(_ menu: NSMenu) {
         isStatusMenuOpen = true
+        if !waitingForUserWake {
+            connectivity.refresh()
+            transport.sendDeviceControl("status_request")
+        }
         // Render from the last read so the menu opens instantly, then refresh for the next open.
         cachedActiveTab = AppProfile.current.isDebug ? nil : browserTabs.cached
         renderMenu()
@@ -325,6 +353,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         hotspotEnableButton?.isEnabled = picker.indexOfSelectedItem >= 0
     }
 
+    private func receiveControl(peer: String, type: String, value: String) {
+        guard !waitingForUserWake else { return }
+        if type == "device_status", let state = DeviceStatus(wire: value) {
+            let previous = phoneStatus.updateValue(state, forKey: peer)
+            if previous != state {
+                scheduleStateRefresh()
+                if isStatusMenuOpen {
+                    for item in statusMenu.items where item.representedObject as? String == peer {
+                        if let row = item.submenu?.items.first { configureStatus(row, state) }
+                    }
+                }
+            }
+            connectivity.refresh()
+            transport.sendDeviceControl("device_status", value: DeviceStatus.macWire(network: connectivity.network), to: peer)
+        } else if type == "hotspot_result", let pending = pendingHotspot, pending.peer == peer {
+            if value == pending.id + ",1" { joinRequestedHotspot() }
+            else if value == pending.id + ",0" { hotspotFailed() }
+        }
+    }
+
+    private func hotspotFailed() {
+        pendingHotspot = nil
+        ToastHUD.shared.show(message: L10n.tr("hotspot_failed"), icon: "wifi.exclamationmark")
+    }
+
+    private func joinRequestedHotspot() {
+        guard let pending = pendingHotspot, !waitingForUserWake else { return }
+        pendingHotspot = nil
+        hotspot.joinNow(pending.network) { [weak self] ok in
+            guard let self else { return }
+            if ok {
+                self.hotspot.remember(pending.network, for: pending.peer)
+                ToastHUD.shared.show(message: L10n.tr("hotspot_connected"), icon: "wifi")
+            } else {
+                self.hotspot.remember(nil, for: pending.peer)
+                self.hotspotFailed()
+            }
+        }
+    }
+
+    private func requestHotspot(peer: String, network: String) {
+        guard !waitingForUserWake, phoneStatus[peer]?.hotspot == true, pendingHotspot == nil else { return }
+        let id = UUID().uuidString.lowercased()
+        pendingHotspot = (peer, id, network)
+        ToastHUD.shared.show(message: L10n.tr("hotspot_starting"), icon: "personalhotspot")
+        transport.sendDeviceControl("hotspot_start", value: id, to: peer)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 18) { [weak self] in
+            guard let self, self.pendingHotspot?.id == id else { return }
+            // Enabling tethering can shut off the phone's Wi-Fi before it acknowledges.
+            if self.peers.contains(where: { $0.id == peer && !$0.connected }) { self.joinRequestedHotspot() }
+            else { self.hotspotFailed() }
+        }
+    }
+
+    @objc private func connectHotspot(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        if let network = hotspot.rememberedNetwork(for: id) {
+            requestHotspot(peer: id, network: network)
+        } else { chooseHotspot(id, automatic: false) }
+    }
+
     @objc private func toggleHotspot(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         if hotspot.peerID == id {
@@ -332,14 +421,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             scheduleStateRefresh()
             return
         }
+        chooseHotspot(id, automatic: true)
+    }
+
+    private func chooseHotspot(_ id: String, automatic: Bool) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let networks = HotspotJoin.savedNetworks()
             DispatchQueue.main.async { [weak self] in
                 guard let self, !self.waitingForUserWake else { return }
                 let alert = NSAlert()
-                alert.messageText = L10n.tr("hotspot_join")
-                alert.informativeText = L10n.tr("hotspot_help")
-                alert.addButton(withTitle: L10n.tr("hotspot_enable"))
+                alert.messageText = L10n.tr(automatic ? "hotspot_join" : "hotspot_connect")
+                alert.informativeText = L10n.tr(automatic ? "hotspot_help" : "hotspot_choose")
+                alert.addButton(withTitle: L10n.tr(automatic ? "hotspot_enable" : "hotspot_connect"))
                 alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
                 let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26))
                 picker.addItems(withTitles: networks)
@@ -352,6 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 NSApp.activate(ignoringOtherApps: true)
                 guard alert.runModal() == .alertFirstButtonReturn, let name = picker.titleOfSelectedItem,
                       !self.waitingForUserWake, self.peers.contains(where: { $0.id == id }) else { return }
+                guard automatic else { self.requestHotspot(peer: id, network: name); return }
                 self.hotspot.select(peer: id, network: name)
                 self.hotspot.update(peers: self.peers)
                 self.scheduleStateRefresh()
@@ -410,15 +504,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
     }
 
+    private func updateOfflineRow() {
+        statusMenu.item(withTag: 512)?.isHidden = connectivity.network != "offline"
+    }
+
+    private func configureStatus(_ item: NSMenuItem, _ state: DeviceStatus) {
+        let names = ["cell": "cellularbars", "wifi": "wifi", "wired": "cable.connector",
+                     "offline": "wifi.slash", "online": "globe", "unknown": "questionmark.circle"]
+        let key = "net_" + state.network
+        let label = L10n.tr(key)
+        item.image = NSImage(systemSymbolName: names[state.network] ?? "network", accessibilityDescription: label)
+        let text = NSMutableAttributedString(string: label)
+        if state.battery >= 0 {
+            let step = [0, 25, 50, 75, 100].min { abs($0 - state.battery) < abs($1 - state.battery) } ?? 0
+            let symbol = state.charging ? "battery.100.bolt" : "battery.\(step)"
+            text.append(NSAttributedString(string: "    "))
+            if let image = NSImage(systemSymbolName: symbol, accessibilityDescription: L10n.tr(state.charging ? "charging" : "battery")) {
+                let attachment = NSTextAttachment()
+                attachment.image = image
+                attachment.bounds = NSRect(x: 0, y: -3, width: 24, height: 14)
+                text.append(NSAttributedString(attachment: attachment))
+            }
+            text.append(NSAttributedString(string: " " + (Double(state.battery) / 100).formatted(.percent)))
+        }
+        item.attributedTitle = text
+    }
+
     /// One row per device; every action for it lives in its submenu.
     private func deviceItem(for peer: Peer) -> NSMenuItem {
         let status = connectionStatus(for: peer)
         let item = NSMenuItem(title: peer.name, action: nil, keyEquivalent: "")
-        item.image = NSImage(systemSymbolName: peerSymbolName(for: peer.platform), accessibilityDescription: peer.platform)
+        item.representedObject = peer.id
+        let icon: String
+        switch transport.peerTransportType(peer.id) {
+        case .lan: icon = "network"
+        case .mesh: icon = "point.3.connected.trianglepath.dotted"
+        case .bluetooth: icon = "antenna.radiowaves.left.and.right"
+        case .none: icon = peerSymbolName(for: peer.platform)
+        }
+        item.image = NSImage(systemSymbolName: icon, accessibilityDescription: status.text)
+        item.toolTip = status.text
         let submenu = NSMenu()
         submenu.autoenablesItems = false
 
         let caption = NSMenuItem(title: status.text, action: nil, keyEquivalent: "")
+        if let state = phoneStatus[peer.id], peer.connected { configureStatus(caption, state) }
         caption.isEnabled = false
         submenu.addItem(caption)
         submenu.addItem(.separator())
@@ -440,6 +570,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             submenu.addItem(entry)
         }
         if peer.platform == "Android" {
+            if peer.connected && phoneStatus[peer.id]?.hotspot == true {
+                action(L10n.tr("hotspot_connect"), #selector(connectHotspot(_:)))
+                submenu.items.last?.image = NSImage(systemSymbolName: "personalhotspot", accessibilityDescription: nil)
+            }
             action(L10n.tr("hotspot_join"), #selector(toggleHotspot(_:)))
             submenu.items.last?.state = hotspot.peerID == peer.id ? .on : .off
         }
@@ -453,6 +587,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private func renderMenu() {
         let menu = statusMenu
         menu.removeAllItems()
+        let offline = NSMenuItem(title: L10n.tr("mac_offline"), action: nil, keyEquivalent: "")
+        offline.image = NSImage(systemSymbolName: "wifi.exclamationmark", accessibilityDescription: nil)
+        offline.isEnabled = false
+        offline.tag = 512
+        menu.addItem(offline)
+        updateOfflineRow()
         renderPendingPermissions(into: menu)
 
         func command(_ key: String, _ selector: Selector, in target: NSMenu, shortcut: String = "", suffix: String = "") -> NSMenuItem {

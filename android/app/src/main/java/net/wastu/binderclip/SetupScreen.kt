@@ -89,7 +89,7 @@ internal fun SetupScreen(state: AppState, onBack: () -> Unit, onCheckAgain: () -
     }
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(stringResource(R.string.capture_row_title)) },
+            title = { Text(stringResource(R.string.enable_copy)) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))

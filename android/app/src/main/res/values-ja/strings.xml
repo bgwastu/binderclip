@@ -116,11 +116,6 @@
     <string name="back">戻る</string>
     <string name="device_details">接続の詳細</string>
     <string name="offline">オフライン</string>
-    <string name="capture_row_title">スマホからMac のコピー</string>
-    <string name="capture_row_root">オン（root 使用）</string>
-    <string name="capture_row_shizuku">オン（Shizuku 使用）</string>
-    <string name="capture_row_off">オフ。設定するとコピーを自動送信します</string>
-    <string name="capture_row_paused">一時停止中。Shizuku が停止しました</string>
     <string name="setup_intro">このスマホでコピーした内容を送るには、BinderClip にバックグラウンドのクリップボード権限が必要です。</string>
     <string name="setup_root_title">root 権限</string>
     <string name="setup_root_desc">このスマホでは root を利用できます。</string>
@@ -175,4 +170,12 @@
     <string name="dashboard">ダッシュボード</string>
     <string name="about_app">このアプリについて</string>
     <string name="welcome">Mac と Android でクリップボードを共有。</string>
+    <string name="remote_hotspot">Mac からテザリングを開始</string>
+    <string name="remote_hotspot_hint">モバイルデータを使用</string>
+    <string name="enable_copy">自動コピーを有効にする</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wired">有線LAN</string>
+    <string name="online">オンライン</string>
+    <string name="battery">バッテリー</string>
+    <string name="charging">充電中</string>
 </resources>

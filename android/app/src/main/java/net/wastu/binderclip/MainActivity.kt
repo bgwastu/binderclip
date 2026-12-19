@@ -169,6 +169,7 @@ class MainActivity : AppCompatActivity() {
                         startService(BinderClipService.ACTION_REFRESH_CAPABILITIES)
                     },
                     onReconnect = { startService(BinderClipService.ACTION_SEARCH_RECONNECT) },
+                    onHotspot = { startService(BinderClipService.ACTION_REMOTE_HOTSPOT, enabled = it) },
                     onToggleBtFallback = { enabled ->
                         startService(
                             BinderClipService.ACTION_SET_BT_FALLBACK,
@@ -362,6 +363,7 @@ internal fun BinderClipScreen(
     onCopy: () -> Unit,
     onCopyShared: () -> Unit = {},
     onReconnect: () -> Unit,
+    onHotspot: (Boolean) -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleAutostart: (Boolean) -> Unit = {},
     onRequestBluetooth: () -> Unit,
@@ -458,12 +460,13 @@ internal fun BinderClipScreen(
                             onCopyShared = onCopyShared,
 
                             onReconnect = onReconnect,
-                            onOpenSetup = { showSetup = true },
+
                         )
                         Screen.Settings -> SettingsScreen(
                             state = state,
                             bluetoothGranted = bluetoothGranted,
                             missingPermissions = missingPermissions,
+                            onHotspot = onHotspot,
                             onToggleBtFallback = onToggleBtFallback,
                             onToggleAutostart = onToggleAutostart,
                             onManage = { selectedDevice = it },

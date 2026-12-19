@@ -1,5 +1,8 @@
 package net.wastu.binderclip
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -103,7 +105,6 @@ internal fun HomeScreen(
     onCopy: () -> Unit,
     onCopyShared: () -> Unit,
     onReconnect: () -> Unit,
-    onOpenSetup: () -> Unit,
 ) {
     val device = state.peer
     val connected = device?.connected == true
@@ -132,7 +133,8 @@ internal fun HomeScreen(
                     textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
             }
             item {
-                Text(stringResource(if (device == null) R.string.welcome else status),
+                if (connected) MacStatusRow(state, status)
+                else Text(stringResource(if (device == null) R.string.welcome else status),
                     style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(bottom = 20.dp))
@@ -163,9 +165,6 @@ internal fun HomeScreen(
                 if (state.pendingText || state.pendingImage) item {
                     CopyRow(if (state.pendingImage) R.string.image_ready_to_copy else R.string.text_ready_to_copy, 0, 1, onCopy)
                 }
-                if (!state.shizukuCaptureActive && !state.automaticClipboardEnabled) {
-                    item { CaptureRow(state, onOpenSetup, 0, 1) }
-                }
             }
         }
     }
@@ -191,14 +190,47 @@ private fun CopyRow(@StringRes label: Int, index: Int, count: Int, onCopy: () ->
 }
 
 @Composable
-private fun CaptureRow(state: AppState, onClick: () -> Unit, index: Int, count: Int) {
-    val summary = when {
-        state.rootAvailable && state.automaticClipboardEnabled -> R.string.capture_row_root
-        state.shizukuCaptureActive -> R.string.capture_row_shizuku
-        state.shizukuCapturePaused -> R.string.capture_row_paused
-        else -> R.string.capture_row_off
+private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
+    val mac = state.macStatus
+    val route = when (state.transportType) {
+        TransportType.BLUETOOTH -> Icons.Rounded.Bluetooth
+        TransportType.MESH -> Icons.Rounded.Hub
+        else -> Icons.Rounded.Lan
     }
-    SettingsAction(Icons.Rounded.ContentPaste, R.string.capture_row_title, onClick, index, count, summary)
+    val network = when (mac?.network) {
+        "wifi" -> Icons.Rounded.Wifi
+        "wired" -> Icons.Rounded.SettingsEthernet
+        "offline" -> Icons.Rounded.WifiOff
+        "online" -> Icons.Rounded.Public
+        else -> null
+    }
+    Row(Modifier.padding(bottom = 18.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(route, stringResource(routeLabel), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+        if (network != null) {
+            Icon(network, stringResource(when (mac?.network) {
+                "offline" -> R.string.offline
+                "wired" -> R.string.wired
+                "wifi" -> R.string.wifi
+                else -> R.string.online
+            }), Modifier.size(21.dp))
+            if (mac?.network == "offline") Text(stringResource(R.string.offline), style = MaterialTheme.typography.labelLarge)
+        }
+        if (mac != null && mac.battery >= 0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val icon = when {
+                    mac.charging -> Icons.Rounded.BatteryChargingFull
+                    mac.battery < 20 -> Icons.Rounded.BatteryAlert
+                    mac.battery < 50 -> Icons.Rounded.Battery2Bar
+                    mac.battery < 80 -> Icons.Rounded.Battery4Bar
+                    else -> Icons.Rounded.BatteryFull
+                }
+                Icon(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery), Modifier.size(20.dp))
+                Text(java.text.NumberFormat.getPercentInstance().format(mac.battery / 100.0),
+                    style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
 }
 
 @Composable
@@ -206,6 +238,7 @@ internal fun SettingsScreen(
     state: AppState,
     bluetoothGranted: Boolean,
     missingPermissions: List<PermissionNeed>,
+    onHotspot: (Boolean) -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleAutostart: (Boolean) -> Unit,
     onManage: (RememberedPeer) -> Unit,
@@ -227,7 +260,9 @@ internal fun SettingsScreen(
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { Text(peer.name) }
                 }
             }
-            item { CaptureRow(state, onOpenSetup, 0, 1) }
+            if (!state.automaticClipboardEnabled && !state.shizukuCaptureActive) item {
+                SettingsAction(Icons.Rounded.ContentPaste, R.string.enable_copy, onOpenSetup, 0, 1)
+            }
             if (missingPermissions.isNotEmpty()) item {
                 SettingsGroup(R.string.section_permissions) {
                     missingPermissions.forEachIndexed { index, need ->
@@ -246,7 +281,8 @@ internal fun SettingsScreen(
             item {
                 SettingsGroup(R.string.connections_title) {
                     val bluetoothOff = state.btFallbackEnabled && !state.bluetoothEnabled
-                    val count = if (bluetoothOff) 3 else 2
+                    val showHotspot = state.rootAvailable && state.peer != null
+                    val count = 2 + (if (bluetoothOff) 1 else 0) + (if (showHotspot) 1 else 0)
                     PreferenceToggle(
                         title = R.string.bt_fallback_title,
                         summary = when {
@@ -263,6 +299,15 @@ internal fun SettingsScreen(
                         onChanged = { if (it && !bluetoothGranted) onRequestBluetooth() else onToggleBtFallback(it) },
                     )
                     if (bluetoothOff) SettingsAction(Icons.Rounded.Bluetooth, R.string.turn_on, onRequestBluetooth, 1, count, R.string.bt_is_off_desc)
+                    if (showHotspot) PreferenceToggle(
+                        title = R.string.remote_hotspot,
+                        summary = R.string.remote_hotspot_hint,
+                        icon = Icons.Rounded.WifiTethering,
+                        checked = state.allowRemoteHotspot,
+                        index = count - 2,
+                        count = count,
+                        onChanged = onHotspot,
+                    )
                     PreferenceToggle(
                         title = R.string.perm_autostart,
                         summary = R.string.perm_autostart_desc,

@@ -116,11 +116,6 @@
     <string name="back">Retour</string>
     <string name="device_details">Détails de connexion</string>
     <string name="offline">Hors ligne</string>
-    <string name="capture_row_title">Copie Téléphone vers Mac</string>
-    <string name="capture_row_root">Activée, via root</string>
-    <string name="capture_row_shizuku">Activée, via Shizuku</string>
-    <string name="capture_row_off">Désactivée. Configurez pour envoyer les copies automatiquement</string>
-    <string name="capture_row_paused">En pause. Shizuku s\'est arrêté</string>
     <string name="setup_intro">BinderClip a besoin d\'un accès au presse-papiers en arrière-plan pour envoyer ce que vous copiez sur ce téléphone.</string>
     <string name="setup_root_title">Accès root</string>
     <string name="setup_root_desc">Le root est disponible sur ce téléphone.</string>
@@ -175,4 +170,12 @@
     <string name="dashboard">Tableau de bord</string>
     <string name="about_app">À propos</string>
     <string name="welcome">Un presse-papiers pour votre Mac et Android.</string>
+    <string name="remote_hotspot">Autoriser le Mac à activer le partage de connexion</string>
+    <string name="remote_hotspot_hint">Utilise les données mobiles</string>
+    <string name="enable_copy">Activer la copie automatique</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wired">Ethernet</string>
+    <string name="online">En ligne</string>
+    <string name="battery">Batterie</string>
+    <string name="charging">En charge</string>
 </resources>

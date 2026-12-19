@@ -116,11 +116,6 @@
     <string name="back">返回</string>
     <string name="device_details">连接详情</string>
     <string name="offline">离线</string>
-    <string name="capture_row_title">手机到 Mac 复制</string>
-    <string name="capture_row_root">已开启，使用 root</string>
-    <string name="capture_row_shizuku">已开启，使用 Shizuku</string>
-    <string name="capture_row_off">已关闭。设置后可自动发送复制内容</string>
-    <string name="capture_row_paused">已暂停。Shizuku 已停止</string>
     <string name="setup_intro">BinderClip 需要后台剪贴板权限，才能发送你在这部手机上复制的内容。</string>
     <string name="setup_root_title">Root 权限</string>
     <string name="setup_root_desc">这部手机可使用 root。</string>
@@ -175,4 +170,12 @@
     <string name="dashboard">主页</string>
     <string name="about_app">关于</string>
     <string name="welcome">在 Mac 和 Android 之间共享剪贴板。</string>
+    <string name="remote_hotspot">允许 Mac 开启热点</string>
+    <string name="remote_hotspot_hint">使用移动数据</string>
+    <string name="enable_copy">启用自动复制</string>
+    <string name="wifi">无线局域网</string>
+    <string name="wired">以太网</string>
+    <string name="online">在线</string>
+    <string name="battery">电池</string>
+    <string name="charging">正在充电</string>
 </resources>

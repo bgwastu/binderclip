@@ -116,11 +116,6 @@
     <string name="back">Voltar</string>
     <string name="device_details">Detalhes da conexão</string>
     <string name="offline">Offline</string>
-    <string name="capture_row_title">Cópia Telefone para Mac</string>
-    <string name="capture_row_root">Ativada, usando root</string>
-    <string name="capture_row_shizuku">Ativada, usando Shizuku</string>
-    <string name="capture_row_off">Desativada. Configure para enviar cópias automaticamente</string>
-    <string name="capture_row_paused">Pausada. O Shizuku parou</string>
     <string name="setup_intro">O BinderClip precisa de acesso à área de transferência em segundo plano para enviar o que você copia neste telefone.</string>
     <string name="setup_root_title">Acesso root</string>
     <string name="setup_root_desc">Root disponível neste telefone.</string>
@@ -175,4 +170,12 @@
     <string name="dashboard">Painel</string>
     <string name="about_app">Sobre</string>
     <string name="welcome">Uma área de transferência para Mac e Android.</string>
+    <string name="remote_hotspot">Permitir que o Mac ative o hotspot</string>
+    <string name="remote_hotspot_hint">Usa dados móveis</string>
+    <string name="enable_copy">Ativar cópia automática</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="wired">Ethernet</string>
+    <string name="online">Online</string>
+    <string name="battery">Bateria</string>
+    <string name="charging">Carregando</string>
 </resources>

@@ -23,10 +23,15 @@ Automatic Android-to-Mac clipboard sync requires root or [Shizuku](https://shizu
 
 Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and human-validated.
 
-### Automatically join a phone hotspot
+### Phone hotspot
 
-This Mac option is off by default. Pair the Android phone first. Join its password-protected hotspot once from macOS Wi-Fi settings so macOS can remember it. In the BinderClip menu, open the phone’s submenu, choose **Auto-join phone hotspot**, select the saved network and click **Enable**. Choose the checked item again to disable it. Selecting a different phone replaces the previous choice.
+Pair the devices and join the phone’s secured hotspot once in macOS Wi-Fi settings. Leave Wi-Fi on. Both options start off.
 
-Leave Wi-Fi on. When that phone is disconnected and Wi-Fi is unassociated, BinderClip waits five seconds and asks macOS to join the saved network. Failed attempts back off to five minutes. The phone must already be broadcasting. The Mac may use mobile data, including for other apps. BinderClip stores the network name in local preferences and leaves credentials with macOS. Unpairing clears the selection.
+- **Auto-join phone hotspot** in the Mac’s phone submenu selects one saved network. Enable tethering on the phone yourself. When Wi-Fi is idle the Mac tries after five seconds, then backs off to five minutes. It leaves an existing Wi-Fi connection alone.
+- **Let Mac start hotspot** in Android Settings appears with approved root access. This adds **Start & Join Hotspot** on the Mac. Select the saved network on first use. This action can switch networks and use mobile data. The request needs a working BinderClip link, including Bluetooth when offline.
+
+BinderClip stores the selected network name locally until unpairing. macOS keeps the password. The Mac must be awake. BinderClip respects system sleep and cannot wake a closed laptop remotely.
+
+The paired devices exchange battery level, charging state, network type and hotspot permission over their encrypted link. To detect internet loss, the Mac checks Apple’s captive portal endpoint on status refresh. Blocking that endpoint can cause an offline indication.
 
 The usual encrypted connection resumes through a reachable saved address or Bonjour discovery. If the hotspot blocks discovery and the Mac has a new address, a shared mesh VPN can provide a stable route.

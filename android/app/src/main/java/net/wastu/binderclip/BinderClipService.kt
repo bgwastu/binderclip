@@ -51,6 +51,8 @@ data class AppState(
     val pendingSharedText: Boolean = false,
     val autoApplyClipboard: Boolean = DeviceStore.DEFAULT_AUTO_APPLY_CLIPBOARD,
     val members: List<RememberedPeer> = emptyList(),
+    val macStatus: PeerStatus? = null,
+    val allowRemoteHotspot: Boolean = false,
     val rootAvailable: Boolean = false,
     val automaticClipboardEnabled: Boolean = false,
     /** The shell-uid Shizuku reader is watching the system clipboard. */
@@ -85,6 +87,7 @@ class BinderClipService : Service() {
         val ACTION_COPY_PENDING = "${BuildConfig.APPLICATION_ID}.COPY_PENDING"
         val ACTION_UI_VISIBLE = "${BuildConfig.APPLICATION_ID}.UI_VISIBLE"
         val ACTION_SET_SYNC_TOASTS = "${BuildConfig.APPLICATION_ID}.SET_SYNC_TOASTS"
+        val ACTION_REMOTE_HOTSPOT = "${BuildConfig.APPLICATION_ID}.REMOTE_HOTSPOT"
         val ACTION_SET_BT_FALLBACK = "${BuildConfig.APPLICATION_ID}.SET_BT_FALLBACK"
         val ACTION_SET_AUTOSTART = "${BuildConfig.APPLICATION_ID}.SET_AUTOSTART"
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
@@ -151,6 +154,55 @@ class BinderClipService : Service() {
 
     @Volatile
     private var uiVisible = false
+    private var macStatus: PeerStatus? = null
+    private var lastStatus: PeerStatus? = null
+    private var lastHotspotAt = -30_000L
+    private val hotspotWorker = Executors.newSingleThreadExecutor()
+
+    private fun sendDeviceControl(type: String, value: String) {
+        if (!client.sendDeviceControl(type, value)) bluetoothLink?.sendDeviceControl(type, value)
+    }
+
+    private fun sendPhoneStatus(force: Boolean = false) {
+        if (!client.isConnected() && bluetoothLink?.isConnected() != true) return
+        val value = PeerStatus.local(this, rootAvailable && store.allowRemoteHotspot)
+        if (force || value != lastStatus) sendDeviceControl("device_status", value.encode())
+        lastStatus = value
+    }
+
+    private fun deviceControl(type: String, value: String) = runServiceWork {
+        when (type) {
+            "device_status" -> {
+                macStatus = PeerStatus.parse(value) ?: return@runServiceWork
+                publishState(notify = false)
+            }
+            "status_request" -> sendPhoneStatus(force = true)
+            "hotspot_start" -> {
+                if (!ImageFrames.validId(value)) return@runServiceWork
+                val now = android.os.SystemClock.elapsedRealtime()
+                val peer = store.peer?.deviceId ?: return@runServiceWork
+                if (!rootAvailable || !store.allowRemoteHotspot || now - lastHotspotAt < 30_000) {
+                    sendDeviceControl("hotspot_result", "$value,0")
+                    return@runServiceWork
+                }
+                lastHotspotAt = now
+                hotspotWorker.execute {
+                    val ok = !stopping && store.allowRemoteHotspot && store.peer?.deviceId == peer &&
+                        RootClipboardBridge.startHotspot(this)
+                    runServiceWork {
+                        if (store.peer?.deviceId == peer) {
+                            sendDeviceControl("hotspot_result", value + if (ok) ",1" else ",0")
+                            if (!ok) {
+                                rootAvailable = RootClipboardBridge.isAvailable()
+                                sendPhoneStatus()
+                                publishState()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     private lateinit var clipboardOrdering: ClipboardOrdering
     private var currentClipboard: LocalClipboardContent? = null
     private var lastReadFingerprint: String? = null
@@ -193,6 +245,7 @@ class BinderClipService : Service() {
                     evaluateBluetooth()
                     publishState()
                 }
+                Intent.ACTION_BATTERY_CHANGED -> runServiceWork { sendPhoneStatus() }
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> runServiceWork {
                     interactive = true
                     remoteSleepUntilMs = 0L
@@ -257,6 +310,7 @@ class BinderClipService : Service() {
             onSharedText = ::receiveSharedText,
             onStatus = { status -> runServiceWork { updateStatus(status) } },
             onFailure = { failure -> runServiceWork { reportFailure(failureText(failure)) } },
+            onDeviceControl = ::deviceControl,
             onPeerIdentity = { id, name -> runServiceWork { onPeerIdentified(id, name) } },
             onRosterChanged = { runServiceWork { publishState() } },
             onDisconnected = { runServiceWork { onWebSocketClosed() } },
@@ -284,10 +338,12 @@ class BinderClipService : Service() {
         client.setInteractive(interactive)
 
         bluetoothLink = BluetoothLink(this, store, { DeviceNames.android(this) }, object : BluetoothLink.Callbacks {
+            override fun onDeviceControl(type: String, value: String) = deviceControl(type, value)
             override fun onRemoteSleep() = runServiceWork { peerSleeping() }
 
             override fun onAuthenticated(remoteId: String, remoteName: String) = runServiceWork {
                 commitPairingSwap(remoteId)
+                sendPhoneStatus(force = true)
                 if (automaticClipboardEnabled && interactive) startBackgroundPolling()
                 drainQueuedShares()
                 store.peer = (store.peer ?: RememberedPeer("Mac", "bluetooth", 0, remoteId, "macOS", false))
@@ -367,6 +423,7 @@ class BinderClipService : Service() {
 
         val screenFilter = IntentFilter().apply {
             addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -444,6 +501,7 @@ class BinderClipService : Service() {
             ACTION_UI_VISIBLE -> runServiceWork {
                 uiVisible = intent?.getBooleanExtra("visible", false) ?: false
                 if (interactive && automaticClipboardEnabled) startBackgroundPolling()
+                if (uiVisible) sendPhoneStatus(force = true)
                 if (uiVisible && !client.isConnected() && store.groupKey != null) {
                     requestConnectResettingBackoff("ui_visible")
                 }
@@ -451,6 +509,12 @@ class BinderClipService : Service() {
 
             ACTION_SET_SYNC_TOASTS -> runServiceWork {
                 store.setSyncToastHidden(intent?.getBooleanExtra("hidden", false) ?: false)
+                publishState()
+            }
+
+            ACTION_REMOTE_HOTSPOT -> runServiceWork {
+                store.allowRemoteHotspot = rootAvailable && store.peer != null && intent?.getBooleanExtra("enabled", false) == true
+                sendPhoneStatus(force = true)
                 publishState()
             }
 
@@ -528,6 +592,7 @@ class BinderClipService : Service() {
         unregisterNetworkCallback()
         runCatching { unregisterReceiver(screenStateReceiver) }
         executor.shutdownNow()
+        hotspotWorker.shutdownNow()
         reconnectExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -573,6 +638,8 @@ class BinderClipService : Service() {
             return
         }
         if (store.peer?.deviceId != info.deviceId || store.groupKey?.contentEquals(nextKey) != true) {
+            store.allowRemoteHotspot = false
+            macStatus = null
             pairingSwap.begin(
                 PairingSnapshot(store.groupKey, store.peer, store.peerCandidates, store.lastGoodEndpoint),
                 info.deviceId,
@@ -652,6 +719,7 @@ class BinderClipService : Service() {
     /** The Mac answered with its own identity: the WebSocket link is authenticated end to end. */
     private fun onPeerIdentified(id: String, name: String) {
         commitPairingSwap(id)
+        sendPhoneStatus(force = true)
         evaluateBluetooth()
         if (automaticClipboardEnabled && interactive) startBackgroundPolling()
         updateShizukuCapture()
@@ -997,6 +1065,7 @@ class BinderClipService : Service() {
     private fun applyClipboardAutomation() {
         if (stopping) return
         rootAvailable = RootClipboardBridge.isAvailable()
+        sendPhoneStatus()
         automaticClipboardEnabled = when {
             AppProfile.current.isDebug -> true
             !rootAvailable -> false
@@ -1134,6 +1203,7 @@ class BinderClipService : Service() {
         val liveConnected = client.isConnected() || bluetoothLink?.isConnected() == true
         // If any transport is live, we are connected — never let a still-racing WebSocket
         // downgrade the phase to "Connecting" when Bluetooth already carries the session.
+        if (!liveConnected) { macStatus = null; lastStatus = null }
         val phase = if (liveConnected) ConnectionPhase.Connected
         else ConnectionStatus.phase(paired, liveConnected, client.isConnecting())
         val peer = store.peer?.copy(connected = liveConnected)
@@ -1172,6 +1242,8 @@ class BinderClipService : Service() {
             pendingImage = pendingImage != null,
             pendingSharedText = store.hasPendingSharedText(),
             members = members,
+            macStatus = macStatus,
+            allowRemoteHotspot = rootAvailable && store.allowRemoteHotspot,
             rootAvailable = rootAvailable,
             automaticClipboardEnabled = automaticClipboardEnabled,
             shizukuCaptureActive = shizukuCapture?.active == true,
@@ -1533,7 +1605,7 @@ class BinderClipService : Service() {
         networkDebounceFuture = reconnectExecutor.schedule({
             if (stopping) return@schedule
             refreshNetworkAvailable()
-            runServiceWork(::evaluateBluetooth)
+            runServiceWork { evaluateBluetooth(); sendPhoneStatus() }
             if (PowerPolicy.shouldProbePreferredTransport(client.isConnected(), bluetoothLink?.isConnected() == true,
                     networkAvailable, reason == "network_available")) {
                 DiagnosticLog.info("Network became available; probing WebSocket while retaining Bluetooth")
