@@ -20,7 +20,7 @@ public final class WebSocketServer: @unchecked Sendable {
     public var onOpenURL: ((URL) -> Void)?
     var onBrowserTabRequest: ((@escaping (BrowserTabReader.RemoteResult) -> Void) -> Void)?
     public var onImage: ((ImagePayload) -> Void)?
-    public var onTransferStatus: ((String) -> Void)?
+    public var onShareError: ((String) -> Void)?
     public var onPeersChanged: (([Peer]) -> Void)?
     public var onLog: ((String) -> Void)?
     public var onLocalNetworkPermissionRequired: ((Bool) -> Void)?
@@ -364,12 +364,12 @@ public final class WebSocketServer: @unchecked Sendable {
             do {
                 let queuedForEveryone = try self.sharedTextOutbox.enqueue(text, for: peers, key: self.rosterManager.groupKey)
                 if !queuedForEveryone {
-                    self.transferStatus(L10n.tr("transfer_failed"))
+                    self.shareError(L10n.tr("share_error"))
                     self.onLog?("Shared text outbox is full")
                 }
                 self.drainSharedText()
             } catch {
-                self.transferStatus(L10n.tr("transfer_failed"))
+                self.shareError(L10n.tr("share_error"))
                 self.onLog?("Could not queue shared text")
             }
         }
@@ -427,7 +427,7 @@ public final class WebSocketServer: @unchecked Sendable {
         recordClipboard(text: nil, image: image, bootstrap: false, force: true, targetPeerID: targetDeviceId)
     }
 
-    private func transferStatus(_ status: String) { DispatchQueue.main.async { [weak self] in self?.onTransferStatus?(status) } }
+    private func shareError(_ status: String) { DispatchQueue.main.async { [weak self] in self?.onShareError?(status) } }
 
     private func clearPeerData(peerID: String? = nil) {
         do { try sharedTextOutbox.clear(peerID: peerID, key: rosterManager.groupKey) }

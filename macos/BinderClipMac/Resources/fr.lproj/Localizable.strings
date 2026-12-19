@@ -21,8 +21,6 @@
 "allow_safari_accessibility" = "Utiliser l’accessibilité pour les onglets Safari";
 
 /* More Menu & Actions */
-"unpair_all_devices" = "Dissocier tous les appareils…";
-"reset_pairing_key" = "Réinitialiser la clé d’association…";
 "check_for_updates" = "Rechercher des mises à jour…";
 
 /* Device Submenu */
@@ -82,25 +80,8 @@
 "log_close" = "Fermer";
 "log_no_events" = "$ Aucun événement.";
 
-"transfer_kind_file" = "fichier";
-"transfer_kind_image" = "image";
-"transfer_offering" = "Préparation de %@…";
-"transfer_receiving" = "Réception de %@…";
-"transfer_sending" = "Envoi de %@ (%d%%)";
-"transfer_verifying" = "Vérification de %@…";
-"transfer_sent" = "%@ envoyé";
-"transfer_received" = "%@ reçu";
-"transfer_declined" = "Transfert refusé ; vérifiez l’appareil destinataire";
-"transfer_failed" = "Échec du transfert ; vérifiez la taille et l’espace disponible";
-"transfer_invalid" = "Échec de la validation de l’intégrité ou de la séquence";
-"transfer_integrity_failed" = "La vérification du fichier a échoué";
-"transfer_storage_failed" = "Impossible de lire ou d’enregistrer le fichier";
-"transfer_receiver_full" = "L’appareil destinataire ne peut pas accueillir un autre transfert";
-"transfer_paused" = "Transfert en pause ; reconnexion…";
 "share_error_file" = "Impossible de mettre le fichier en attente. Limite : 512 MiB (images du presse-papiers : 30 MiB). Vérifiez l’accès et l’espace libre.";
-"send_file" = "Envoyer un fichier…";
 "file_connection_required" = "Les fichiers nécessitent le Wi-Fi ou mesh et les deux applications à jour.";
-"file_picker_help" = "Sélectionnez jusqu’à 128 fichiers de 512 Mio maximum chacun.";
 "file_received_format" = "Fichier reçu : %@";
 "launch_at_login" = "Lancer à la connexion";
 "diagnostic_logs" = "Journaux de diagnostic…";
@@ -136,25 +117,11 @@
 "debug_clip_image" = "Image privée : %@, %d octets";
 "debug_clip_empty" = "Le presse-papiers privé est vide ou non pris en charge";
 
-"transfers_title" = "Transferts";
-"transfers_empty" = "Aucun transfert pour le moment";
-"transfers_saved_count" = "%1$d fichiers enregistrés sur %2$d";
-"transfers_waiting" = "En attente d’une connexion";
-"transfers_saved" = "Enregistré";
-"transfers_unreadable" = "Impossible de lire ce fichier. Sélectionnez-le à nouveau.";
-"transfers_too_large" = "Le fichier dépasse 512 MiB";
-"transfers_storage" = "Impossible de préparer ce fichier";
-"transfers_queue_full" = "La boîte d’envoi est pleine. Sélectionnez à nouveau le fichier dès qu’il y a de la place.";
-"transfers_expired" = "Transfert expiré";
-"transfers_retry" = "Réessayer";
-"clipboard_auto_apply" = "Remplacer automatiquement le presse-papiers";
-"transfers_reveal" = "Afficher dans le Finder";
-"transfers_open_folder" = "Ouvrir le dossier Téléchargements";
-"transfers_notify" = "Notifier à la fin des transferts";
 "clipboard_copy_received" = "Copier l’élément reçu";
 "shared_text_ready" = "Texte partagé prêt à être copié";
-"transfers_cancelled" = "Annulé";
 "clipboard_copy_shared" = "Copier le texte partagé";
 "hotspot_join" = "Connexion automatique au partage de connexion";
 "hotspot_enable" = "Activer";
 "hotspot_help" = "Connectez d’abord le Mac au point d’accès sécurisé du téléphone dans les réglages Wi-Fi. Sélectionnez-le ci-dessous. Si le téléphone est déconnecté et le Wi-Fi libre, le Mac tentera de s’y connecter. Un seul téléphone peut être choisi. Des frais de données mobiles peuvent s’appliquer.";
+"about_app" = "À propos";
+"share_error" = "Impossible de mettre le texte en attente.";

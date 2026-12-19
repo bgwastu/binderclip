@@ -18,23 +18,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private let logWindow = LogWindowController()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let statusIconView = StatusItemIconView()
+    private lazy var menuIcon = binderClipStatusIcon()
     private enum ClipboardItem {
         case text(String)
         case image(ImagePayload)
     }
     private var pendingClipboard: ClipboardItem? { didSet { scheduleStateRefresh() } }
     private var pendingSharedTexts = [String]() { didSet { scheduleStateRefresh() } }
-    private let transferHistory = TransferHistory()
-    private lazy var transfersWindow = TransfersWindow(history: transferHistory, folder: transport.receivedFolder) { [weak self] peerID, id in
-        self?.transport.retryFile(peerID: peerID, id: id)
-    }
-    private var activeTransfers = [String: TransferProgress]()
-    private var activeTransferProgress: TransferProgress? { activeTransfers.values.first }
     private var autoApplyClipboard: Bool {
         AppProfile.current.defaults.object(forKey: "auto-apply-clipboard") as? Bool ?? true
-    }
-    private var transferNotifications: Bool {
-        AppProfile.current.defaults.object(forKey: "transfer-notifications") as? Bool ?? true
     }
     private var allowPairedDevicesToOpenTabs: Bool {
         AppProfile.current.defaults.bool(forKey: "allow-paired-devices-to-open-tabs")
@@ -52,8 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             scheduleStateRefresh()
         }
     }
-    private var status = "" { didSet { scheduleStateRefresh() } }
     private var localNetworkPermissionRequired = false { didSet { scheduleStateRefresh() } }
+    private var safariAccessNeeded = false { didSet { scheduleStateRefresh() } }
     private var automationPermissionRequired = false { didSet { scheduleStateRefresh() } }
     private let browserTabs = BrowserTabReader()
     private var cachedActiveTab: BrowserTabReader.Tab?
@@ -64,7 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     private var stateRefreshScheduled = false
 
-    /// Coalesces bursts (e.g. one status per transfer chunk) into at most ~10 menu rebuilds a second.
+    /// Coalesce connection and permission changes during reconnects.
     private func scheduleStateRefresh() {
         let apply = { [weak self] in
             guard let self else { return }
@@ -98,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         if let button = statusItem.button {
             statusItem.length = 26
             button.image = NSImage(size: NSSize(width: 1, height: 18))
-            statusIconView.setImage(binderClipStatusIcon())
+            statusIconView.image = menuIcon
             statusIconView.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(statusIconView)
             NSLayoutConstraint.activate([
@@ -126,12 +118,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             ToastHUD.shared.show(message: L10n.tr("opened_link_in_browser"), icon: "safari.fill")
             self?.statusIconView.pulseSync()
         }
-        transport.onTransferBatch = { [weak self] snapshot, peerID in
-            guard let self, let peer = self.peers.first(where: { $0.id == peerID }) else { return }
-            if let batch = self.transferHistory.apply(snapshot, peerID: peerID, name: peer.name) {
-                self.notifyTransfer(batch)
-            }
-        }
         transport.onPeersChanged = { [weak self] peers in
             self?.peers = peers
             self?.clipboard.setSyncActive(!peers.isEmpty)
@@ -139,20 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         transport.onLog = { message in
             DiagnosticLog.shared.info(message)
         }
-        transport.onTransferStatus = { [weak self] message in
-            self?.status = message
-        }
-        transport.onTransferProgress = { [weak self] progress in
-            guard let self, let peer = self.peers.first(where: { $0.id == progress.peerID }) else { return }
-            self.activeTransfers[progress.identity] = progress.isActive ? progress : nil
-            if progress.metadata.kind == "file" {
-                if let batch = self.transferHistory.apply(progress, name: peer.name) {
-                    self.notifyTransfer(batch)
-                }
-            } else if progress.phase == .sent {
-                ToastHUD.shared.show(message: progress.message, icon: progress.icon)
-            }
-            self.updateStatusIcon()
+        transport.onShareError = { [weak self] message in
+            ToastHUD.shared.show(message: message, icon: "exclamationmark.circle")
         }
         transport.onLocalNetworkPermissionRequired = { [weak self] required in
             DispatchQueue.main.async { self?.localNetworkPermissionRequired = required }
@@ -171,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     return done(.disabled)
                 }
                 if case .permissionRequired = result { self.automationPermissionRequired = true }
+                if case .safariAccessibilityRequired = result { self.safariAccessNeeded = true }
                 done(result)
             }
         }
@@ -214,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
         })
         peers = transport.peersSnapshot()
+        clipboard.setSyncActive(!peers.isEmpty)
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         renderMenu()
@@ -263,9 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private func applyBrowserTab(_ tab: BrowserTabReader.Tab?) {
         cachedActiveTab = tab
         guard isStatusMenuOpen, let tab else { return }
-        for menuItem in statusMenu.items {
-            guard let submenu = menuItem.submenu else { continue }
-            for item in submenu.items where item.action == #selector(sendBrowserTabToTarget(_:)) {
+        for menu in [statusMenu] + statusMenu.items.compactMap(\.submenu) {
+            for item in menu.items where item.action == #selector(sendBrowserTabToTarget(_:)) {
                 guard let target = item.representedObject as? BrowserTabTarget else { continue }
                 item.representedObject = BrowserTabTarget(url: tab.url, peerId: target.peerId)
                 item.toolTip = tab.url.absoluteString
@@ -311,12 +286,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
             ToastHUD.shared.show(message: message, icon: "doc.on.clipboard.fill")
         }
-    }
-
-    private func notifyTransfer(_ batch: TransferHistory.Batch) {
-        guard transferNotifications else { return }
-        notifyIncoming(title: batch.peerName, body: L10n.tr("transfers_saved_count", batch.saved, batch.count),
-                       userInfo: ["showTransfers": true])
     }
 
     @objc private func copyReceivedClipboard() {
@@ -379,28 +348,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
     }
 
-    @objc private func toggleAutoApplyClipboard() {
-        AppProfile.current.defaults.set(!autoApplyClipboard, forKey: "auto-apply-clipboard")
-        scheduleStateRefresh()
-    }
-
-    @objc private func toggleTransferNotifications() {
-        AppProfile.current.defaults.set(!transferNotifications, forKey: "transfer-notifications")
-        scheduleStateRefresh()
-    }
-
     @objc private func togglePairedDevicesOpenTabs() {
         let enabled = !allowPairedDevicesToOpenTabs
         AppProfile.current.defaults.set(enabled, forKey: "allow-paired-devices-to-open-tabs")
         if enabled { runAfterMenuCloses { [weak self] in self?.browserTabs.refresh() } }
         scheduleStateRefresh()
-    }
-
-    @objc private func showTransfers() {
-        runAfterMenuCloses { [weak self] in
-            self?.transfersWindow.showWindow(nil)
-            NSApp.activate(ignoringOtherApps: true)
-        }
     }
 
     private func notifyIncoming(title: String, body: String, sound: UNNotificationSound? = .default, userInfo: [AnyHashable: Any] = [:]) {
@@ -413,33 +365,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         UNUserNotificationCenter.current().add(request)
     }
 
-    /// Driven by typed progress, never by parsing the (localized) status text.
-    private var isTransferring: Bool { activeTransferProgress != nil }
 
     private func updateStatusIcon() {
         guard let button = statusItem.button else { return }
-        statusIconView.setImage(binderClipStatusIcon())
+        statusIconView.image = menuIcon
         button.title = AppProfile.current.isDebug ? "D" : ""
         button.imagePosition = AppProfile.current.isDebug ? .imageLeft : .imageOnly
         let hasConnectedPeers = peers.contains(where: \.connected)
-        let disabled = !hasConnectedPeers && !isTransferring
+        let disabled = !hasConnectedPeers
         button.appearsDisabled = disabled
-        if isTransferring {
-            button.toolTip = "\(AppProfile.current.displayName): \(status)"
-            if let progress = activeTransferProgress, progress.fraction > 0 {
-                statusIconView.transition(to: .progress(fraction: progress.fraction))
-            } else {
-                statusIconView.transition(to: .indeterminate)
-            }
+        statusIconView.resetToIdle(disabled: disabled)
+        if hasConnectedPeers {
+            button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_connected"))"
+        } else if peers.isEmpty {
+            button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("listening"))"
         } else {
-            statusIconView.transition(to: .idle(appearsDisabled: disabled))
-            if hasConnectedPeers {
-                button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_connected"))"
-            } else if peers.isEmpty {
-                button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("listening"))"
-            } else {
-                button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_waiting_for_device"))"
-            }
+            button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_waiting_for_device"))"
         }
     }
 
@@ -479,7 +420,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             submenu.addItem(entry)
         }
         action(L10n.tr("send_clipboard"), #selector(sendClipboardToPeer(_:)), enabled: peer.connected)
-        action(L10n.tr("send_file"), #selector(sendFileToPeer(_:)), enabled: transport.canSendFile(to: peer.id))
         if let tab = cachedActiveTab {
             let entry = NSMenuItem(title: L10n.tr("send_browser_tab"), action: #selector(sendBrowserTabToTarget(_:)), keyEquivalent: "")
             entry.target = self
@@ -511,13 +451,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             return item
         }
 
-        if let progress = activeTransferProgress {
-            let item = NSMenuItem(title: progress.message, action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.addItem(item)
-            menu.addItem(.separator())
-        }
-
         if peers.isEmpty {
             let item = NSMenuItem(title: L10n.tr("no_phones_yet"), action: nil, keyEquivalent: "")
             item.isEnabled = false
@@ -525,44 +458,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             _ = command("add_device", #selector(showPairing), in: menu, shortcut: "n", suffix: "…")
         } else {
             for peer in peers.filter(\.connected) + peers.filter({ !$0.connected }) {
-                menu.addItem(deviceItem(for: peer))
+                let device = deviceItem(for: peer)
+                menu.addItem(device)
+                if peers.count == 1, let submenu = device.submenu {
+                    for entry in submenu.items where entry.action == #selector(sendClipboardToPeer(_:)) ||
+                        entry.action == #selector(sendBrowserTabToTarget(_:)) {
+                        submenu.removeItem(entry)
+                        menu.addItem(entry)
+                    }
+                }
             }
         }
 
         menu.addItem(.separator())
         if pendingClipboard != nil { _ = command("clipboard_copy_received", #selector(copyReceivedClipboard), in: menu) }
         if !pendingSharedTexts.isEmpty { _ = command("clipboard_copy_shared", #selector(copySharedText), in: menu) }
-        _ = command("transfers_title", #selector(showTransfers), in: menu)
 
         let settings = NSMenu()
         settings.autoenablesItems = false
-        command("clipboard_auto_apply", #selector(toggleAutoApplyClipboard), in: settings).state = autoApplyClipboard ? .on : .off
-        command("transfers_notify", #selector(toggleTransferNotifications), in: settings).state = transferNotifications ? .on : .off
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
-        command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
+        if safariAccessNeeded || browserTabs.useSafariAccessibility {
+            command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
+        }
         if !AppProfile.current.isDebug {
             command("launch_at_login", #selector(toggleLaunchAtLogin), in: settings).state = SMAppService.mainApp.status == .enabled ? .on : .off
         }
 
-        settings.addItem(.separator())
         if !peers.isEmpty {
             _ = command("add_device", #selector(showPairing), in: settings, shortcut: "n", suffix: "…")
-            _ = command("unpair_all_devices", #selector(unpairAllDevices), in: settings)
         }
-        _ = command("reset_pairing_key", #selector(resetPairingKey), in: settings)
-
-        settings.addItem(.separator())
-        _ = command("diagnostic_logs", #selector(showLogs), in: settings, shortcut: "l")
+        let about = NSMenu()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        about.addItem(NSMenuItem(title: AppProfile.current.displayName + " " + version, action: nil, keyEquivalent: ""))
+        _ = command("diagnostic_logs", #selector(showLogs), in: about, shortcut: "l")
         if AppProfile.current.isDebug {
             _ = command("debug_clip_menu", #selector(showDebugClipboard), in: settings, shortcut: "d")
             command("debug_bt_menu", #selector(toggleDebugBluetooth), in: settings).state = transport.isBluetoothEnabled ? .on : .off
         } else {
-            _ = command("check_for_updates", #selector(checkForUpdates), in: settings)
+            _ = command("check_for_updates", #selector(checkForUpdates), in: about)
         }
 
         let item = NSMenuItem(title: L10n.tr("menu_settings"), action: nil, keyEquivalent: "")
         item.submenu = settings
         menu.addItem(item)
+        let info = NSMenuItem(title: L10n.tr("about_app"), action: nil, keyEquivalent: "")
+        info.submenu = about
+        menu.addItem(info)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: L10n.tr("quit_binderclip"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
@@ -620,21 +561,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
     }
 
-    @objc private func resetPairingKey() {
-        let alert = NSAlert()
-        alert.messageText = L10n.tr("dialog_generate_pairing_title")
-        alert.informativeText = L10n.tr("dialog_generate_pairing_message")
-        alert.addButton(withTitle: L10n.tr("dialog_generate_button"))
-        alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
-        if alert.runModal() == .alertFirstButtonReturn {
-            transport.resetPairingKey()
-            transferHistory.clear()
-            pendingClipboard = nil
-            pendingSharedTexts.removeAll()
-            showPairing()
-        }
-    }
-
     private func checkPairingCompletion() {
         guard let before = peerIdsBeforePairing else { return }
         let connectedIds = Set(peers.filter(\.connected).map(\.id))
@@ -672,25 +598,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func showLogs() { logWindow.showWindow(nil) }
 
-    @objc private func sendFileToPeer(_ sender: NSMenuItem) {
-        guard let peerID = sender.representedObject as? String else { return }
-        runAfterMenuCloses { [weak self] in
-            guard let self else { return }
-            let panel = NSOpenPanel()
-            panel.canChooseDirectories = false
-            panel.allowsMultipleSelection = true
-            panel.prompt = L10n.tr("send_file")
-            panel.message = L10n.tr("file_picker_help")
-            guard panel.runModal() == .OK else { return }
-            guard panel.urls.count <= TransferBatch.maximumFiles else {
-                ToastHUD.shared.show(message: L10n.tr("file_picker_help"), icon: "exclamationmark.circle")
-                return
-            }
-            self.transport.sendFiles(panel.urls, targetDeviceID: peerID)
-            self.showTransfers()
-        }
-    }
-
     @objc private func renameDevice(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         let currentName = id == transport.localDeviceID ? transport.localDeviceName : peers.first(where: { $0.id == id })?.name
@@ -712,20 +619,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
     }
 
-    @objc private func unpairAllDevices() {
-        let alert = NSAlert()
-        alert.messageText = L10n.tr("dialog_unpair_all_title")
-        alert.informativeText = L10n.tr("dialog_unpair_all_message")
-        alert.addButton(withTitle: L10n.tr("dialog_unpair_button"))
-        alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
-        if alert.runModal() == .alertFirstButtonReturn {
-            transport.unpairAll()
-            transferHistory.clear()
-            pendingClipboard = nil
-            pendingSharedTexts.removeAll()
-        }
-    }
-
     @objc private func removePeer(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         let name = peers.first(where: { $0.id == id })?.name
@@ -737,7 +630,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
         if alert.runModal() == .alertFirstButtonReturn {
             transport.removePeer(id)
-            transferHistory.clear(peerID: id)
             pendingClipboard = nil
             pendingSharedTexts.removeAll()
         }
@@ -836,6 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func toggleSafariAccessibility() {
         let enabled = !browserTabs.useSafariAccessibility
+        safariAccessNeeded = false
         browserTabs.useSafariAccessibility = enabled
         AppProfile.current.defaults.set(enabled, forKey: "use-safari-accessibility")
         if enabled {
@@ -874,7 +767,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 transport.sendSharedText(text)
             }
         case .image(let image):
-            transport.shareImage(image)
+            transport.sendImage(image)
         case .unsupported:
             break
         }
@@ -886,10 +779,4 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
-        if response.notification.request.content.userInfo["showTransfers"] as? Bool == true {
-            DispatchQueue.main.async { [weak self] in self?.showTransfers() }
-        }
-        completionHandler()
-    }
 }

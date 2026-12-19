@@ -21,8 +21,6 @@
 "allow_safari_accessibility" = "使用辅助功能访问 Safari 标签页";
 
 /* More Menu & Actions */
-"unpair_all_devices" = "取消配对所有设备…";
-"reset_pairing_key" = "重置配对密钥…";
 "check_for_updates" = "检查更新…";
 
 /* Device Submenu */
@@ -82,25 +80,8 @@
 "log_close" = "关闭";
 "log_no_events" = "$ 暂无事件日志。";
 
-"transfer_kind_file" = "文件";
-"transfer_kind_image" = "图片";
-"transfer_offering" = "正在准备%@…";
-"transfer_receiving" = "正在接收%@…";
-"transfer_sending" = "正在发送%@（%d%%）";
-"transfer_verifying" = "正在验证%@…";
-"transfer_sent" = "%@已发送";
-"transfer_received" = "%@已接收";
-"transfer_declined" = "传输被拒绝，请检查接收设备";
-"transfer_failed" = "传输失败，请检查文件大小和可用空间";
-"transfer_invalid" = "传输完整性或顺序验证失败";
-"transfer_integrity_failed" = "文件校验失败";
-"transfer_storage_failed" = "无法读取或保存文件";
-"transfer_receiver_full" = "接收设备没有空间处理另一项传输";
-"transfer_paused" = "传输已暂停，正在重新连接…";
 "share_error_file" = "无法将文件加入队列。上限为512 MiB（剪贴板图片为30 MiB）。请检查访问权限和可用空间。";
-"send_file" = "发送文件…";
 "file_connection_required" = "文件传输需要Wi-Fi或mesh连接，且两端应用均已更新。";
-"file_picker_help" = "最多选择 128 个文件，每个文件不超过 512 MiB。";
 "file_received_format" = "已收到文件：%@";
 "launch_at_login" = "登录时启动";
 "diagnostic_logs" = "诊断日志…";
@@ -136,25 +117,11 @@
 "debug_clip_image" = "私有图片：%@，%d 字节";
 "debug_clip_empty" = "私有剪贴板为空或内容不受支持";
 
-"transfers_title" = "传输";
-"transfers_empty" = "暂无传输";
-"transfers_saved_count" = "已保存 %1$d 个文件，共 %2$d 个";
-"transfers_waiting" = "正在等待连接";
-"transfers_saved" = "已保存";
-"transfers_unreadable" = "无法读取此文件。请重新选择。";
-"transfers_too_large" = "文件超过 512 MiB";
-"transfers_storage" = "无法准备此文件";
-"transfers_queue_full" = "发件箱已满。请在有空间后重新选择此文件。";
-"transfers_expired" = "传输已过期";
-"transfers_retry" = "重试";
-"clipboard_auto_apply" = "自动替换剪贴板";
-"transfers_reveal" = "在访达中显示";
-"transfers_open_folder" = "打开下载文件夹";
-"transfers_notify" = "在传输完成时通知";
 "clipboard_copy_received" = "复制接收的剪贴板项目";
 "shared_text_ready" = "共享的文本可供复制";
-"transfers_cancelled" = "已取消";
 "clipboard_copy_shared" = "复制共享的文本";
 "hotspot_join" = "自动加入手机热点";
 "hotspot_enable" = "启用";
 "hotspot_help" = "请先在 Wi-Fi 设置中连接一次有密码保护的手机热点，然后在下方选择它。当手机断开连接且 Wi-Fi 未连接任何网络时，Mac 会尝试加入该热点。只能选择一部手机。可能产生移动数据费用。";
+"about_app" = "关于";
+"share_error" = "无法将文本加入发送队列。";

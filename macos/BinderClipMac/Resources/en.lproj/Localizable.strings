@@ -21,8 +21,6 @@
 "allow_safari_accessibility" = "Use Accessibility for Safari Tabs";
 
 /* More Menu & Actions */
-"unpair_all_devices" = "Unpair All Devices…";
-"reset_pairing_key" = "Reset Pairing Key…";
 "check_for_updates" = "Check for Updates…";
 
 /* Device Submenu */
@@ -82,25 +80,8 @@
 "log_close" = "Close";
 "log_no_events" = "$ No events yet.";
 
-"transfer_kind_file" = "file";
-"transfer_kind_image" = "image";
-"transfer_offering" = "Preparing %@…";
-"transfer_receiving" = "Receiving %@…";
-"transfer_sending" = "Sending %@ (%d%%)";
-"transfer_verifying" = "Verifying %@…";
-"transfer_sent" = "Sent %@";
-"transfer_received" = "Received %@";
-"transfer_declined" = "Transfer declined; check the receiving device";
-"transfer_failed" = "Transfer failed; check file size and available storage";
-"transfer_invalid" = "Transfer failed integrity or sequence validation";
-"transfer_integrity_failed" = "The file failed verification";
-"transfer_storage_failed" = "Could not read or save the file";
-"transfer_receiver_full" = "The receiving device has no room for another transfer";
-"transfer_paused" = "Transfer paused; reconnecting…";
 "share_error_file" = "Couldn’t queue file. Limit: 512 MiB (clipboard images: 30 MiB). Check access and free space.";
-"send_file" = "Send File…";
 "file_connection_required" = "Files need Wi-Fi or mesh and updated apps on both devices.";
-"file_picker_help" = "Choose up to 128 files, at most 512 MiB each.";
 "file_received_format" = "Received file: %@";
 "launch_at_login" = "Launch at Login";
 "diagnostic_logs" = "Diagnostic Logs…";
@@ -136,25 +117,11 @@
 "debug_clip_image" = "Private image: %@, %d bytes";
 "debug_clip_empty" = "Private clipboard is empty or unsupported";
 
-"transfers_title" = "Transfers";
-"transfers_empty" = "No transfers yet";
-"transfers_saved_count" = "%1$d of %2$d files saved";
-"transfers_waiting" = "Waiting for a connection";
-"transfers_saved" = "Saved";
-"transfers_unreadable" = "Cannot read this file. Select it again.";
-"transfers_too_large" = "File exceeds 512 MiB";
-"transfers_storage" = "Could not prepare this file";
-"transfers_queue_full" = "Outbox is full. Select this file again when space is available.";
-"transfers_expired" = "Transfer expired";
-"transfers_retry" = "Retry";
-"clipboard_auto_apply" = "Automatically replace clipboard";
-"transfers_reveal" = "Show in Finder";
-"transfers_open_folder" = "Open Downloads Folder";
-"transfers_notify" = "Notify when transfers finish";
 "clipboard_copy_received" = "Copy Received Clipboard Item";
 "shared_text_ready" = "Shared text ready to copy";
-"transfers_cancelled" = "Cancelled";
 "clipboard_copy_shared" = "Copy Shared Text";
 "hotspot_join" = "Auto-join phone hotspot";
 "hotspot_enable" = "Enable";
 "hotspot_help" = "First join your phone’s secured hotspot once in Wi-Fi settings. Select it below. When this phone is disconnected and Wi-Fi is idle, the Mac will try to join it. Only one phone can be selected. Mobile data charges may apply.";
+"about_app" = "About";
+"share_error" = "Couldn’t queue shared text.";

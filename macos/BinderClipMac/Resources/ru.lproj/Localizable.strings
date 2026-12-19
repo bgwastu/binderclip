@@ -21,8 +21,6 @@
 "allow_safari_accessibility" = "Использовать универсальный доступ для вкладок Safari";
 
 /* More Menu & Actions */
-"unpair_all_devices" = "Разорвать пару со всеми устройствами…";
-"reset_pairing_key" = "Сбросить ключ сопряжения…";
 "check_for_updates" = "Проверить обновления…";
 
 /* Device Submenu */
@@ -82,25 +80,8 @@
 "log_close" = "Закрыть";
 "log_no_events" = "$ Событий пока нет.";
 
-"transfer_kind_file" = "файл";
-"transfer_kind_image" = "изображение";
-"transfer_offering" = "Подготовка: %@…";
-"transfer_receiving" = "Получение %@…";
-"transfer_sending" = "Отправка %@ (%d%%)";
-"transfer_verifying" = "Проверка %@…";
-"transfer_sent" = "%@ отправлен";
-"transfer_received" = "%@ получен";
-"transfer_declined" = "Передача отклонена; проверьте принимающее устройство";
-"transfer_failed" = "Ошибка передачи; проверьте размер файла и свободное место";
-"transfer_invalid" = "Ошибка проверки целостности или порядка передачи";
-"transfer_integrity_failed" = "Файл не прошёл проверку";
-"transfer_storage_failed" = "Не удалось прочитать или сохранить файл";
-"transfer_receiver_full" = "На принимающем устройстве нет места для ещё одной передачи";
-"transfer_paused" = "Передача приостановлена; повторное подключение…";
 "share_error_file" = "Не удалось добавить файл в очередь. Лимит: 512 MiB (изображения буфера: 30 MiB). Проверьте доступ и свободное место.";
-"send_file" = "Отправить файл…";
 "file_connection_required" = "Для файлов нужны Wi-Fi или mesh и обновлённые приложения на обоих устройствах.";
-"file_picker_help" = "Выберите до 128 файлов размером до 512 МиБ каждый.";
 "file_received_format" = "Получен файл: %@";
 "launch_at_login" = "Запуск при входе";
 "diagnostic_logs" = "Журнал диагностики…";
@@ -136,25 +117,11 @@
 "debug_clip_image" = "Частное изображение: %@, %d байт";
 "debug_clip_empty" = "Частный буфер обмена пуст или не поддерживается";
 
-"transfers_title" = "Передачи";
-"transfers_empty" = "Передач пока нет";
-"transfers_saved_count" = "Сохранено файлов: %1$d из %2$d";
-"transfers_waiting" = "Ожидание подключения";
-"transfers_saved" = "Сохранено";
-"transfers_unreadable" = "Не удалось прочитать файл. Выберите его ещё раз.";
-"transfers_too_large" = "Размер файла превышает 512 МиБ";
-"transfers_storage" = "Не удалось подготовить файл";
-"transfers_queue_full" = "Очередь заполнена. Выберите файл снова, когда освободится место.";
-"transfers_expired" = "Срок передачи истёк";
-"transfers_retry" = "Повторить";
-"clipboard_auto_apply" = "Автоматически заменять буфер обмена";
-"transfers_reveal" = "Показать в Finder";
-"transfers_open_folder" = "Открыть папку загрузок";
-"transfers_notify" = "Уведомлять о завершении передач";
 "clipboard_copy_received" = "Копировать полученный элемент";
 "shared_text_ready" = "Полученный текст готов к копированию";
-"transfers_cancelled" = "Отменено";
 "clipboard_copy_shared" = "Скопировать полученный текст";
 "hotspot_join" = "Автоподключение к точке доступа телефона";
 "hotspot_enable" = "Включить";
 "hotspot_help" = "Сначала подключите Mac к защищённой точке доступа телефона в настройках Wi-Fi. Выберите её ниже. Если телефон отключён и сеть Wi-Fi не используется, Mac попробует подключиться. Можно выбрать один телефон. Возможна плата за мобильный трафик.";
+"about_app" = "О приложении";
+"share_error" = "Не удалось добавить текст в очередь.";
