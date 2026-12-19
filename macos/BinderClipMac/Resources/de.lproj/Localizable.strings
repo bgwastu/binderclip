@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "Dateien: Verbindung wird hergestellt …";
 "phone_files_status_failed" = "Dateien: Anzeige im Finder fehlgeschlagen";
 "phone_files_status_unsupported" = "Dateien: BinderClip auf dem Telefon aktualisieren";
+"hotspot_join" = "Automatisch mit Handy-Hotspot verbinden";
+"hotspot_enable" = "Aktivieren";
+"hotspot_help" = "Verbinde den Mac zuerst in den WLAN-Einstellungen mit dem geschützten Hotspot und wähle ihn unten aus. Wenn das Handy getrennt und das WLAN frei ist, versucht der Mac, sich zu verbinden. Nur ein Handy ist auswählbar. Mobilfunkkosten können anfallen.";

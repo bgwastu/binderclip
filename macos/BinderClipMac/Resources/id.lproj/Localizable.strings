@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "File: menghubungkan…";
 "phone_files_status_failed" = "File: tidak dapat ditampilkan di Finder";
 "phone_files_status_unsupported" = "File: perbarui BinderClip di ponsel";
+"hotspot_join" = "Otomatis sambungkan ke hotspot ponsel";
+"hotspot_enable" = "Aktifkan";
+"hotspot_help" = "Hubungkan Mac sekali ke hotspot ponsel yang dilindungi sandi di pengaturan Wi-Fi. Pilih hotspot di bawah. Jika ponsel terputus dan Wi-Fi tidak terhubung, Mac akan mencoba bergabung. Hanya satu ponsel yang bisa dipilih. Biaya data seluler mungkin berlaku.";

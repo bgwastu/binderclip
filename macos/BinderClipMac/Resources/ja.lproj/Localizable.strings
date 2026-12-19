@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "ファイル：接続中…";
 "phone_files_status_failed" = "ファイル：Finder に表示できませんでした";
 "phone_files_status_unsupported" = "ファイル：スマートフォンの BinderClip をアップデートしてください";
+"hotspot_join" = "スマートフォンのテザリングに自動接続";
+"hotspot_enable" = "有効にする";
+"hotspot_help" = "先に Wi-Fi 設定でパスワード付きのアクセスポイントに一度接続し、下で選択してください。スマートフォンとの接続が切れ、Wi-Fi が未接続のときに Mac が接続を試みます。選択できるのは1台です。モバイル通信料がかかる場合があります。";

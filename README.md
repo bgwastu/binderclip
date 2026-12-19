@@ -24,3 +24,11 @@ Automatic Android-to-Mac clipboard sync requires root or [Shizuku](https://shizu
 - Check for updates in BinderClip. On Android, you can also track this repository with [Obtainium](https://obtainium.imranr.dev/).
 
 Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and human-validated.
+
+### Automatically join a phone hotspot
+
+This Mac option is off by default. Pair the Android phone first. Join its password-protected hotspot once from macOS Wi-Fi settings so macOS can remember it. In the BinderClip menu, open the phone’s submenu, choose **Auto-join phone hotspot**, select the saved network and click **Enable**. Choose the checked item again to disable it. Selecting a different phone replaces the previous choice.
+
+Leave Wi-Fi on. When that phone is disconnected and Wi-Fi is unassociated, BinderClip waits five seconds and asks macOS to join the saved network. Failed attempts back off to five minutes. The phone must already be broadcasting. The Mac may use mobile data, including for other apps. BinderClip stores the network name in local preferences and leaves credentials with macOS. Unpairing clears the selection.
+
+The usual encrypted connection resumes through a reachable saved address or Bonjour discovery. If the hotspot blocks discovery and the Mac has a new address, a shared mesh VPN can provide a stable route.

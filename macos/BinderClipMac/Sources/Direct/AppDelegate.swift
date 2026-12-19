@@ -55,7 +55,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         userDriverDelegate: nil
     )
     private var peerIdsBeforePairing: Set<String>?
-    private var peers: [Peer] = [] { didSet { scheduleStateRefresh() } }
+    private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
+    private var peers: [Peer] = [] {
+        didSet {
+            if !waitingForUserWake { hotspot.update(peers: peers) }
+            scheduleStateRefresh()
+        }
+    }
     private var status = "" { didSet { scheduleStateRefresh() } }
     private var localNetworkPermissionRequired = false { didSet { scheduleStateRefresh() } }
     private var automationPermissionRequired = false { didSet { scheduleStateRefresh() } }
@@ -197,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         workspaceObservers.append(workspaceNotifications.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.waitingForUserWake = true
+            self.hotspot.stop()
             self.clipboard.stop()
             self.transport.setSystemSleeping(true)
             self.statusIconView.resetToIdle(disabled: true)
@@ -247,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         guard SystemWakePolicy.shouldResume(waiting: waitingForUserWake, displayAwake: CGDisplayIsAsleep(CGMainDisplayID()) == 0) else { return }
         waitingForUserWake = false
         transport.setSystemSleeping(false)
+        hotspot.update(peers: peers)
         clipboard.start()
     }
 
@@ -261,6 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        hotspot.stop()
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         DiagnosticLog.shared.flush()
         clipboard.stop()
@@ -356,6 +365,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func copySharedText() {
         if let text = pendingSharedTexts.first, clipboard.copyReceived(text) { pendingSharedTexts.removeFirst() }
+    }
+
+    private weak var hotspotEnableButton: NSButton?
+    @objc private func selectHotspotNetwork(_ picker: NSPopUpButton) {
+        hotspotEnableButton?.isEnabled = picker.indexOfSelectedItem >= 0
+    }
+
+    @objc private func toggleHotspot(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        if hotspot.peerID == id {
+            hotspot.disable()
+            scheduleStateRefresh()
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let networks = HotspotJoin.savedNetworks()
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.waitingForUserWake else { return }
+                let alert = NSAlert()
+                alert.messageText = L10n.tr("hotspot_join")
+                alert.informativeText = L10n.tr("hotspot_help")
+                alert.addButton(withTitle: L10n.tr("hotspot_enable"))
+                alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
+                let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26))
+                picker.addItems(withTitles: networks)
+                picker.selectItem(at: -1)
+                alert.accessoryView = picker
+                alert.buttons[0].isEnabled = false
+                self.hotspotEnableButton = alert.buttons[0]
+                picker.target = self
+                picker.action = #selector(selectHotspotNetwork(_:))
+                NSApp.activate(ignoringOtherApps: true)
+                guard alert.runModal() == .alertFirstButtonReturn, let name = picker.titleOfSelectedItem,
+                      !self.waitingForUserWake, self.peers.contains(where: { $0.id == id }) else { return }
+                self.hotspot.select(peer: id, network: name)
+                self.hotspot.update(peers: self.peers)
+                self.scheduleStateRefresh()
+            }
+        }
     }
 
     @objc private func toggleAutoApplyClipboard() {
@@ -467,7 +515,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             entry.toolTip = tab.url.absoluteString
             submenu.addItem(entry)
         }
-        if peer.platform == "Android" { addPhoneFilesItems(for: peer, to: submenu) }
+        if peer.platform == "Android" {
+            action(L10n.tr("hotspot_join"), #selector(toggleHotspot(_:)))
+            submenu.items.last?.state = hotspot.peerID == peer.id ? .on : .off
+            addPhoneFilesItems(for: peer, to: submenu)
+        }
         submenu.addItem(.separator())
         action(L10n.tr("rename_device_menu"), #selector(renameDevice(_:)))
         action(L10n.tr("unpair_device_menu"), #selector(removePeer(_:)))

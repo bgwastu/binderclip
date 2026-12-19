@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "文件：正在连接…";
 "phone_files_status_failed" = "文件：无法在访达中显示";
 "phone_files_status_unsupported" = "文件：请更新手机上的 BinderClip";
+"hotspot_join" = "自动加入手机热点";
+"hotspot_enable" = "启用";
+"hotspot_help" = "请先在 Wi-Fi 设置中连接一次有密码保护的手机热点，然后在下方选择它。当手机断开连接且 Wi-Fi 未连接任何网络时，Mac 会尝试加入该热点。只能选择一部手机。可能产生移动数据费用。";

@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "Files: connecting…";
 "phone_files_status_failed" = "Files: couldn’t show in Finder";
 "phone_files_status_unsupported" = "Files: update BinderClip on the phone";
+"hotspot_join" = "Auto-join phone hotspot";
+"hotspot_enable" = "Enable";
+"hotspot_help" = "First join your phone’s secured hotspot once in Wi-Fi settings. Select it below. When this phone is disconnected and Wi-Fi is idle, the Mac will try to join it. Only one phone can be selected. Mobile data charges may apply.";

@@ -162,3 +162,6 @@
 "phone_files_status_mounting" = "Archivos: conectando…";
 "phone_files_status_failed" = "Archivos: no se pudieron mostrar en Finder";
 "phone_files_status_unsupported" = "Archivos: actualiza BinderClip en el teléfono";
+"hotspot_join" = "Conectarse automáticamente al punto de acceso";
+"hotspot_enable" = "Activar";
+"hotspot_help" = "Conecta el Mac una vez al punto de acceso protegido del teléfono en los ajustes de Wi-Fi. Selecciónalo abajo. Si el teléfono se desconecta y la Wi-Fi está libre, el Mac intentará conectarse. Solo se puede elegir un teléfono. Pueden aplicarse cargos por datos móviles.";
