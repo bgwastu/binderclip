@@ -155,13 +155,6 @@
 "shared_text_ready" = "Texto compartilhado pronto para copiar";
 "transfers_cancelled" = "Cancelado";
 "clipboard_copy_shared" = "Copiar texto compartilhado";
-"phone_files_show_in_finder" = "Mostrar Arquivos no Finder";
-"phone_files_open" = "Abrir no Finder";
-"phone_files_status_waiting" = "Arquivos: aguardando o celular…";
-"phone_files_status_not_sharing" = "Arquivos: ative o compartilhamento de arquivos no celular";
-"phone_files_status_mounting" = "Arquivos: conectando…";
-"phone_files_status_failed" = "Arquivos: não foi possível mostrar no Finder";
-"phone_files_status_unsupported" = "Arquivos: atualize o BinderClip no celular";
 "hotspot_join" = "Conectar automaticamente ao hotspot do celular";
 "hotspot_enable" = "Ativar";
 "hotspot_help" = "Conecte o Mac uma vez ao hotspot protegido do celular nos ajustes de Wi-Fi. Selecione-o abaixo. Quando o celular estiver desconectado e o Wi-Fi livre, o Mac tentará se conectar. Escolha apenas um celular. Pode haver cobrança de dados móveis.";

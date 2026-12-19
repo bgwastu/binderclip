@@ -155,13 +155,6 @@
 "shared_text_ready" = "Texte partagé prêt à être copié";
 "transfers_cancelled" = "Annulé";
 "clipboard_copy_shared" = "Copier le texte partagé";
-"phone_files_show_in_finder" = "Afficher les fichiers dans le Finder";
-"phone_files_open" = "Ouvrir dans le Finder";
-"phone_files_status_waiting" = "Fichiers : en attente du téléphone…";
-"phone_files_status_not_sharing" = "Fichiers : activez le partage de fichiers sur le téléphone";
-"phone_files_status_mounting" = "Fichiers : connexion…";
-"phone_files_status_failed" = "Fichiers : impossible d’afficher dans le Finder";
-"phone_files_status_unsupported" = "Fichiers : mettez à jour BinderClip sur le téléphone";
 "hotspot_join" = "Connexion automatique au partage de connexion";
 "hotspot_enable" = "Activer";
 "hotspot_help" = "Connectez d’abord le Mac au point d’accès sécurisé du téléphone dans les réglages Wi-Fi. Sélectionnez-le ci-dessous. Si le téléphone est déconnecté et le Wi-Fi libre, le Mac tentera de s’y connecter. Un seul téléphone peut être choisi. Des frais de données mobiles peuvent s’appliquer.";

@@ -67,9 +67,6 @@ public final class WebSocketServer: @unchecked Sendable {
     private let preparationQueue = DispatchQueue(label: "net.wastu.binderclip.prepare-files", qos: .utility)
     private var filePairings: [String: UUID] = [:]
     private var transferSessions: [ObjectIdentifier: ChunkedTransferSession] = [:]
-    private var phoneFilesClients: [ObjectIdentifier: PhoneFilesClient] = [:]
-    /// Phones whose storage can be browsed, and a `PhoneFileSystem` for each that follows reconnects.
-    let phoneFiles = PhoneFilesHub()
     private let rosterManager: RosterManager
     private let profile: AppProfile
     private let listenPort: UInt16
@@ -234,14 +231,7 @@ public final class WebSocketServer: @unchecked Sendable {
         stopBluetoothRadioWatch()
         listener?.cancel(); listener = nil
         bluetoothConnector.stop()
-        for (id, session) in activeSessions {
-            // Closing clears the state handler, so `handleConnectionClosed` will not run for these:
-            // detach file browsing here, or Finder's reads would wait out a timeout instead of failing fast.
-            if let client = phoneFilesClients.removeValue(forKey: id), let peerID = session.peerID {
-                phoneFiles.detach(client, peerID: peerID)
-            }
-            session.close()
-        }
+        for session in activeSessions.values { session.close() }
         transferQueue.async { [weak self] in
             self?.transferSessions.values.forEach { $0.close() }
             self?.transferSessions.removeAll()
@@ -663,18 +653,6 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func attachPhoneFiles(_ session: WebSocketSession, peerID: String) {
-        let id = ObjectIdentifier(session.connection)
-        let client = PhoneFilesClient { [weak self, weak session] object in
-            self?.queue.async { [weak self, weak session] in
-                guard let self, let session, self.activeSessions[id] === session else { return }
-                session.sendText(object)
-            }
-        }
-        phoneFilesClients[id] = client
-        phoneFiles.attach(client, peerID: peerID)
-    }
-
     private func withCurrentClipboard(_ work: @escaping () -> Void) {
         guard let prepare = onPrepareClipboardSync else { work(); return }
         DispatchQueue.main.async { [weak self] in
@@ -940,9 +918,6 @@ public final class WebSocketServer: @unchecked Sendable {
         let id = ObjectIdentifier(session.connection)
         let wasActive = activeSessions.removeValue(forKey: id) != nil
         transferQueue.async { [weak self] in self?.transferSessions.removeValue(forKey: id)?.close() }
-        if let client = phoneFilesClients.removeValue(forKey: id), let peerID = session.peerID {
-            phoneFiles.detach(client, peerID: peerID)
-        }
         session.close()
         guard wasActive else { return }
         publishPresence()
@@ -1179,10 +1154,6 @@ public final class WebSocketServer: @unchecked Sendable {
             let id = ObjectIdentifier(session.connection)
             transferQueue.async { [weak self] in self?.transferSessions[id]?.handle(json) }
 
-        case _ where PhoneFilesProtocol.phoneMessageTypes.contains(type):
-            guard session.isAuthenticated else { handleConnectionClosed(session: session); return }
-            phoneFilesClients[ObjectIdentifier(session.connection)]?.handle(json)
-
         default:
             break
         }
@@ -1247,7 +1218,6 @@ public final class WebSocketServer: @unchecked Sendable {
         session.clipboardSync = json[ClipboardStamp.capability] as? Int == 1
         session.sharing = json["sharing"] as? Int == 1
         session.shareReceipts = session.sharing && json["shareReceipts"] as? Int == 1
-        session.phoneFiles = json[PhoneFilesProtocol.capability] as? Int == PhoneFilesProtocol.version
         session.livenessBudget = SyncProtocol.heartbeatBudget
 
         for (id, other) in activeSessions where id != incomingID && PeerPresence.shouldCancelExtra(
@@ -1276,7 +1246,6 @@ public final class WebSocketServer: @unchecked Sendable {
             ClipboardStamp.capability: 1,
             "sharing": 1,
             "shareReceipts": 1,
-            PhoneFilesProtocol.capability: PhoneFilesProtocol.version,
             "browserTab": onBrowserTabRequest == nil ? 0 : 1,
             "clockProbe": json["clockProbe"] as? Int64 ?? 0,
             "clockReceive": clockReceive,
@@ -1284,7 +1253,6 @@ public final class WebSocketServer: @unchecked Sendable {
             "endpoints": advertisedEndpointList()
         ])
         attachTransfers(session, peerID: clientID)
-        if session.phoneFiles { attachPhoneFiles(session, peerID: clientID) }
         lastShareAttempt.removeValue(forKey: clientID)
         drainSharedText()
         if session.clipboardSync {
@@ -1299,14 +1267,6 @@ public final class WebSocketServer: @unchecked Sendable {
     private func handleBinaryMessage(_ data: Data, from session: WebSocketSession) {
         guard session.isAuthenticated else { return }
         session.lastHeard = SessionLiveness.now()
-        if PhoneFilesProtocol.isFrame(data) {
-            guard data.count <= PhoneFilesProtocol.headerBytes + PhoneFilesProtocol.frameDataBytes,
-                  let client = phoneFilesClients[ObjectIdentifier(session.connection)] else {
-                handleConnectionClosed(session: session); return
-            }
-            client.handleFrame(data)
-            return
-        }
         guard FileTransferProtocol.isChunk(data),
               data.count <= FileTransferProtocol.headerBytes + FileTransferProtocol.chunkBytes else {
             handleConnectionClosed(session: session); return
@@ -1871,7 +1831,6 @@ private final class WebSocketSession: @unchecked Sendable {
     var clipboardSync: Bool = false
     var sharing = false
     var shareReceipts = false
-    var phoneFiles = false
     var browserTabRequestInFlight = false
     var peerID: String?
     var peerName: String?
