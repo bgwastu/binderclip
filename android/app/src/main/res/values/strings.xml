@@ -20,11 +20,8 @@
     <string name="send_current_clipboard">Send current clipboard</string>
     <string name="section_permissions">Permissions</string>
     <string name="section_settings">Settings</string>
-    <string name="nav_clipboard">Clipboard</string>
     <string name="connections_title">Connections</string>
     <string name="reconnect">Reconnect</string>
-    <string name="transfers_outgoing">Outgoing files</string>
-    <string name="transfers_incoming">Incoming files</string>
 
     <!-- Permissions -->
     <string name="perm_notifications">Notifications</string>
@@ -84,40 +81,13 @@
     <string name="open_settings">Open Settings</string>
 
     <!-- Share Sheet -->
-    <string name="share_text_content">Text content</string>
     <string name="share_error_unsupported">Couldn’t send this content</string>
     <string name="share_queued">Queued for Mac; sends when connected</string>
     <string name="share_error_queue_full">Couldn’t queue share. Open BinderClip and try again.</string>
-    <string name="share_error_delivery">Couldn’t start share delivery. Open BinderClip to retry.</string>
 
     <!-- Toasts -->
     <string name="secure_connection_failed">Secure connection failed. Update BinderClip on your Mac and phone, or pair again.</string>
 
-    <string name="transfer_kind_file">file</string>
-    <string name="transfer_kind_image">image</string>
-    <string name="transfer_kind_text">text</string>
-    <string name="transfer_offering">Preparing %1$s…</string>
-    <string name="transfer_receiving">Receiving %1$s…</string>
-    <string name="transfer_sending">Sending %1$s (%2$d%%)</string>
-    <string name="transfer_sent">Sent %1$s</string>
-    <string name="transfer_received">Received %1$s</string>
-    <string name="transfer_declined">Transfer declined; check the receiving device</string>
-    <string name="transfer_failed">Transfer failed; check file size and available storage</string>
-    <string name="transfer_invalid">Transfer failed integrity or sequence validation</string>
-    <string name="transfer_integrity_failed">The file failed verification</string>
-    <string name="transfer_storage_failed">Could not read or save the file</string>
-    <string name="transfer_receiver_full">The receiving device has no room for another transfer</string>
-    <string name="transfer_paused">Transfer paused; reconnecting…</string>
-    <string name="share_error_file">Couldn’t prepare files. Nothing from this selection was sent. Check file access, free space, and the size limit: 512 MiB per file (30 MiB for clipboard images).</string>
-    <string name="share_preparing">Preparing to send…</string>
-    <string name="transfer_queued">Waiting for Wi-Fi or mesh. Files will send when your Mac reconnects.</string>
-    <string name="received_files">Received Files</string>
-    <string name="send_file">Send files…</string>
-    <string name="file_connection_required">Files need Wi-Fi or mesh and updated apps on both devices.</string>
-    <string name="file_picker_help">Choose up to 128 files, at most 512 MiB each.</string>
-    <string name="hide_transfer">Hide</string>
-    <string name="cancel_transfer">Cancel transfer</string>
-    <string name="transfer_cancelled">Transfer cancelled</string>
     <string name="capture_install_desc">Without root, BinderClip needs Shizuku, a free app, to see what you copy.</string>
     <string name="capture_install_action">Get Shizuku</string>
     <string name="capture_start_desc">Open Shizuku, tap Start under Wireless debugging, then come back.</string>
@@ -144,10 +114,6 @@
     <string name="back">Back</string>
     <string name="device_details">Connection Details</string>
     <string name="offline">Offline</string>
-    <string name="share_sent_confirmation">Sent to %1$s</string>
-    <string name="share_sending_to">Sending to %1$s…</string>
-    <string name="file_saved_downloads">Saved to Downloads</string>
-    <string name="file_save_downloads_failed">Couldn’t save to Downloads</string>
     <string name="capture_row_title">Phone to Mac copying</string>
     <string name="capture_row_root">On, using root</string>
     <string name="capture_row_shizuku">On, using Shizuku</string>
@@ -165,10 +131,6 @@
     <string name="setup_step_install">Install Shizuku</string>
     <string name="setup_step_start">Start Shizuku</string>
     <string name="setup_step_allow">Allow BinderClip</string>
-    <string name="activity_title">Recent activity</string>
-    <string name="activity_empty">Nothing sent or received yet.</string>
-    <string name="activity_just_now">Just now</string>
-    <string name="transfer_kind_link">link</string>
     <string name="pair_confirm_title">Pair with %1$s?</string>
     <string name="pair_confirm_message">Only continue if you opened this link from your own Mac. Clipboard content will sync with this computer.</string>
     <string name="pair_confirm_replace">This replaces your current pairing with %1$s.</string>
@@ -179,11 +141,6 @@
     <string name="pair_connecting">Connecting…</string>
     <string name="scan_error">Couldn\'t read the QR code. Try again.</string>
     <string name="search">Search</string>
-    <string name="share_error_too_many">Select up to 128 files at a time.</string>
-    <plurals name="share_file_count">
-        <item quantity="one">%d file</item>
-        <item quantity="other">%d files</item>
-    </plurals>
     <string name="status_pairing_with">Pairing with %1$s…</string>
     <string name="error_no_address">No Mac address to connect to. Scan a fresh QR from the Mac.</string>
     <string name="error_key_rejected">Pairing key rejected. Scan a fresh QR from the Mac.</string>
@@ -204,23 +161,7 @@
     <string name="debug_clip_content">Private content: %1$s</string>
     <string name="debug_clip_image">Private image received/ready</string>
     <string name="debug_clip_empty">Private clipboard is empty</string>
-    <string name="transfers_title">Transfers</string>
-    <string name="transfers_empty">No transfers yet</string>
-    <string name="transfers_saved_count">%1$d of %2$d files saved</string>
-    <string name="transfers_waiting">Waiting for a connection</string>
-    <string name="transfers_saved">Saved</string>
-    <string name="transfers_unreadable">Cannot read this file. Select it again.</string>
-    <string name="transfers_too_large">File exceeds 512 MiB</string>
-    <string name="transfers_storage">Could not prepare this file</string>
-    <string name="transfers_queue_full">Outbox is full. Select this file again when space is available.</string>
-    <string name="transfers_expired">Transfer expired</string>
-    <string name="transfers_retry">Retry</string>
-    <string name="transfers_verifying">Verifying delivery…</string>
-    <string name="clipboard_auto_apply">Automatically replace clipboard</string>
-    <string name="clipboard_auto_apply_on">Incoming clipboard items are copied automatically.</string>
-    <string name="clipboard_auto_apply_off">Use Copy to apply incoming clipboard items.</string>
     <string name="shared_text_ready">Shared text ready to copy</string>
-    <string name="transfers_open">Open</string>
     <string name="open_mac_tab">Open Mac tab</string>
     <string name="opening_mac_tab">Opening Mac tab…</string>
     <string name="mac_tab_disabled">Enable browser tab sharing in BinderClip on your Mac.</string>
@@ -229,4 +170,7 @@
     <string name="mac_tab_unavailable">There is no web page open in a supported browser on the Mac.</string>
     <string name="mac_tab_request_failed">Could not get the Mac tab. Try again.</string>
     <string name="mac_tab_no_browser">No browser is available to open the Mac tab.</string>
+    <string name="dashboard">Dashboard</string>
+    <string name="about_app">About</string>
+    <string name="welcome">One clipboard for your Mac and Android.</string>
 </resources>

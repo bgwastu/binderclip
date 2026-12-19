@@ -22,11 +22,8 @@
     <string name="send_current_clipboard">发送当前剪贴板</string>
     <string name="section_permissions">系统权限</string>
     <string name="section_settings">设置</string>
-    <string name="nav_clipboard">剪贴板</string>
     <string name="connections_title">连接</string>
     <string name="reconnect">重新连接</string>
-    <string name="transfers_outgoing">发出的文件</string>
-    <string name="transfers_incoming">收到的文件</string>
 
     <!-- Permissions -->
     <string name="perm_notifications">通知权限</string>
@@ -83,11 +80,9 @@
     <string name="open_settings">打开设置</string>
 
     <!-- Share Sheet -->
-    <string name="share_text_content">文本内容</string>
     <string name="share_error_unsupported">无法发送此内容</string>
     <string name="share_queued">已加入发往 Mac 的队列；连接后发送</string>
     <string name="share_error_queue_full">无法将内容加入队列。请打开 BinderClip 后重试。</string>
-    <string name="share_error_delivery">无法开始发送。请打开 BinderClip 重试。</string>
 
     <!-- Toasts -->
     <string name="bt_fallback_desc_needs_permission">请在上方授予附近设备权限，以启用蓝牙备用连接。</string>
@@ -95,31 +90,6 @@
     <string name="clear_logs_confirm_message">这将删除所有日志记录，且无法撤销。</string>
     <string name="secure_connection_failed">安全连接失败。请更新 Mac 和手机上的 BinderClip，或重新配对。</string>
 
-    <string name="transfer_kind_file">文件</string>
-    <string name="transfer_kind_image">图片</string>
-    <string name="transfer_offering">正在准备%1$s…</string>
-    <string name="transfer_receiving">正在接收%1$s…</string>
-    <string name="transfer_sending">正在发送%1$s（%2$d%%）</string>
-    <string name="transfer_sent">%1$s已发送</string>
-    <string name="transfer_received">%1$s已接收</string>
-    <string name="transfer_declined">传输被拒绝，请检查接收设备</string>
-    <string name="transfer_failed">传输失败，请检查文件大小和可用空间</string>
-    <string name="transfer_invalid">传输完整性或顺序验证失败</string>
-    <string name="transfer_integrity_failed">文件校验失败</string>
-    <string name="transfer_storage_failed">无法读取或保存文件</string>
-    <string name="transfer_receiver_full">接收设备没有空间处理另一项传输</string>
-    <string name="transfer_paused">传输已暂停，正在重新连接…</string>
-    <string name="share_error_file">无法将文件加入队列。上限为512 MiB（剪贴板图片为30 MiB）。请检查访问权限和可用空间。</string>
-    <string name="received_files">已接收的文件</string>
-    <string name="send_file">发送文件…</string>
-    <string name="file_connection_required">文件传输需要Wi-Fi或mesh连接，且两端应用均已更新。</string>
-    <string name="file_picker_help">最多选择 128 个文件，每个文件不超过 512 MiB。</string>
-    <string name="share_preparing">正在准备发送…</string>
-    <string name="transfer_queued">正在等待 Wi-Fi 或 mesh 网络。Mac 重新连接后将发送文件。</string>
-    <string name="transfer_kind_text">文本</string>
-    <string name="hide_transfer">隐藏</string>
-    <string name="cancel_transfer">取消传输</string>
-    <string name="transfer_cancelled">传输已取消</string>
     <string name="capture_install_desc">未 root 时，BinderClip 需要免费应用 Shizuku 才能读取你复制的内容。</string>
     <string name="capture_install_action">获取 Shizuku</string>
     <string name="capture_start_desc">打开 Shizuku，在“无线调试”下点按“启动”，然后返回。</string>
@@ -146,10 +116,6 @@
     <string name="back">返回</string>
     <string name="device_details">连接详情</string>
     <string name="offline">离线</string>
-    <string name="share_sent_confirmation">已发送至 %1$s</string>
-    <string name="share_sending_to">正在发送至 %1$s…</string>
-    <string name="file_saved_downloads">已保存到“下载”</string>
-    <string name="file_save_downloads_failed">无法保存到“下载”</string>
     <string name="capture_row_title">手机到 Mac 复制</string>
     <string name="capture_row_root">已开启，使用 root</string>
     <string name="capture_row_shizuku">已开启，使用 Shizuku</string>
@@ -167,10 +133,6 @@
     <string name="setup_step_install">安装 Shizuku</string>
     <string name="setup_step_start">启动 Shizuku</string>
     <string name="setup_step_allow">允许 BinderClip</string>
-    <string name="activity_title">最近活动</string>
-    <string name="activity_empty">尚无发送或接收记录。</string>
-    <string name="activity_just_now">刚刚</string>
-    <string name="transfer_kind_link">链接</string>
     <string name="pair_confirm_title">要与 %1$s 配对吗？</string>
     <string name="pair_confirm_message">仅当此链接来自你自己的 Mac 时才继续。剪贴板内容将与这台电脑同步。</string>
     <string name="pair_confirm_replace">这将替换你当前与 %1$s 的配对。</string>
@@ -181,10 +143,6 @@
     <string name="pair_connecting">正在连接…</string>
     <string name="scan_error">无法读取二维码，请重试。</string>
     <string name="search">搜索</string>
-    <string name="share_error_too_many">每次最多选择 128 个文件。</string>
-    <plurals name="share_file_count">
-        <item quantity="other">%d 个文件</item>
-    </plurals>
     <string name="status_pairing_with">正在与 %1$s 配对…</string>
     <string name="error_no_address">没有可连接的 Mac 地址。请扫描 Mac 上的新二维码。</string>
     <string name="error_key_rejected">配对密钥被拒绝。请扫描 Mac 上的新二维码。</string>
@@ -205,23 +163,7 @@
     <string name="debug_clip_content">私有内容：%1$s</string>
     <string name="debug_clip_image">私有图片已接收/就绪</string>
     <string name="debug_clip_empty">私有剪贴板为空</string>
-    <string name="transfers_title">传输</string>
-    <string name="transfers_empty">暂无传输</string>
-    <string name="transfers_saved_count">已保存 %1$d 个文件，共 %2$d 个</string>
-    <string name="transfers_waiting">正在等待连接</string>
-    <string name="transfers_saved">已保存</string>
-    <string name="transfers_unreadable">无法读取此文件。请重新选择。</string>
-    <string name="transfers_too_large">文件超过 512 MiB</string>
-    <string name="transfers_storage">无法准备此文件</string>
-    <string name="transfers_queue_full">发件箱已满。请在有空间后重新选择此文件。</string>
-    <string name="transfers_expired">传输已过期</string>
-    <string name="transfers_retry">重试</string>
-    <string name="transfers_verifying">正在验证传输结果…</string>
-    <string name="clipboard_auto_apply">自动替换剪贴板</string>
-    <string name="clipboard_auto_apply_on">接收的剪贴板项目会自动复制。</string>
-    <string name="clipboard_auto_apply_off">点击“复制”以使用接收的剪贴板项目。</string>
     <string name="shared_text_ready">共享的文本可供复制</string>
-    <string name="transfers_open">打开</string>
     <string name="open_mac_tab">打开 Mac 标签页</string>
     <string name="opening_mac_tab">正在打开 Mac 标签页…</string>
     <string name="mac_tab_disabled">请在 Mac 的 BinderClip 中启用浏览器标签页共享。</string>
@@ -230,4 +172,7 @@
     <string name="mac_tab_unavailable">Mac 上受支持的浏览器中没有打开的网页。</string>
     <string name="mac_tab_request_failed">无法获取 Mac 标签页。请重试。</string>
     <string name="mac_tab_no_browser">没有可用于打开 Mac 标签页的浏览器。</string>
+    <string name="dashboard">主页</string>
+    <string name="about_app">关于</string>
+    <string name="welcome">在 Mac 和 Android 之间共享剪贴板。</string>
 </resources>

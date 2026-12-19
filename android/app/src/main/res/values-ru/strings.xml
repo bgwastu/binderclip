@@ -22,11 +22,8 @@
     <string name="send_current_clipboard">Отправить текущий буфер обмена</string>
     <string name="section_permissions">Разрешения</string>
     <string name="section_settings">Настройки</string>
-    <string name="nav_clipboard">Буфер обмена</string>
     <string name="connections_title">Подключения</string>
     <string name="reconnect">Подключиться снова</string>
-    <string name="transfers_outgoing">Исходящие файлы</string>
-    <string name="transfers_incoming">Входящие файлы</string>
 
     <!-- Permissions -->
     <string name="perm_notifications">Уведомления</string>
@@ -83,11 +80,9 @@
     <string name="open_settings">Открыть настройки</string>
 
     <!-- Share Sheet -->
-    <string name="share_text_content">Текстовое содержимое</string>
     <string name="share_error_unsupported">Не удалось отправить этот контент</string>
     <string name="share_queued">В очереди для Mac; отправится после подключения</string>
     <string name="share_error_queue_full">Не удалось добавить в очередь. Откройте BinderClip и повторите попытку.</string>
-    <string name="share_error_delivery">Не удалось начать отправку. Откройте BinderClip и повторите попытку.</string>
 
     <!-- Toasts -->
     <string name="bt_fallback_desc_needs_permission">Предоставьте выше разрешение на доступ к устройствам поблизости, чтобы включить резервное подключение по Bluetooth.</string>
@@ -95,31 +90,6 @@
     <string name="clear_logs_confirm_message">Все записи журнала будут удалены. Это действие нельзя отменить.</string>
     <string name="secure_connection_failed">Не удалось установить защищённое соединение. Обновите BinderClip на Mac и телефоне или выполните сопряжение заново.</string>
 
-    <string name="transfer_kind_file">файл</string>
-    <string name="transfer_kind_image">изображение</string>
-    <string name="transfer_offering">Подготовка: %1$s…</string>
-    <string name="transfer_receiving">Получение %1$s…</string>
-    <string name="transfer_sending">Отправка %1$s (%2$d%%)</string>
-    <string name="transfer_sent">%1$s отправлен</string>
-    <string name="transfer_received">%1$s получен</string>
-    <string name="transfer_declined">Передача отклонена; проверьте принимающее устройство</string>
-    <string name="transfer_failed">Ошибка передачи; проверьте размер файла и свободное место</string>
-    <string name="transfer_invalid">Ошибка проверки целостности или порядка передачи</string>
-    <string name="transfer_integrity_failed">Файл не прошёл проверку</string>
-    <string name="transfer_storage_failed">Не удалось прочитать или сохранить файл</string>
-    <string name="transfer_receiver_full">На принимающем устройстве нет места для ещё одной передачи</string>
-    <string name="transfer_paused">Передача приостановлена; повторное подключение…</string>
-    <string name="share_error_file">Не удалось добавить файл в очередь. Лимит: 512 MiB (изображения буфера: 30 MiB). Проверьте доступ и свободное место.</string>
-    <string name="received_files">Полученные файлы</string>
-    <string name="send_file">Отправить файлы…</string>
-    <string name="file_connection_required">Для файлов нужны Wi-Fi или mesh и обновлённые приложения на обоих устройствах.</string>
-    <string name="file_picker_help">Выберите до 128 файлов размером до 512 МиБ каждый.</string>
-    <string name="share_preparing">Подготовка к отправке…</string>
-    <string name="transfer_queued">Ожидание Wi-Fi или mesh. Файлы будут отправлены, когда Mac подключится снова.</string>
-    <string name="transfer_kind_text">текст</string>
-    <string name="hide_transfer">Скрыть</string>
-    <string name="cancel_transfer">Отменить передачу</string>
-    <string name="transfer_cancelled">Передача отменена</string>
     <string name="capture_install_desc">Без root BinderClip нужен бесплатный Shizuku, чтобы видеть, что вы копируете.</string>
     <string name="capture_install_action">Установить Shizuku</string>
     <string name="capture_start_desc">Откройте Shizuku, нажмите «Запустить» в разделе «Отладка по Wi-Fi» и вернитесь.</string>
@@ -146,10 +116,6 @@
     <string name="back">Назад</string>
     <string name="device_details">Сведения о подключении</string>
     <string name="offline">Не в сети</string>
-    <string name="share_sent_confirmation">Отправлено на %1$s</string>
-    <string name="share_sending_to">Отправка на %1$s…</string>
-    <string name="file_saved_downloads">Сохранено в «Загрузки»</string>
-    <string name="file_save_downloads_failed">Не удалось сохранить в «Загрузки»</string>
     <string name="capture_row_title">Копирование Телефон на Mac</string>
     <string name="capture_row_root">Включено, через root</string>
     <string name="capture_row_shizuku">Включено, через Shizuku</string>
@@ -167,10 +133,6 @@
     <string name="setup_step_install">Установить Shizuku</string>
     <string name="setup_step_start">Запустить Shizuku</string>
     <string name="setup_step_allow">Разрешить BinderClip</string>
-    <string name="activity_title">Недавняя активность</string>
-    <string name="activity_empty">Пока ничего не отправлено и не получено.</string>
-    <string name="activity_just_now">Только что</string>
-    <string name="transfer_kind_link">ссылка</string>
     <string name="pair_confirm_title">Создать пару с %1$s?</string>
     <string name="pair_confirm_message">Продолжайте, только если вы открыли эту ссылку со своего Mac. Содержимое буфера обмена будет синхронизироваться с этим компьютером.</string>
     <string name="pair_confirm_replace">Это заменит текущую пару с %1$s.</string>
@@ -181,13 +143,6 @@
     <string name="pair_connecting">Подключение…</string>
     <string name="scan_error">Не удалось прочитать QR-код. Попробуйте ещё раз.</string>
     <string name="search">Поиск</string>
-    <string name="share_error_too_many">Выберите до 128 файлов за один раз.</string>
-    <plurals name="share_file_count">
-        <item quantity="one">%d файл</item>
-        <item quantity="few">%d файла</item>
-        <item quantity="many">%d файлов</item>
-        <item quantity="other">%d файла</item>
-    </plurals>
     <string name="status_pairing_with">Сопряжение с %1$s…</string>
     <string name="error_no_address">Нет адреса Mac для подключения. Отсканируйте новый QR-код на Mac.</string>
     <string name="error_key_rejected">Ключ сопряжения отклонён. Отсканируйте новый QR-код на Mac.</string>
@@ -208,23 +163,7 @@
     <string name="debug_clip_content">Частное содержимое: %1$s</string>
     <string name="debug_clip_image">Частное изображение получено/готово</string>
     <string name="debug_clip_empty">Частный буфер обмена пуст</string>
-    <string name="transfers_title">Передачи</string>
-    <string name="transfers_empty">Передач пока нет</string>
-    <string name="transfers_saved_count">Сохранено файлов: %1$d из %2$d</string>
-    <string name="transfers_waiting">Ожидание подключения</string>
-    <string name="transfers_saved">Сохранено</string>
-    <string name="transfers_unreadable">Не удалось прочитать файл. Выберите его ещё раз.</string>
-    <string name="transfers_too_large">Размер файла превышает 512 МиБ</string>
-    <string name="transfers_storage">Не удалось подготовить файл</string>
-    <string name="transfers_queue_full">Очередь заполнена. Выберите файл снова, когда освободится место.</string>
-    <string name="transfers_expired">Срок передачи истёк</string>
-    <string name="transfers_retry">Повторить</string>
-    <string name="transfers_verifying">Проверка доставки…</string>
-    <string name="clipboard_auto_apply">Автоматически заменять буфер обмена</string>
-    <string name="clipboard_auto_apply_on">Полученные элементы копируются автоматически.</string>
-    <string name="clipboard_auto_apply_off">Нажмите «Копировать», чтобы поместить полученный элемент в буфер обмена.</string>
     <string name="shared_text_ready">Полученный текст готов к копированию</string>
-    <string name="transfers_open">Открыть</string>
     <string name="open_mac_tab">Открыть вкладку Mac</string>
     <string name="opening_mac_tab">Открываем вкладку Mac…</string>
     <string name="mac_tab_disabled">Включите общий доступ к вкладкам в BinderClip на Mac.</string>
@@ -233,4 +172,7 @@
     <string name="mac_tab_unavailable">На Mac нет открытой веб-страницы в поддерживаемом браузере.</string>
     <string name="mac_tab_request_failed">Не удалось получить вкладку Mac. Попробуйте ещё раз.</string>
     <string name="mac_tab_no_browser">Нет браузера, в котором можно открыть вкладку Mac.</string>
+    <string name="dashboard">Главная</string>
+    <string name="about_app">О приложении</string>
+    <string name="welcome">Один буфер обмена для Mac и Android.</string>
 </resources>

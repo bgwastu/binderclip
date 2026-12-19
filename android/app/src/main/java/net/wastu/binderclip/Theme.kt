@@ -123,7 +123,10 @@ fun BinderClipTheme(content: @Composable () -> Unit) {
         }
     }
     MaterialExpressiveTheme(
-        colorScheme = if (dark) DarkColors else LightColors,
+        colorScheme = if (android.os.Build.VERSION.SDK_INT >= 31) {
+            if (dark) androidx.compose.material3.dynamicDarkColorScheme(view.context)
+            else androidx.compose.material3.dynamicLightColorScheme(view.context)
+        } else if (dark) DarkColors else LightColors,
         motionScheme = MotionScheme.expressive(),
         shapes = ClipShapes,
         typography = ClipTypography,

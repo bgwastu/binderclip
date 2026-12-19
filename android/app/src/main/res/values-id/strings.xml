@@ -22,11 +22,8 @@
     <string name="send_current_clipboard">Kirim papan klip saat ini</string>
     <string name="section_permissions">Izin</string>
     <string name="section_settings">Pengaturan</string>
-    <string name="nav_clipboard">Papan klip</string>
     <string name="connections_title">Koneksi</string>
     <string name="reconnect">Sambungkan kembali</string>
-    <string name="transfers_outgoing">File keluar</string>
-    <string name="transfers_incoming">File masuk</string>
 
     <!-- Permissions -->
     <string name="perm_notifications">Pemberitahuan</string>
@@ -83,11 +80,9 @@
     <string name="open_settings">Buka Pengaturan</string>
 
     <!-- Share Sheet -->
-    <string name="share_text_content">Konten teks</string>
     <string name="share_error_unsupported">Tidak dapat mengirim konten ini</string>
     <string name="share_queued">Masuk antrean untuk Mac; dikirim saat terhubung</string>
     <string name="share_error_queue_full">Tidak dapat mengantrekan kiriman. Buka BinderClip lalu coba lagi.</string>
-    <string name="share_error_delivery">Tidak dapat memulai pengiriman. Buka BinderClip untuk mencoba lagi.</string>
 
     <!-- Toasts -->
     <string name="bt_fallback_desc_needs_permission">Berikan izin Perangkat di sekitar di atas untuk mengaktifkan cadangan Bluetooth.</string>
@@ -95,31 +90,6 @@
     <string name="clear_logs_confirm_message">Ini menghapus semua entri log. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="secure_connection_failed">Koneksi aman gagal. Perbarui BinderClip di Mac dan ponsel, atau pasangkan kembali.</string>
 
-    <string name="transfer_kind_file">file</string>
-    <string name="transfer_kind_image">gambar</string>
-    <string name="transfer_offering">Menyiapkan %1$s…</string>
-    <string name="transfer_receiving">Menerima %1$s…</string>
-    <string name="transfer_sending">Mengirim %1$s (%2$d%%)</string>
-    <string name="transfer_sent">%1$s terkirim</string>
-    <string name="transfer_received">%1$s diterima</string>
-    <string name="transfer_declined">Transfer ditolak; periksa perangkat penerima</string>
-    <string name="transfer_failed">Transfer gagal; periksa ukuran file dan ruang penyimpanan</string>
-    <string name="transfer_invalid">Validasi integritas atau urutan transfer gagal</string>
-    <string name="transfer_integrity_failed">Verifikasi file gagal</string>
-    <string name="transfer_storage_failed">File tidak dapat dibaca atau disimpan</string>
-    <string name="transfer_receiver_full">Perangkat penerima tidak memiliki ruang untuk transfer lain</string>
-    <string name="transfer_paused">Transfer dijeda; menghubungkan kembali…</string>
-    <string name="share_error_file">File gagal masuk antrean. Batas: 512 MiB (gambar papan klip: 30 MiB). Periksa akses dan ruang kosong.</string>
-    <string name="received_files">File Diterima</string>
-    <string name="send_file">Kirim file…</string>
-    <string name="file_connection_required">File memerlukan Wi-Fi atau mesh dan aplikasi terbaru di kedua perangkat.</string>
-    <string name="file_picker_help">Pilih hingga 128 file, masing-masing paling besar 512 MiB.</string>
-    <string name="share_preparing">Menyiapkan kiriman…</string>
-    <string name="transfer_queued">Menunggu Wi-Fi atau mesh. File akan dikirim saat Mac terhubung kembali.</string>
-    <string name="transfer_kind_text">teks</string>
-    <string name="hide_transfer">Sembunyikan</string>
-    <string name="cancel_transfer">Batalkan kiriman</string>
-    <string name="transfer_cancelled">Kiriman dibatalkan</string>
     <string name="capture_install_desc">Tanpa root, BinderClip membutuhkan Shizuku, aplikasi gratis, untuk melihat yang Anda salin.</string>
     <string name="capture_install_action">Dapatkan Shizuku</string>
     <string name="capture_start_desc">Buka Shizuku, ketuk Mulai di bagian Debugging nirkabel, lalu kembali.</string>
@@ -146,10 +116,6 @@
     <string name="back">Kembali</string>
     <string name="device_details">Detail Koneksi</string>
     <string name="offline">Offline</string>
-    <string name="share_sent_confirmation">Terkirim ke %1$s</string>
-    <string name="share_sending_to">Mengirim ke %1$s…</string>
-    <string name="file_saved_downloads">Disimpan di Unduhan</string>
-    <string name="file_save_downloads_failed">Tidak dapat menyimpan ke Unduhan</string>
     <string name="capture_row_title">Penyalinan Ponsel ke Mac</string>
     <string name="capture_row_root">Aktif, memakai root</string>
     <string name="capture_row_shizuku">Aktif, memakai Shizuku</string>
@@ -167,10 +133,6 @@
     <string name="setup_step_install">Pasang Shizuku</string>
     <string name="setup_step_start">Mulai Shizuku</string>
     <string name="setup_step_allow">Izinkan BinderClip</string>
-    <string name="activity_title">Aktivitas terbaru</string>
-    <string name="activity_empty">Belum ada yang dikirim atau diterima.</string>
-    <string name="activity_just_now">Baru saja</string>
-    <string name="transfer_kind_link">tautan</string>
     <string name="pair_confirm_title">Pasangkan dengan %1$s?</string>
     <string name="pair_confirm_message">Lanjutkan hanya jika Anda membuka tautan ini dari Mac Anda sendiri. Isi papan klip akan disinkronkan dengan komputer ini.</string>
     <string name="pair_confirm_replace">Ini menggantikan pemasangan Anda saat ini dengan %1$s.</string>
@@ -181,10 +143,6 @@
     <string name="pair_connecting">Menghubungkan…</string>
     <string name="scan_error">Tidak dapat membaca kode QR. Coba lagi.</string>
     <string name="search">Cari</string>
-    <string name="share_error_too_many">Pilih hingga 128 file sekaligus.</string>
-    <plurals name="share_file_count">
-        <item quantity="other">%d file</item>
-    </plurals>
     <string name="status_pairing_with">Menyandingkan dengan %1$s…</string>
     <string name="error_no_address">Tidak ada alamat Mac untuk dihubungkan. Pindai QR baru dari Mac.</string>
     <string name="error_key_rejected">Kunci penyandingan ditolak. Pindai QR baru dari Mac.</string>
@@ -205,23 +163,7 @@
     <string name="debug_clip_content">Konten privat: %1$s</string>
     <string name="debug_clip_image">Gambar privat diterima/siap</string>
     <string name="debug_clip_empty">Papan klip privat kosong</string>
-    <string name="transfers_title">Transfer</string>
-    <string name="transfers_empty">Belum ada transfer</string>
-    <string name="transfers_saved_count">%1$d dari %2$d file disimpan</string>
-    <string name="transfers_waiting">Menunggu koneksi</string>
-    <string name="transfers_saved">Disimpan</string>
-    <string name="transfers_unreadable">File tidak dapat dibaca. Pilih lagi.</string>
-    <string name="transfers_too_large">Ukuran file melebihi 512 MiB</string>
-    <string name="transfers_storage">File tidak dapat disiapkan</string>
-    <string name="transfers_queue_full">Kotak keluar penuh. Pilih lagi file ini setelah ruang tersedia.</string>
-    <string name="transfers_expired">Transfer kedaluwarsa</string>
-    <string name="transfers_retry">Coba lagi</string>
-    <string name="transfers_verifying">Memverifikasi pengiriman…</string>
-    <string name="clipboard_auto_apply">Ganti isi papan klip otomatis</string>
-    <string name="clipboard_auto_apply_on">Item papan klip yang masuk disalin otomatis.</string>
-    <string name="clipboard_auto_apply_off">Gunakan Salin untuk menerapkan item papan klip yang masuk.</string>
     <string name="shared_text_ready">Teks yang dibagikan siap disalin</string>
-    <string name="transfers_open">Buka</string>
     <string name="open_mac_tab">Buka tab Mac</string>
     <string name="opening_mac_tab">Membuka tab Mac…</string>
     <string name="mac_tab_disabled">Aktifkan berbagi tab peramban di BinderClip pada Mac.</string>
@@ -230,4 +172,7 @@
     <string name="mac_tab_unavailable">Tidak ada halaman web yang terbuka di peramban yang didukung pada Mac.</string>
     <string name="mac_tab_request_failed">Tab Mac tidak dapat diambil. Coba lagi.</string>
     <string name="mac_tab_no_browser">Tidak ada peramban untuk membuka tab Mac.</string>
+    <string name="dashboard">Dasbor</string>
+    <string name="about_app">Tentang</string>
+    <string name="welcome">Satu papan klip untuk Mac dan Android Anda.</string>
 </resources>

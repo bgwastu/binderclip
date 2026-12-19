@@ -22,11 +22,8 @@
     <string name="send_current_clipboard">Aktuelle Zwischenablage senden</string>
     <string name="section_permissions">Berechtigungen</string>
     <string name="section_settings">Einstellungen</string>
-    <string name="nav_clipboard">Zwischenablage</string>
     <string name="connections_title">Verbindungen</string>
     <string name="reconnect">Erneut verbinden</string>
-    <string name="transfers_outgoing">Ausgehende Dateien</string>
-    <string name="transfers_incoming">Eingehende Dateien</string>
 
     <!-- Permissions -->
     <string name="perm_notifications">Benachrichtigungen</string>
@@ -83,11 +80,9 @@
     <string name="open_settings">Einstellungen öffnen</string>
 
     <!-- Share Sheet -->
-    <string name="share_text_content">Textinhalt</string>
     <string name="share_error_unsupported">Dieser Inhalt konnte nicht gesendet werden</string>
     <string name="share_queued">Für Mac vorgemerkt; wird nach Verbindung gesendet</string>
     <string name="share_error_queue_full">Freigabe konnte nicht vorgemerkt werden. Öffne BinderClip und versuche es erneut.</string>
-    <string name="share_error_delivery">Senden konnte nicht gestartet werden. Öffne BinderClip und versuche es erneut.</string>
 
     <!-- Toasts -->
     <string name="bt_fallback_desc_needs_permission">Erlaube oben den Zugriff auf Geräte in der Nähe, um Bluetooth als Ausweichverbindung zu aktivieren.</string>
@@ -95,31 +90,6 @@
     <string name="clear_logs_confirm_message">Dadurch werden alle Protokolleinträge gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="secure_connection_failed">Sichere Verbindung fehlgeschlagen. Aktualisiere BinderClip auf Mac und Smartphone oder kopple sie erneut.</string>
 
-    <string name="transfer_kind_file">Datei</string>
-    <string name="transfer_kind_image">Bild</string>
-    <string name="transfer_offering">%1$s wird vorbereitet…</string>
-    <string name="transfer_receiving">%1$s wird empfangen…</string>
-    <string name="transfer_sending">%1$s wird gesendet (%2$d%%)</string>
-    <string name="transfer_sent">%1$s gesendet</string>
-    <string name="transfer_received">%1$s empfangen</string>
-    <string name="transfer_declined">Übertragung abgelehnt; Empfangsgerät prüfen</string>
-    <string name="transfer_failed">Übertragung fehlgeschlagen; Dateigröße und freien Speicher prüfen</string>
-    <string name="transfer_invalid">Integritäts- oder Reihenfolgeprüfung fehlgeschlagen</string>
-    <string name="transfer_integrity_failed">Die Dateiprüfung ist fehlgeschlagen</string>
-    <string name="transfer_storage_failed">Die Datei konnte nicht gelesen oder gespeichert werden</string>
-    <string name="transfer_receiver_full">Auf dem Empfangsgerät ist kein Platz für eine weitere Übertragung</string>
-    <string name="transfer_paused">Übertragung pausiert; Verbindung wird wiederhergestellt…</string>
-    <string name="share_error_file">Datei konnte nicht vorgemerkt werden. Limit: 512 MiB (Zwischenablagebilder: 30 MiB). Zugriff und freien Speicher prüfen.</string>
-    <string name="received_files">Empfangene Dateien</string>
-    <string name="send_file">Dateien senden…</string>
-    <string name="file_connection_required">Dateien benötigen WLAN oder mesh und aktuelle Apps auf beiden Geräten.</string>
-    <string name="file_picker_help">Wähle bis zu 128 Dateien mit jeweils höchstens 512 MiB aus.</string>
-    <string name="share_preparing">Senden wird vorbereitet…</string>
-    <string name="transfer_queued">Warten auf WLAN oder Mesh. Die Dateien werden gesendet, sobald dein Mac wieder verbunden ist.</string>
-    <string name="transfer_kind_text">Text</string>
-    <string name="hide_transfer">Ausblenden</string>
-    <string name="cancel_transfer">Übertragung abbrechen</string>
-    <string name="transfer_cancelled">Übertragung abgebrochen</string>
     <string name="capture_install_desc">Ohne Root braucht BinderClip die kostenlose App Shizuku, um zu sehen, was du kopierst.</string>
     <string name="capture_install_action">Shizuku holen</string>
     <string name="capture_start_desc">Öffne Shizuku, tippe unter „Drahtloses Debugging“ auf Starten und komm zurück.</string>
@@ -146,10 +116,6 @@
     <string name="back">Zurück</string>
     <string name="device_details">Verbindungsdetails</string>
     <string name="offline">Offline</string>
-    <string name="share_sent_confirmation">An %1$s gesendet</string>
-    <string name="share_sending_to">Wird an %1$s gesendet…</string>
-    <string name="file_saved_downloads">In Downloads gespeichert</string>
-    <string name="file_save_downloads_failed">Speichern in Downloads fehlgeschlagen</string>
     <string name="capture_row_title">Kopieren Telefon an Mac</string>
     <string name="capture_row_root">An, mit Root</string>
     <string name="capture_row_shizuku">An, mit Shizuku</string>
@@ -167,10 +133,6 @@
     <string name="setup_step_install">Shizuku installieren</string>
     <string name="setup_step_start">Shizuku starten</string>
     <string name="setup_step_allow">BinderClip erlauben</string>
-    <string name="activity_title">Letzte Aktivität</string>
-    <string name="activity_empty">Noch nichts gesendet oder empfangen.</string>
-    <string name="activity_just_now">Gerade eben</string>
-    <string name="transfer_kind_link">Link</string>
     <string name="pair_confirm_title">Mit %1$s koppeln?</string>
     <string name="pair_confirm_message">Fahre nur fort, wenn du diesen Link von deinem eigenen Mac geöffnet hast. Zwischenablage-Inhalte werden mit diesem Computer synchronisiert.</string>
     <string name="pair_confirm_replace">Dies ersetzt deine aktuelle Kopplung mit %1$s.</string>
@@ -181,11 +143,6 @@
     <string name="pair_connecting">Verbinden…</string>
     <string name="scan_error">QR-Code konnte nicht gelesen werden. Versuche es erneut.</string>
     <string name="search">Suchen</string>
-    <string name="share_error_too_many">Wähle bis zu 128 Dateien auf einmal aus.</string>
-    <plurals name="share_file_count">
-        <item quantity="one">%d Datei</item>
-        <item quantity="other">%d Dateien</item>
-    </plurals>
     <string name="status_pairing_with">Kopplung mit %1$s…</string>
     <string name="error_no_address">Keine Mac-Adresse zum Verbinden. Scanne einen neuen QR-Code vom Mac.</string>
     <string name="error_key_rejected">Kopplungsschlüssel abgelehnt. Scanne einen neuen QR-Code vom Mac.</string>
@@ -206,23 +163,7 @@
     <string name="debug_clip_content">Privater Inhalt: %1$s</string>
     <string name="debug_clip_image">Privates Bild empfangen/bereit</string>
     <string name="debug_clip_empty">Private Zwischenablage ist leer</string>
-    <string name="transfers_title">Übertragungen</string>
-    <string name="transfers_empty">Noch keine Übertragungen</string>
-    <string name="transfers_saved_count">%1$d von %2$d Dateien gespeichert</string>
-    <string name="transfers_waiting">Warten auf eine Verbindung</string>
-    <string name="transfers_saved">Gespeichert</string>
-    <string name="transfers_unreadable">Diese Datei kann nicht gelesen werden. Wähle sie erneut aus.</string>
-    <string name="transfers_too_large">Die Datei ist größer als 512 MiB</string>
-    <string name="transfers_storage">Datei konnte nicht vorbereitet werden</string>
-    <string name="transfers_queue_full">Der Postausgang ist voll. Wähle die Datei erneut aus, sobald Platz frei ist.</string>
-    <string name="transfers_expired">Übertragung abgelaufen</string>
-    <string name="transfers_retry">Erneut versuchen</string>
-    <string name="transfers_verifying">Zustellung wird geprüft…</string>
-    <string name="clipboard_auto_apply">Zwischenablage automatisch ersetzen</string>
-    <string name="clipboard_auto_apply_on">Empfangene Zwischenablageinhalte werden automatisch kopiert.</string>
-    <string name="clipboard_auto_apply_off">Wähle „Kopieren“, um empfangene Zwischenablageinhalte zu übernehmen.</string>
     <string name="shared_text_ready">Geteilter Text kann kopiert werden</string>
-    <string name="transfers_open">Öffnen</string>
     <string name="open_mac_tab">Mac-Tab öffnen</string>
     <string name="opening_mac_tab">Mac-Tab wird geöffnet…</string>
     <string name="mac_tab_disabled">Aktiviere die Tab-Freigabe in BinderClip auf dem Mac.</string>
@@ -231,4 +172,7 @@
     <string name="mac_tab_unavailable">Auf dem Mac ist keine Webseite in einem unterstützten Browser geöffnet.</string>
     <string name="mac_tab_request_failed">Der Mac-Tab konnte nicht abgerufen werden. Versuche es erneut.</string>
     <string name="mac_tab_no_browser">Zum Öffnen des Mac-Tabs ist kein Browser verfügbar.</string>
+    <string name="dashboard">Übersicht</string>
+    <string name="about_app">Über</string>
+    <string name="welcome">Eine Zwischenablage für Mac und Android.</string>
 </resources>

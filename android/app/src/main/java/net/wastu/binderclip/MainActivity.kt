@@ -1,5 +1,7 @@
 package net.wastu.binderclip
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -36,9 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.LaptopMac
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
@@ -56,8 +56,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -82,7 +80,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +87,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.text.DateFormat
 import java.util.Date
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.wastu.binderclip.shizuku.ShizukuAccess
 
@@ -99,18 +95,6 @@ class MainActivity : AppCompatActivity() {
     private var macTabReceiver by mutableStateOf<ResultReceiver?>(null)
     /** A pairing link from outside the app (browser, chat) waiting for the user to confirm. */
     private var pendingInvite by mutableStateOf<Pair<String, PairingInfo>?>(null)
-    private val chooseFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.size > TransferBatch.MAX_FILES) {
-            Toast.makeText(this, R.string.share_error_too_many, Toast.LENGTH_SHORT).show()
-            return@registerForActivityResult
-        }
-        if (uris.isNotEmpty()) startActivity(Intent(this, ShareReceiverActivity::class.java).apply {
-            action = Intent.ACTION_SEND_MULTIPLE
-            type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        })
-    }
     private val qrScanner = registerForActivityResult(io.github.g00fy2.quickie.ScanCustomCode()) { result ->
         when (result) {
             is io.github.g00fy2.quickie.QRResult.QRSuccess -> {
@@ -140,7 +124,12 @@ class MainActivity : AppCompatActivity() {
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { permissionRevision += 1 }
     private val requestBluetooth =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissionRevision += 1 }
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            permissionRevision += 1
+            if (grants.isNotEmpty() && grants.values.all { it }) {
+                startService(BinderClipService.ACTION_SET_BT_FALLBACK, enabled = true)
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -178,18 +167,6 @@ class MainActivity : AppCompatActivity() {
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
                     onOpenMacTab = ::openMacTab,
                     openingMacTab = macTabReceiver != null,
-                    onSendFile = { chooseFiles.launch(arrayOf("*/*")) },
-                    onCancelTransfer = { id ->
-                        ContextCompat.startForegroundService(this, Intent(this, BinderClipService::class.java)
-                            .setAction(BinderClipService.ACTION_CANCEL_TRANSFER)
-                            .putExtra(BinderClipService.EXTRA_TRANSFER_ID, id))
-                    },
-                    onRetryTransfer = { id ->
-                        ContextCompat.startForegroundService(this, Intent(this, BinderClipService::class.java)
-                            .setAction(BinderClipService.ACTION_RETRY_TRANSFER)
-                            .putExtra(BinderClipService.EXTRA_TRANSFER_ID, id))
-                    },
-                    onAutoApplyClipboard = { enabled -> startService(BinderClipService.ACTION_AUTO_APPLY_CLIPBOARD, enabled = enabled) },
                     onCopyShared = { startService(BinderClipService.ACTION_COPY_SHARED_TEXT) },
                     onCopy = { startService(BinderClipService.ACTION_COPY_PENDING) },
                     onCheckCapture = {
@@ -235,7 +212,6 @@ class MainActivity : AppCompatActivity() {
                             deviceName = name
                         )
                     },
-                    onRefresh = { startService(BinderClipService.ACTION_SEARCH_RECONNECT) },
                 )
                 pendingInvite?.let { (uri, info) ->
                     val current = remember(info) { DeviceStore(this@MainActivity).peer }
@@ -386,10 +362,6 @@ internal fun BinderClipScreen(
     onSend: () -> Unit,
     onOpenMacTab: () -> Unit = {},
     openingMacTab: Boolean = false,
-    onSendFile: () -> Unit,
-    onCancelTransfer: (String) -> Unit,
-    onRetryTransfer: (String) -> Unit = {},
-    onAutoApplyClipboard: (Boolean) -> Unit = {},
     onCopy: () -> Unit,
     onCopyShared: () -> Unit = {},
     onReconnect: () -> Unit,
@@ -398,7 +370,6 @@ internal fun BinderClipScreen(
     onRequestBluetooth: () -> Unit,
     onRemove: (String) -> Unit,
     onUpdateDeviceName: (String?, String?) -> Unit,
-    onRefresh: () -> Unit,
     onCheckCapture: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -407,7 +378,7 @@ internal fun BinderClipScreen(
     var showSetup by rememberSaveable { mutableStateOf(false) }
     val screenState = rememberSaveableStateHolder()
     var showLogs by remember { mutableStateOf(false) }
-    val diagnosticEvents by DiagnosticLog.events.collectAsState()
+    val diagnosticEvents = if (showLogs) DiagnosticLog.events.collectAsState().value else emptyList()
     permissionRevision.hashCode()
 
     val missingPermissions = buildList {
@@ -419,7 +390,7 @@ internal fun BinderClipScreen(
                 onRequestNotifications
             )
         )
-        if (!bluetoothGranted) add(
+        if (state.btFallbackEnabled && !bluetoothGranted) add(
             PermissionNeed(
                 R.string.perm_bluetooth,
                 R.string.perm_bluetooth_desc,
@@ -429,23 +400,7 @@ internal fun BinderClipScreen(
         )
     }
 
-    LaunchedEffect(bluetoothGranted, state.btFallbackEnabled) {
-        if (state.btFallbackEnabled && !bluetoothGranted) onToggleBtFallback(false)
-    }
-    var visibleTransfer by remember { mutableStateOf<TransferProgress?>(null) }
-    var hiddenTransferId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(state.transferRevision, hiddenTransferId) {
-        if (state.transferProgress?.transferId != null && state.transferProgress.transferId == hiddenTransferId) {
-            visibleTransfer = null
-            return@LaunchedEffect
-        }
-        if (state.transferProgress?.isSuccess == true) {
-            val remaining = 3000 - (android.os.SystemClock.elapsedRealtime() - state.transferUpdatedAtMs)
-            visibleTransfer = state.transferProgress.takeIf { remaining > 0 }
-            if (remaining > 0) delay(remaining)
-            visibleTransfer = null
-        } else visibleTransfer = state.transferProgress
-    }
+
     val updater = remember { AppUpdater(context) }
     var availableUpdate by remember { mutableStateOf<AppRelease?>(null) }
     var isDownloadingUpdate by remember { mutableStateOf(false) }
@@ -469,6 +424,7 @@ internal fun BinderClipScreen(
         checkUpdates(manual = false)
     }
 
+    LaunchedEffect(state.peer == null) { if (state.peer == null) { screen = Screen.Home; showSetup = false } }
     BackHandler(enabled = showSetup || screen != Screen.Home) {
         if (showSetup) showSetup = false else screen = Screen.Home
     }
@@ -477,42 +433,19 @@ internal fun BinderClipScreen(
     } else {
         Scaffold(
             topBar = {
-                TopAppBar(title = {
-                    if (screen == Screen.Home) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Surface(
-                                color = Ink,
-                                contentColor = OnInk,
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.size(34.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(painterResource(R.drawable.ic_binder_clip), null, Modifier.size(17.dp))
-                                }
-                            }
-                            Text(AppProfile.current.displayName, style = MaterialTheme.typography.titleLarge)
+                TopAppBar(
+                    title = { Text(stringResource(screen.label)) },
+                    navigationIcon = {
+                        if (screen != Screen.Home) IconButton(onClick = { screen = Screen.Home }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
                         }
-                    } else {
-                        Text(stringResource(screen.label), style = MaterialTheme.typography.titleLarge)
-                    }
-                })
-            },
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    Screen.entries.forEach { destination ->
-                        val icon = when (destination) {
-                            Screen.Home -> Icons.Outlined.ContentPaste
-                            Screen.Transfers -> Icons.Outlined.FolderOpen
-                            Screen.Settings -> Icons.Outlined.Settings
+                    },
+                    actions = {
+                        if (screen == Screen.Home && state.peer != null) IconButton(onClick = { screen = Screen.Settings }) {
+                            Icon(Icons.Outlined.Settings, stringResource(R.string.section_settings))
                         }
-                        NavigationBarItem(
-                            selected = screen == destination,
-                            onClick = { screen = destination },
-                            icon = { Icon(icon, contentDescription = null) },
-                            label = { Text(stringResource(destination.label)) },
-                        )
-                    }
-                }
+                    },
+                )
             },
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
@@ -520,35 +453,25 @@ internal fun BinderClipScreen(
                     when (screen) {
                         Screen.Home -> HomeScreen(
                             state = state,
-                            visibleTransfer = visibleTransfer,
-                            onDismissTransfer = { progress ->
-                                if (progress.isBusy || progress.canCancel) hiddenTransferId = progress.transferId
-                                visibleTransfer = null
-                            },
-                            onCancelTransfer = onCancelTransfer,
                             onScan = onScan,
                             onSend = onSend,
                             onOpenMacTab = onOpenMacTab,
                             openingMacTab = openingMacTab,
-                            onSendFile = onSendFile,
                             onCopy = onCopy,
                             onCopyShared = onCopyShared,
-                            onRefresh = onRefresh,
+
                             onReconnect = onReconnect,
-                            onManage = { selectedDevice = it },
                             onOpenSetup = { showSetup = true },
                         )
-                        Screen.Transfers -> TransfersScreen(state, onSendFile, onRetryTransfer, onCancelTransfer)
                         Screen.Settings -> SettingsScreen(
                             state = state,
                             bluetoothGranted = bluetoothGranted,
                             missingPermissions = missingPermissions,
                             onToggleBtFallback = onToggleBtFallback,
                             onToggleAutostart = onToggleAutostart,
-                            onAutoApplyClipboard = onAutoApplyClipboard,
+                            onManage = { selectedDevice = it },
                             onRequestBluetooth = onRequestBluetooth,
                             onOpenSetup = { showSetup = true },
-                            onScan = onScan,
                             onShowLogs = { showLogs = true },
                             onCheckUpdates = { checkUpdates(manual = true) },
                         )
