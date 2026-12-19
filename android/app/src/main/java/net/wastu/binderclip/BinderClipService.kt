@@ -1,6 +1,5 @@
 package net.wastu.binderclip
 
-import android.app.DownloadManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -26,7 +25,6 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import java.net.Inet4Address
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
@@ -52,10 +50,6 @@ data class AppState(
     val pendingImage: Boolean = false,
     val pendingSharedText: Boolean = false,
     val autoApplyClipboard: Boolean = DeviceStore.DEFAULT_AUTO_APPLY_CLIPBOARD,
-    val transferStatus: String? = null,
-    val transferProgress: TransferProgress? = null,
-    val transferRevision: Long = 0,
-    val transferUpdatedAtMs: Long = 0,
     val members: List<RememberedPeer> = emptyList(),
     val rootAvailable: Boolean = false,
     val automaticClipboardEnabled: Boolean = false,
@@ -88,7 +82,6 @@ class BinderClipService : Service() {
         const val EXTRA_MAC_TAB_RECEIVER = "macTabReceiver"
         const val EXTRA_MAC_TAB_URL = "macTabUrl"
         val ACTION_COPY_SHARED_TEXT = "${BuildConfig.APPLICATION_ID}.COPY_SHARED_TEXT"
-        val ACTION_COPY_SHARED_IMAGE = "${BuildConfig.APPLICATION_ID}.COPY_SHARED_IMAGE"
         val ACTION_COPY_PENDING = "${BuildConfig.APPLICATION_ID}.COPY_PENDING"
         val ACTION_UI_VISIBLE = "${BuildConfig.APPLICATION_ID}.UI_VISIBLE"
         val ACTION_SET_SYNC_TOASTS = "${BuildConfig.APPLICATION_ID}.SET_SYNC_TOASTS"
@@ -98,10 +91,6 @@ class BinderClipService : Service() {
         val ACTION_REMOVE_MEMBER = "${BuildConfig.APPLICATION_ID}.REMOVE_MEMBER"
         val ACTION_UPDATE_DEVICE_NAME = "${BuildConfig.APPLICATION_ID}.UPDATE_DEVICE_NAME"
         val ACTION_SEND_SHARED = "${BuildConfig.APPLICATION_ID}.SEND_SHARED"
-        val ACTION_RETRY_TRANSFER = "${BuildConfig.APPLICATION_ID}.RETRY_TRANSFER"
-        val ACTION_AUTO_APPLY_CLIPBOARD = "${BuildConfig.APPLICATION_ID}.AUTO_APPLY_CLIPBOARD"
-        val ACTION_CANCEL_TRANSFER = "${BuildConfig.APPLICATION_ID}.CANCEL_TRANSFER"
-        const val EXTRA_TRANSFER_ID = "transfer_id"
         val ACTION_SEARCH_RECONNECT = "${BuildConfig.APPLICATION_ID}.SEARCH_RECONNECT"
         const val EXTRA_MEMBER_ID = "member_id"
         const val EXTRA_TARGET_DEVICE_ID = "target_device_id"
@@ -109,7 +98,6 @@ class BinderClipService : Service() {
         const val EXTRA_URI = "uri"
         private const val CHANNEL = "binderclip_sync"
         private const val URL_CHANNEL = "binderclip_urls"
-        private const val FILE_CHANNEL = "binderclip_files"
         private const val NOTIFICATION_ID = 101
         private const val CAPTURE_PAUSED_NOTIFICATION_ID = 104
         /** After boot, Shizuku can take a while to start (e.g. waiting for trusted Wi-Fi). */
@@ -173,10 +161,6 @@ class BinderClipService : Service() {
     private var wsClipboardReady = false
     private var btClipboardReady = false
     private var pendingImage: ImagePayload? = null
-    private var transferStatus: String? = null
-    private var transferProgress: TransferProgress? = null
-    private var transferRevision = 0L
-    private var transferUpdatedAtMs = 0L
     private var lastError: String? = null
     private var pairingHint: String? = null
     /** Staging for a new pairing, so the Mac we already have survives a failed attempt. */
@@ -255,16 +239,12 @@ class BinderClipService : Service() {
         // themselves through receiveOrderedClipboard.
         client = WebSocketClient(
             store = store,
-            transferStore = FileTransferStore.forContext(this),
             deviceNameProvider = { DeviceNames.android(this) },
             onText = ::receiveText,
             onOpenUrl = { url -> runServiceWork { receiveOpenUrl(url) } },
             onImage = ::receiveImage,
-            onFile = { file -> runServiceWork { receiveFile(file) } },
-            publishFile = DownloadPublisher(contentResolver)::publish,
             onSharedAck = ::sharedAcknowledged,
             onSharedText = ::receiveSharedText,
-            onTransferStatus = { progress -> runServiceWork { updateTransferStatus(progress) } },
             onStatus = { status -> runServiceWork { updateStatus(status) } },
             onFailure = { failure -> runServiceWork { reportFailure(failureText(failure)) } },
             onPeerIdentity = { id, name -> runServiceWork { onPeerIdentified(id, name) } },
@@ -421,48 +401,18 @@ class BinderClipService : Service() {
             ACTION_SEND_SHARED -> {
                 runServiceWork {
                     drainQueuedShares()
-                    if (!client.isConnected()) {
-                        FileTransferStore.forContext(this).next(store.peer?.deviceId.orEmpty())?.let {
-                            updateTransferStatus(it.metadata.progress(TransferProgress.State.QUEUED))
-                        }
-                    }
-                    client.resumeQueuedTransfers()
                     if (!client.isConnected() && !client.isConnecting()) {
                         client.forceReconnect()
                     }
                 }
             }
 
-            ACTION_RETRY_TRANSFER -> intent?.getStringExtra(EXTRA_TRANSFER_ID)?.let { id ->
-                runServiceWork { client.retryTransfer(id) }
-            }
-
-            ACTION_AUTO_APPLY_CLIPBOARD -> runServiceWork {
-                store.autoApplyClipboard = intent?.getBooleanExtra("enabled", false) == true
-                publishState()
-            }
-
-            ACTION_CANCEL_TRANSFER -> intent?.getStringExtra(EXTRA_TRANSFER_ID)?.let { id ->
-                runServiceWork { client.cancelTransfer(id) }
-            }
 
             ACTION_COPY_SHARED_TEXT -> runServiceWork {
                 store.nextReceivedShare()?.let { share ->
                     applyText(share.text)
                     store.removeReceivedShare(share.id)
                     publishState()
-                }
-            }
-
-            ACTION_COPY_SHARED_IMAGE -> intent?.getStringExtra(EXTRA_TRANSFER_ID)?.let { id ->
-                runServiceWork {
-                    val peer = store.peer ?: return@runServiceWork
-                    val row = FileTransferStore.forContext(this).downloadHistory(peer.deviceId).firstOrNull { it.id == id }
-                    val uri = row?.downloadUri ?: return@runServiceWork
-                    val image = ImageClipboard.readUri(this, android.net.Uri.parse(uri), row.mimeType)
-                    if (image == null || runCatching { applyImage(image) }.isFailure) {
-                        syncToast(getString(R.string.transfer_failed))
-                    }
                 }
             }
 
@@ -698,9 +648,6 @@ class BinderClipService : Service() {
     }
 
     private fun onWebSocketClosed() {
-        transferProgress?.takeIf { it.isBusy }?.let {
-            updateTransferStatus(it.copy(state = TransferProgress.State.PAUSED))
-        }
         wsClipboardReady = false
         resumeTextShares()
         // If the WebSocket just dropped and we had handed the session to it after tearing down
@@ -723,7 +670,6 @@ class BinderClipService : Service() {
             return
         }
         notifyOpenUrl(trimmed)
-        ActivityLog.record(ActivityEvent.Kind.Link, outgoing = false)
         syncToast(getString(R.string.toast_received_link))
     }
 
@@ -748,7 +694,6 @@ class BinderClipService : Service() {
         shareRetry?.cancel(false)
         shareRetry = null
         shizukuToken = null
-        transferProgress = null; transferStatus = null; transferRevision += 1
         clipboardOrdering.reset(); currentClipboard = null; lastReadFingerprint = null; hasObservedClipboard = false
         remoteClipboardEcho = null; remoteClipboardToken = null; lastReadClipboardToken = null
         wsClipboardReady = false; btClipboardReady = false
@@ -801,13 +746,7 @@ class BinderClipService : Service() {
         val stamp = observeClipboard(value, force = userInitiated || changed,
             bootstrap = !hasObservedClipboard && !fromCallback, publish = !userInitiated)
         if (userInitiated && stamp != null && value != LocalClipboardContent.Unsupported) {
-            val sent = publishClipboard(stamp)
-            if (value is LocalClipboardContent.Text) {
-                updateTransferStatus(TransferProgress(
-                    if (sent) TransferProgress.State.SENT else TransferProgress.State.PAUSED, "text"))
-            } else if (!sent && value is LocalClipboardContent.Image) {
-                updateTransferStatus(TransferProgress(TransferProgress.State.PAUSED, "image"))
-            }
+            publishClipboard(stamp)
         } else if (userInitiated && value == LocalClipboardContent.Unsupported) toast(getString(R.string.toast_clipboard_unsupported))
     }
 
@@ -829,12 +768,6 @@ class BinderClipService : Service() {
         }
         if (sent) {
             clipboardOrdering.markPublished(stamp.event); saveClipboardVersion()
-            when (val value = currentClipboard) {
-                is LocalClipboardContent.Text -> ActivityLog.record(
-                    if (isWebUrl(value.value.trim())) ActivityEvent.Kind.Link else ActivityEvent.Kind.Text, outgoing = true)
-                is LocalClipboardContent.Image -> ActivityLog.record(ActivityEvent.Kind.Image, outgoing = true)
-                else -> Unit
-            }
         }
         return sent
     }
@@ -914,36 +847,18 @@ class BinderClipService : Service() {
             is LocalClipboardContent.Text -> {
                 pendingImage = null
                 val applied = store.autoApplyClipboard && runCatching { applyText(value.value); true }.getOrDefault(false)
-                if (applied) { ActivityLog.record(ActivityEvent.Kind.Text, outgoing = false); syncToast(getString(R.string.notif_received_text)); store.pendingText = null }
+                if (applied) { syncToast(getString(R.string.notif_received_text)); store.pendingText = null }
                 else store.pendingText = value.value
             }
             is LocalClipboardContent.Image -> {
                 store.pendingText = null
                 val applied = store.autoApplyClipboard && runCatching { applyImage(value.value); true }.getOrDefault(false)
-                if (applied) { ActivityLog.record(ActivityEvent.Kind.Image, outgoing = false); syncToast(getString(R.string.notif_received_image, value.value.mimeType)); pendingImage = null }
+                if (applied) { syncToast(getString(R.string.notif_received_image, value.value.mimeType)); pendingImage = null }
                 else pendingImage = value.value
             }
             else -> Unit
         }
         publishState()
-    }
-
-    private fun receiveFile(file: ReceivedFile) {
-        if (stopping) return
-        val uri = file.downloadUri?.let(android.net.Uri::parse) ?: return
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.metadata.mimeType)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        val fallback = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val target = if (view.resolveActivity(packageManager) != null) view else fallback
-        val notification = NotificationCompat.Builder(this, FILE_CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentTitle(file.metadata.name)
-            .setContentText(getString(R.string.file_saved_downloads))
-            .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(this, file.metadata.id.hashCode(), target,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .build()
-        getSystemService(NotificationManager::class.java).notify("received-file", file.metadata.id.hashCode(), notification)
     }
 
     private fun resumeTextShares() {
@@ -968,8 +883,6 @@ class BinderClipService : Service() {
         if (share?.id != id || !store.removeQueuedShare(id)) return@runServiceWork
         shareRetry?.cancel(false)
         shareRetry = null
-        val kind = if (isWebUrl(share.text.trim())) "link" else "text"
-        updateTransferStatus(TransferProgress(TransferProgress.State.SENT, kind, transferId = id))
         drainQueuedShares()
     }
 
@@ -1190,29 +1103,6 @@ class BinderClipService : Service() {
         is ClientFailure.Unreachable -> getString(R.string.error_unreachable, failure.hosts.joinToString(", "))
     }
 
-    @Synchronized private fun updateTransferStatus(progress: TransferProgress) {
-        if (stopping) return
-        val wasBusy = transferProgress?.isBusy == true
-        transferProgress = progress
-        transferStatus = progress.message(this)
-        transferRevision += 1
-        transferUpdatedAtMs = android.os.SystemClock.elapsedRealtime()
-        // Clipboard images sync silently; only files the user chose to share get a notification.
-        if (wasBusy && progress.state == TransferProgress.State.SENT) {
-            if (progress.kind == "file") notifyTransferSent(progress)
-            else syncToast(getString(R.string.transfer_sent, getString(R.string.transfer_kind_image)))
-        }
-        if (progress.isSuccess) ActivityLog.record(activityKind(progress.kind), outgoing = progress.state == TransferProgress.State.SENT)
-        publishState()
-    }
-
-    private fun activityKind(kind: String) = when (kind) {
-        "image" -> ActivityEvent.Kind.Image
-        "text" -> ActivityEvent.Kind.Text
-        "link" -> ActivityEvent.Kind.Link
-        else -> ActivityEvent.Kind.File
-    }
-
     private fun reportFailure(message: String) {
         DiagnosticLog.warning("Failure: $message")
         lastError = message
@@ -1262,10 +1152,6 @@ class BinderClipService : Service() {
             pendingText = store.pendingText != null,
             pendingImage = pendingImage != null,
             pendingSharedText = store.hasPendingSharedText(),
-            transferStatus = transferStatus,
-            transferProgress = transferProgress,
-            transferRevision = transferRevision,
-            transferUpdatedAtMs = transferUpdatedAtMs,
             members = members,
             rootAvailable = rootAvailable,
             automaticClipboardEnabled = automaticClipboardEnabled,
@@ -1321,7 +1207,7 @@ class BinderClipService : Service() {
             description = getString(R.string.channel_browser_links_desc)
         }
         manager.createNotificationChannel(urlChannel)
-        manager.createNotificationChannel(NotificationChannel(FILE_CHANNEL, getString(R.string.received_files), NotificationManager.IMPORTANCE_DEFAULT))
+        manager.deleteNotificationChannel("binderclip_files")
     }
 
     private fun notification(statusText: String): android.app.Notification {
@@ -1334,39 +1220,9 @@ class BinderClipService : Service() {
             .setSmallIcon(R.drawable.ic_binder_clip)
             .setContentIntent(pending)
             .setOngoing(true)
-
-        val progress = transferProgress
-        // Clipboard images are not shares: they never take over the ongoing notification.
-        if (progress != null && progress.isBusy && progress.kind == "file") {
-            val name = progress.fileName ?: getString(R.string.transfer_kind_file)
-            val title = if (progress.isOutgoing) getString(R.string.transfer_sending, name, progress.percent) else getString(R.string.transfer_receiving, name)
-            builder.setContentTitle(title)
-                .setContentText("${progress.percent}% - $statusText")
-                .setProgress(100, progress.percent, false)
-            if (progress.canCancel && progress.transferId != null) {
-                val cancelIntent = Intent(this, BinderClipService::class.java)
-                    .setAction(ACTION_CANCEL_TRANSFER)
-                    .putExtra(EXTRA_TRANSFER_ID, progress.transferId)
-                val cancelPending = PendingIntent.getService(this, 99, cancelIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                builder.addAction(0, getString(R.string.cancel_transfer), cancelPending)
-            }
-        } else {
-            builder.setContentTitle(AppProfile.current.displayName)
-                .setContentText(statusText)
-        }
+            .setContentTitle(AppProfile.current.displayName)
+            .setContentText(statusText)
         return builder.build()
-    }
-
-    private fun notifyTransferSent(progress: TransferProgress) {
-        val title = getString(R.string.transfer_sent, progress.fileName ?: getString(R.string.transfer_kind_file))
-        syncToast(title)
-        val notif = NotificationCompat.Builder(this, FILE_CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentTitle(title)
-            .setContentText(store.peer?.name ?: AppProfile.current.displayName)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify("sent-file", (progress.transferId ?: "file").hashCode(), notif)
     }
 
     private fun updateNotification(text: String) {

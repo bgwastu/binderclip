@@ -843,10 +843,10 @@ class BluetoothLink(
                 } catch (_: Exception) { drop("invalid clipboard version") }
             }
             "shared_ack" -> if (connected.get() && sharing) {
-                text("id")?.takeIf(FileTransferProtocol::validId)?.let(callbacks::onSharedAck)
+                text("id")?.takeIf(ImageFrames::validId)?.let(callbacks::onSharedAck)
             } else Unit
             "shared_text" -> if (connected.get() && sharing) {
-                val id = text("id")?.takeIf(FileTransferProtocol::validId) ?: return
+                val id = text("id")?.takeIf(ImageFrames::validId) ?: return
                 val body = text("text") ?: return
                 if (body.isEmpty() || body.toByteArray().size > SyncProtocol.MAXIMUM_TEXT_BYTES) return
                 val isCurrent = { connected.get() && secure === frameChannel }

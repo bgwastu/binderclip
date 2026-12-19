@@ -56,9 +56,8 @@
         <activity android:name=".ShareReceiverActivity" android:exported="true" android:theme="@style/Theme.BinderClip.ShareOverlay" android:configChanges="orientation|screenSize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
+                <data android:mimeType="text/*" />
             </intent-filter>
         </activity>
 
@@ -86,7 +85,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Persistent WebSocket clipboard sync and user-requested file transfers with a user-paired Mac on a trusted LAN or VPN" />
+                android:value="Persistent WebSocket clipboard sync with a user-paired Mac on a trusted LAN or VPN" />
         </service>
 
         <receiver

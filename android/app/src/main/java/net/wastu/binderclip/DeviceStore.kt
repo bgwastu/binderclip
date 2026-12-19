@@ -65,7 +65,6 @@ class DeviceStore(context: Context) {
             .let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }
     }
     private val prefs = context.getSharedPreferences("binderclip", Context.MODE_PRIVATE)
-    private val fileTransfers = FileTransferStore.forContext(context)
 
     internal fun clipboardCheckpoint(): JSONObject? = runCatching {
         prefs.getString("clipboard_checkpoint", null)?.let(::decrypt)?.let { JSONObject(String(it, Charsets.UTF_8)) }
@@ -242,7 +241,6 @@ class DeviceStore(context: Context) {
     fun clearPairedData() {
         saveClipboardCheckpoint(null)
         clearQueuedShares()
-        fileTransfers.clearPairing()
         members = emptyList()
         pendingText = null
         synchronized(shareLock) {

@@ -19,22 +19,22 @@ struct ClipboardStamp: Codable, Equatable, Comparable, Sendable {
     func validate() throws {
         guard (0...253402300799999).contains(time), (0...1_000_000).contains(counter),
               origin.range(of: "^[A-Za-z0-9._-]{1,128}$", options: .regularExpression) != nil,
-              FileTransferProtocol.validID(event), ["text", "image", "empty"].contains(kind),
-              hash.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil else { throw FileTransferError.invalidMetadata }
+              ImageFrames.validID(event), ["text", "image", "empty"].contains(kind),
+              hash.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil else { throw ClipboardFrameError.invalidMetadata }
     }
     static func parse(_ json: [String: Any]) throws -> ClipboardStamp? {
         let keys = ["clipTime", "clipCounter", "clipOrigin", "clipKind", "clipHash"]
         guard json["clipEvent"] != nil else {
-            guard keys.allSatisfy({ json[$0] == nil }) else { throw FileTransferError.invalidMetadata }
+            guard keys.allSatisfy({ json[$0] == nil }) else { throw ClipboardFrameError.invalidMetadata }
             return nil
         }
         func integer(_ key: String) throws -> Int64 {
             guard let value = json[key] as? NSNumber, CFGetTypeID(value) != CFBooleanGetTypeID(),
-                  !["d", "f"].contains(String(cString: value.objCType)) else { throw FileTransferError.invalidMetadata }
+                  !["d", "f"].contains(String(cString: value.objCType)) else { throw ClipboardFrameError.invalidMetadata }
             return value.int64Value
         }
         guard let origin = json["clipOrigin"] as? String, let event = json["clipEvent"] as? String,
-              let kind = json["clipKind"] as? String, let hash = json["clipHash"] as? String else { throw FileTransferError.invalidMetadata }
+              let kind = json["clipKind"] as? String, let hash = json["clipHash"] as? String else { throw ClipboardFrameError.invalidMetadata }
         let value = ClipboardStamp(time: try integer("clipTime"), counter: try integer("clipCounter"), origin: origin, event: event, kind: kind, hash: hash)
         try value.validate()
         return value

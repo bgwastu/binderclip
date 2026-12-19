@@ -54,11 +54,11 @@ class ManualShareDeviceTest {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TEXT, androidText)
                 }
-                val revision = AppRuntime.state.value.transferRevision
+                val devices = DeviceStore(context)
+                val previousReceipts = devices.deliveredShares().toSet()
                 ActivityScenario.launch<ShareReceiverActivity>(share).use {
                     waitFor("Mac acknowledged shared text") {
-                        val state = AppRuntime.state.value
-                        state.transferRevision > revision && state.transferProgress?.let { it.kind == "text" && it.isSuccess } == true
+                        devices.deliveredShares().any { it !in previousReceipts }
                     }
                 }
                 status.writeText("manual-android-text")

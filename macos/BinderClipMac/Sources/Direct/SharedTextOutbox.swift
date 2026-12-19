@@ -48,7 +48,7 @@ final class SharedTextOutbox {
 
     private func save(_ updated: [Share], key: Data) throws {
         let sealed = try AES.GCM.seal(JSONEncoder().encode(updated), using: Self.storageKey(key))
-        guard let bytes = sealed.combined else { throw FileTransferError.storage }
+        guard let bytes = sealed.combined else { throw ClipboardFrameError.storage }
         try bytes.write(to: file, options: .atomic)
         shares = updated
     }

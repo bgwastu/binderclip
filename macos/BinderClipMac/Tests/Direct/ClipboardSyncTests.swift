@@ -129,7 +129,7 @@ final class ClipboardSyncTests: XCTestCase {
         await fulfillment(of: [received], timeout: 5)
     }
 
-    func testImageResumedAfterRestartCannotOverwriteNewerText() async throws {
+    func testImageRetriedAfterRestartCannotOverwriteNewerText() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let suite = "binderclip-image-order-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -139,13 +139,14 @@ final class ClipboardSyncTests: XCTestCase {
         let first = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-a")
         defer { first.close() }
         _ = try await first.control("clipboard_state")
-        let bytes = Data(repeating: 17, count: FileTransferProtocol.chunkBytes * 2 + 37)
+        let bytes = Data(repeating: 17, count: ImageFrames.chunkBytes * 2 + 37)
         let image = ClipboardStamp(time: 100, counter: 0, origin: "phone-a", event: UUID().uuidString.lowercased(), kind: "image", hash: SyncProtocol.sha256Hex(bytes))
-        let meta = TransferMetadata(id: UUID().uuidString.lowercased(), kind: "image", name: "image", mimeType: "image/png", size: Int64(bytes.count), sha256: image.hash, clipboard: image)
-        try await first.send(meta.json)
+        let offer: [String: Any] = ["type": "transfer_offer", "id": image.event, "kind": "image", "mimeType": "image/png",
+                                    "size": bytes.count, "sha256": image.hash, "clipboard": image.fields]
+        try await first.send(offer)
         assertInt(try await first.control("transfer_ack"), "offset", 0)
-        try await first.chunk(meta.id, offset: 0, data: Data(bytes.prefix(FileTransferProtocol.chunkBytes)))
-        assertInt(try await first.control("transfer_ack"), "offset", FileTransferProtocol.chunkBytes)
+        try await first.chunk(image.event, offset: 0, data: Data(bytes.prefix(ImageFrames.chunkBytes)))
+        assertInt(try await first.control("transfer_ack"), "offset", ImageFrames.chunkBytes)
         let text = stamp("newer text", time: 200)
         try await first.copy("newer text", stamp: text)
         try assertStamp(try await first.control("clipboard_state"), text)
@@ -159,12 +160,14 @@ final class ClipboardSyncTests: XCTestCase {
         let client = try await ClipboardWireClient.connect(port: restoredPort, key: restoredRoster.groupKey, id: "phone-a")
         defer { client.close() }
         try assertStamp(try await client.control("clipboard_state"), text)
-        try await client.send(meta.json)
-        assertInt(try await client.control("transfer_ack"), "offset", FileTransferProtocol.chunkBytes)
-        let offset = FileTransferProtocol.chunkBytes
-        try await client.chunk(meta.id, offset: Int64(offset), data: bytes.subdata(in: offset..<(offset * 2)))
+        try await client.send(offer)
+        assertInt(try await client.control("transfer_ack"), "offset", 0)
+        try await client.chunk(image.event, offset: 0, data: Data(bytes.prefix(ImageFrames.chunkBytes)))
+        assertInt(try await client.control("transfer_ack"), "offset", ImageFrames.chunkBytes)
+        let offset = ImageFrames.chunkBytes
+        try await client.chunk(image.event, offset: Int64(offset), data: bytes.subdata(in: offset..<(offset * 2)))
         assertInt(try await client.control("transfer_ack"), "offset", offset * 2)
-        try await client.chunk(meta.id, offset: Int64(offset * 2), data: Data(bytes.dropFirst(offset * 2)))
+        try await client.chunk(image.event, offset: Int64(offset * 2), data: Data(bytes.dropFirst(offset * 2)))
         _ = try await client.control("transfer_done")
         try assertStamp(try await client.control("clipboard_state"), text)
         await fulfillment(of: [staleImage], timeout: 0.3)
@@ -210,7 +213,7 @@ private final class ClipboardWireClient {
         try await send(json)
     }
     func chunk(_ id: String, offset: Int64, data: Data) async throws {
-        try await socket.send(.data(channel.seal(FileTransferProtocol.packChunk(id: id, offset: offset, data: data), kind: 2)))
+        try await socket.send(.data(channel.seal(ImageFrames.packChunk(id: id, offset: offset, data: data), kind: 2)))
     }
     func control(_ type: String) async throws -> [String: Any] {
         if let index = controls.firstIndex(where: { $0["type"] as? String == type }) { return controls.remove(at: index) }

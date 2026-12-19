@@ -19,13 +19,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 internal class WebSocketClient(
     private val store: DeviceStore,
-    private val transferStore: FileTransferStore,
     private val deviceNameProvider: () -> String,
     private val onText: (String) -> Unit,
     private val onOpenUrl: (String) -> Unit,
     private val onImage: (ImagePayload) -> Unit,
-    private val onFile: (ReceivedFile) -> Unit,
-    private val onTransferStatus: (TransferProgress) -> Unit,
     private val onStatus: (ClientStatus) -> Unit,
     private val onFailure: (ClientFailure) -> Unit,
     private val onPeerIdentity: (String, String) -> Unit,
@@ -37,7 +34,6 @@ internal class WebSocketClient(
     private val onSyncConnected: ((Boolean, ClipboardClockSample?) -> Unit)? = null,
     private val onSyncControl: ((JSONObject) -> Unit)? = null,
     private val onSyncText: ((String, ClipboardStamp?) -> Unit)? = null,
-    private val publishFile: ((ReceivedFile) -> String)? = null,
     private val onSharedAck: (String) -> Unit = {},
     private val onSharedText: (QueuedShare, () -> Boolean, () -> Unit) -> Unit = { _, _, _ -> },
     private val onSyncImage: ((ImagePayload, ClipboardStamp?) -> Unit)? = null,
@@ -58,7 +54,7 @@ internal class WebSocketClient(
         Thread(r, "BinderClipWS").also { executorThread = it }
     }
     private val transferExecutor = Executors.newSingleThreadScheduledExecutor()
-    private val transferSessions = HashMap<WebSocket, ChunkedTransferSession>()
+    private val transferSessions = HashMap<WebSocket, ClipboardImageSession>()
     @Volatile private var clipboardSync = false
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
@@ -258,7 +254,7 @@ internal class WebSocketClient(
                                 .put("proof", java.util.Base64.getEncoder().encodeToString(SecureChannel.proof(psk, serverNonce, clientNonce, "ws"))).toString())
                             sendSecureText(webSocket, JSONObject().put("type", "auth").put("deviceId", localId)
                                 .put("deviceName", localName).put("platform", "Android").put("version", SyncProtocol.VERSION)
-                                .put(FileTransferProtocol.CAPABILITY, FileTransferProtocol.VERSION)
+                                .put(ImageFrames.CAPABILITY, ImageFrames.VERSION)
                                 .put("sharing", 1).put("shareReceipts", 1)
                                 .put(ClipboardStamp.CAPABILITY, 1).put("clockProbe", android.os.SystemClock.elapsedRealtime())
                                 .put("pairing", pairingScan).toString())
@@ -341,7 +337,7 @@ internal class WebSocketClient(
                     return
                 }
                 // Every protocol-3 Mac speaks chunked transfers; anything else is not a compatible peer.
-                require(json.optInt(FileTransferProtocol.CAPABILITY) == FileTransferProtocol.VERSION)
+                require(json.optInt(ImageFrames.CAPABILITY) == ImageFrames.VERSION)
                 Log.i(TAG, "Authenticated successfully with $endpoint")
                 if (!isConnected.compareAndSet(false, true)) {
                     webSocket.cancel()
@@ -354,19 +350,17 @@ internal class WebSocketClient(
                 browserTabSupported = json.optInt("browserTab") == 1
                 transferExecutor.execute {
                     if (activeSocket !== webSocket) return@execute
-                    transferSessions[webSocket] = ChunkedTransferSession(
-                        remoteId(json), transferStore, transferExecutor,
+                    transferSessions[webSocket] = ClipboardImageSession(
+                        transferExecutor,
                         sendText = { activeSocket === webSocket && sendSecureText(webSocket, it.toString()) },
                         sendBinary = { activeSocket === webSocket && sendSecureBinary(webSocket, it) },
                         disconnect = { webSocket.cancel() },
-                        onImage = onImage, onFile = onFile, onStatus = onTransferStatus,
-                        publishFile = publishFile, announceBatches = sharing,
                         onOrderedImage = { image, stamp ->
                             if (activeSocket === webSocket) {
                                 if (onSyncImage != null) onSyncImage.invoke(image, stamp) else onImage(image)
                             }
                         },
-                    ).also { it.pump() }
+                    )
                 }
                 activeEndpoint = endpoint
                 lastConnectedMs = android.os.SystemClock.elapsedRealtime()
@@ -423,7 +417,7 @@ internal class WebSocketClient(
 
             "shared_ack", "shared_text" -> {
                 require(isConnected.get() && activeSocket === webSocket && sharing)
-                val id = json.optString("id").takeIf(FileTransferProtocol::validId) ?: return
+                val id = json.optString("id").takeIf(ImageFrames::validId) ?: return
                 if (json.optString("type") == "shared_ack") {
                     onSharedAck(id)
                 } else {
@@ -475,15 +469,6 @@ internal class WebSocketClient(
                 applyRemoteUnpair()
             }
 
-            "transfer_batch" -> {
-                require(isConnected.get() && activeSocket === webSocket && sharing)
-                val peerId = store.peer?.deviceId ?: return
-                if (text.length > 96 * 1024) return
-                transferExecutor.execute {
-                    if (activeSocket === webSocket) runCatching { transferStore.acceptRemoteBatch(peerId, json) }
-                }
-            }
-
             "transfer_offer", "transfer_ack", "transfer_done", "transfer_cancel" -> {
                 require(isConnected.get() && activeSocket === webSocket)
                 transferExecutor.execute { if (activeSocket === webSocket) transferSessions[webSocket]?.handle(json) }
@@ -508,7 +493,7 @@ internal class WebSocketClient(
     private fun handleBinaryMessage(webSocket: WebSocket, bytes: ByteString) {
         noteActivity()
         val plaintext = bytes.toByteArray()
-        require(FileTransferProtocol.isChunk(plaintext) && plaintext.size <= FileTransferProtocol.HEADER_BYTES + FileTransferProtocol.CHUNK_BYTES)
+        require(ImageFrames.isChunk(plaintext) && plaintext.size <= ImageFrames.HEADER_BYTES + ImageFrames.CHUNK_BYTES)
         transferExecutor.execute { if (activeSocket === webSocket) transferSessions[webSocket]?.handleChunk(plaintext) }
     }
 
@@ -591,34 +576,6 @@ internal class WebSocketClient(
         socket.send(channel.seal(plaintext, 2).toByteString()).also { if (!it) socket.cancel() }
     }
 
-    fun resumeQueuedTransfers() {
-        val socket = activeSocket ?: return
-        transferExecutor.execute { transferSessions[socket]?.pump() }
-    }
-
-    fun retryTransfer(id: String) {
-        transferExecutor.execute {
-            if (transferStore.retryShare(store.peer?.deviceId.orEmpty(), id)) {
-                activeSocket?.let { transferSessions[it]?.pump() }
-            }
-        }
-    }
-
-    fun cancelTransfer(id: String) {
-        if (!FileTransferProtocol.validId(id)) return
-        transferExecutor.execute {
-            try {
-                val session = activeSocket?.let { transferSessions[it] }
-                if (session?.cancel(id) == true) return@execute
-                val metadata = transferStore.cancelOutgoing(store.peer?.deviceId.orEmpty(), id) ?: return@execute
-                onTransferStatus(metadata.progress(TransferProgress.State.CANCELLED))
-                session?.pump()
-            } catch (_: Exception) {
-                onTransferStatus(TransferProgress(TransferProgress.State.FAILED, transferId = id))
-            }
-        }
-    }
-
     private fun closeTransferSessions() {
         transferExecutor.execute { transferSessions.values.forEach { it.close() }; transferSessions.clear() }
     }
@@ -675,13 +632,9 @@ internal class WebSocketClient(
     }
 
     fun sendImage(image: ImagePayload, stamp: ClipboardStamp? = null): Boolean {
-        if (activeSocket == null) return false
-        val peerId = store.peer?.deviceId?.takeIf { it.isNotBlank() } ?: return false
-        return runCatching {
-            image.data.inputStream().use { transferStore.stage(peerId, "image", image.mimeType, "image", it, stamp) }
-            resumeQueuedTransfers()
-            true
-        }.getOrElse { onTransferStatus(TransferProgress(TransferProgress.State.FAILED)); false }
+        val socket = activeSocket ?: return false
+        transferExecutor.execute { if (activeSocket === socket) transferSessions[socket]?.send(image, stamp) }
+        return true
     }
 
     fun shutdown() {

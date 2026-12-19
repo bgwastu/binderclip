@@ -9,7 +9,7 @@ data class ClipboardStamp(
     init {
         require(time in 0..253402300799999L && counter in 0..1_000_000)
         require(origin.matches(Regex("[A-Za-z0-9._-]{1,128}")))
-        require(FileTransferProtocol.validId(event))
+        require(ImageFrames.validId(event))
         require(kind in setOf("text", "image", "empty") && hash.matches(Regex("[0-9a-f]{64}")))
     }
     val fingerprint get() = "$kind:$hash"
