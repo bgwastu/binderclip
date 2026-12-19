@@ -223,6 +223,11 @@ class BinderClipService : Service() {
         super.onCreate()
         DiagnosticLog.initialize(this)
         store = DeviceStore(this)
+        reconnectExecutor.execute {
+            // Only obsolete app-private staging. Never remove published downloads.
+            java.io.File(filesDir, "file-transfers").deleteRecursively()
+            getSharedPreferences("binderclip", MODE_PRIVATE).edit().remove("phone_files_enabled").apply()
+        }
         clipboard = AppClipboard(this)
         val bootId = runCatching { android.provider.Settings.Global.getInt(contentResolver, "boot_count").toString() }.getOrDefault("unknown")
         clipboardOrdering = ClipboardOrdering(store.deviceId, uptime = android.os.SystemClock::elapsedRealtime,

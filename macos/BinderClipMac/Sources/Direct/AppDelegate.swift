@@ -83,6 +83,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !AppProfile.current.isDebug { _ = updaterController }
+        let profile = AppProfile.current
+        profile.defaults.removeObject(forKey: "phoneFilesShownPeers")
+        profile.defaults.removeObject(forKey: "transfer-notifications")
+        DispatchQueue.global(qos: .utility).async {
+            let files = FileManager.default
+            try? files.removeItem(at: profile.stateDirectory.appendingPathComponent("file-transfers"))
+            if let cache = files.urls(for: .cachesDirectory, in: .userDomainMask).first {
+                try? files.removeItem(at: cache.appendingPathComponent(profile.bundleID).appendingPathComponent("phone-files"))
+            }
+        }
         statusMenu.delegate = self
         statusMenu.autoenablesItems = false
         statusItem.isVisible = true
