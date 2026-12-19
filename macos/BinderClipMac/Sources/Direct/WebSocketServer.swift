@@ -14,6 +14,31 @@ public enum PeerTransportType: String, Sendable {
 }
 
 public final class WebSocketServer: @unchecked Sendable {
+    var onDeviceControl: ((String, String, String) -> Void)?
+
+    func sendDeviceControl(_ type: String, value: String = "", to peer: String? = nil) {
+        queue.async { [weak self] in
+            guard let self, self.lifecycle.active else { return }
+            let message = ["type": type, "value": value]
+            if let peer {
+                // Never trigger the same side effect on both transports during handoff.
+                if let socket = self.activeSessions.values.first(where: { $0.isAuthenticated && $0.peerID == peer }) {
+                    socket.sendText(message)
+                } else if let link = self.bluetoothConnector.authenticatedSessions.first(where: { $0.peerID == peer }),
+                          let fields = Self.btFields(from: message) {
+                    link.sendFrame(fields)
+                }
+            } else if type != "hotspot_start" {
+                self.broadcastText(message)
+            }
+        }
+    }
+
+    private func receiveDeviceControl(_ type: String, value: String, peer: String) {
+        guard value.utf8.count <= 64 else { return }
+        DispatchQueue.main.async { [weak self] in self?.onDeviceControl?(peer, type, value) }
+    }
+
     public var onClipboard: ((String) -> Void)?
     var onSharedText: ((String) -> Bool)?
     var onPrepareClipboardSync: (() -> Void)?
@@ -904,6 +929,9 @@ public final class WebSocketServer: @unchecked Sendable {
                 }
             }
 
+        case "device_status", "hotspot_result":
+            guard session.isAuthenticated, let peer = session.peerID, let value = json["value"] as? String else { return }
+            receiveDeviceControl(type, value: value, peer: peer)
         case "browser_tab_request":
             guard session.isAuthenticated,
                   let requestID = json["id"] as? String, UUID(uuidString: requestID) != nil else { return }
@@ -1090,6 +1118,8 @@ public final class WebSocketServer: @unchecked Sendable {
     static func btFields(from object: [String: Any]) -> [(String, BtValue)]? {
         guard let type = object["type"] as? String else { return nil }
         switch type {
+        case "status_request", "hotspot_start", "device_status":
+            return [("type", .text(type)), ("value", .text(object["value"] as? String ?? ""))]
         case "clipboard", "clipboard_state", "clipboard_request":
             var fields: [(String, BtValue)] = [("type", .text(type))]
             if type == "clipboard" { fields.append(("text", .text(object["text"] as? String ?? ""))) }
@@ -1412,6 +1442,9 @@ public final class WebSocketServer: @unchecked Sendable {
         let type = text("type") ?? ""
         if session.isAuthenticated { session.lastHeard = SessionLiveness.now() }
         switch type {
+        case "device_status", "hotspot_result":
+            guard session.isAuthenticated, let peer = session.peerID, let value = text("value") else { return }
+            receiveDeviceControl(type, value: value, peer: peer)
         case "auth":
             let clockReceive = Int64(Date().timeIntervalSince1970 * 1000)
             guard !session.isAuthenticated else { return }

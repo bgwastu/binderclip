@@ -29,6 +29,7 @@ internal class WebSocketClient(
     private val onRosterChanged: (List<RememberedPeer>) -> Unit,
     private val onDisconnected: () -> Unit,
     private val onUnpaired: () -> Unit,
+    private val onDeviceControl: (String, String) -> Unit = { _, _ -> },
     private val onRemoteSleep: () -> Unit = {},
     private val onProtocolFailure: (() -> Unit)? = null,
     private val onSyncConnected: ((Boolean, ClipboardClockSample?) -> Unit)? = null,
@@ -475,6 +476,11 @@ internal class WebSocketClient(
             }
 
 
+            "device_status", "status_request", "hotspot_start" -> {
+                if (activeSocket === webSocket && isConnected.get()) {
+                    onDeviceControl(json.getString("type"), json.optString("value"))
+                }
+            }
             "browser_tab_result" -> {
                 val pending = browserTabRequest ?: return
                 if (activeSocket !== webSocket || pending.socket !== webSocket || json.optString("id") != pending.id) return
@@ -541,6 +547,11 @@ internal class WebSocketClient(
     }
 
     private fun remoteId(json: JSONObject): String = json.getString("deviceId").also { require(it.isNotBlank()) }
+
+    fun sendDeviceControl(type: String, value: String): Boolean {
+        val socket = activeSocket ?: return false
+        return isConnected.get() && sendSecureText(socket, JSONObject().put("type", type).put("value", value).toString())
+    }
 
     fun requestBrowserTab(done: (Int, String?) -> Unit) {
         executor.execute {
