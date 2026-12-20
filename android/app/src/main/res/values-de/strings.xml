@@ -167,11 +167,10 @@
     <string name="mac_tab_unavailable">Auf dem Mac ist keine Webseite in einem unterstützten Browser geöffnet.</string>
     <string name="mac_tab_request_failed">Der Mac-Tab konnte nicht abgerufen werden. Versuche es erneut.</string>
     <string name="mac_tab_no_browser">Zum Öffnen des Mac-Tabs ist kein Browser verfügbar.</string>
-    <string name="dashboard">Übersicht</string>
     <string name="about_app">Über</string>
     <string name="welcome">Eine Zwischenablage für Mac und Android.</string>
     <string name="remote_hotspot">Hotspot automatisch verbinden</string>
-    <string name="remote_hotspot_hint">Teilt die Zugangsdaten mit dem gekoppelten Mac und erlaubt ihm, den Hotspot zu starten. Mobile Daten möglich.</string>
+    <string name="remote_hotspot_hint">Teilt die Zugangsdaten mit deinem Mac. Er verbindet sich nur ohne Internet, wenn du den Hotspot einschaltest.</string>
     <string name="enable_copy">Automatisches Kopieren aktivieren</string>
     <string name="wifi">WLAN</string>
     <string name="wired">Ethernet</string>

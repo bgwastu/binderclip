@@ -167,11 +167,10 @@
     <string name="mac_tab_unavailable">No hay ninguna página web abierta en un navegador compatible en el Mac.</string>
     <string name="mac_tab_request_failed">No se pudo obtener la pestaña del Mac. Inténtalo de nuevo.</string>
     <string name="mac_tab_no_browser">No hay ningún navegador disponible para abrir la pestaña del Mac.</string>
-    <string name="dashboard">Panel</string>
     <string name="about_app">Acerca de</string>
     <string name="welcome">Un portapapeles para tu Mac y Android.</string>
-    <string name="remote_hotspot">Conectar al punto de acceso automáticamente</string>
-    <string name="remote_hotspot_hint">Comparte las credenciales con el Mac vinculado y permite que lo active. Puede usar datos móviles.</string>
+    <string name="remote_hotspot">Conectar al punto de acceso</string>
+    <string name="remote_hotspot_hint">Comparte las credenciales con tu Mac. Solo se conecta si no tiene internet y activas el punto de acceso.</string>
     <string name="enable_copy">Activar copia automática</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

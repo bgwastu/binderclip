@@ -14,7 +14,7 @@ Automatic Android-to-Mac clipboard sync requires root or [Shizuku](https://shizu
 
 ## Use
 
-- The Android Dashboard shows the paired Mac and connection route. Use **Send current clipboard** for a manual copy or **Open Mac tab** to request the active page after enabling browser tab access on the Mac.
+- The BinderClip home screen shows the paired Mac and connection route. Use **Send current clipboard** for a manual copy or **Open Mac tab** to request the active page after enabling browser tab access on the Mac.
 - Open Android Settings to manage the paired Mac, capture, Bluetooth fallback and automatic startup. Tap the Mac name to rename or unpair it.
 - Incoming copies apply automatically by default. If you previously chose manual copying, the app keeps that choice and shows an action when a copy is waiting.
 - Share text from Android’s share sheet or Mac Services without replacing the other clipboard. Regular files, Finder mounts and transfer history are no longer supported. Existing downloads stay in place.
@@ -25,13 +25,12 @@ Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and hu
 
 ### Phone hotspot
 
-Pair the devices and enable **Auto-join phone hotspot** in Android Settings on a rooted phone. This grants the paired Mac permission to start tethering and receive the secured hotspot’s name and password over the encrypted connection. Both devices start with auto-join off. The Mac stores the password in Keychain. No network picker or initial Wi-Fi connection is needed.
+Enable **Auto-join hotspot** in BinderClip’s Android Settings on a paired, rooted phone. It starts off. The phone shares its secured hotspot’s name and password with the Mac over the encrypted connection. The Mac saves the password in Keychain. Turning the setting off or unpairing removes BinderClip’s copy when the Mac receives the change.
 
-- Android Settings is the only place to change auto-join. Turning it off revokes approval. Changes made while disconnected sync when the devices reconnect.
-- With Wi-Fi on and idle, the Mac tries to join the phone’s hotspot when available. It leaves an existing connection alone. **Start & Join Hotspot** explicitly switches networks and can use mobile data. This request requires a live BinderClip link, including Bluetooth when offline.
+You control tethering in Android. BinderClip cannot turn it on or off. There is no Mac hotspot menu.
 
-BinderClip removes its saved credentials on disable or unpair. macOS may separately remember networks it has joined. The Mac must be awake.
+While awake with auto-join enabled, the Mac checks internet access on route changes and once a minute while online. It checks Apple’s connectivity endpoint and falls back to Google’s connectivity check if Apple fails. Blocking both can cause a false offline result.
 
-The paired devices exchange battery level, charging state, network type and hotspot permission over their encrypted link. To detect internet loss, the Mac checks Apple’s captive portal endpoint on status refresh. Blocking that endpoint can cause an offline indication.
+After detecting an outage, BinderClip waits 15 seconds and checks again. It only tries to join if Wi-Fi is enabled and the phone’s hotspot is visible. It retries with increasing delays up to five minutes. Working internet over Wi-Fi or Ethernet cancels recovery. macOS may also automatically join remembered networks independently.
 
 The usual encrypted connection resumes through a reachable saved address or Bonjour discovery. If the hotspot blocks discovery and the Mac has a new address, a shared mesh VPN can provide a stable route.

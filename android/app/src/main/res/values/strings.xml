@@ -165,11 +165,11 @@
     <string name="mac_tab_unavailable">There is no web page open in a supported browser on the Mac.</string>
     <string name="mac_tab_request_failed">Could not get the Mac tab. Try again.</string>
     <string name="mac_tab_no_browser">No browser is available to open the Mac tab.</string>
-    <string name="dashboard">Dashboard</string>
+    <string name="binderclip_title" translatable="false">BinderClip</string>
     <string name="about_app">About</string>
     <string name="welcome">One clipboard for your Mac and Android.</string>
-    <string name="remote_hotspot">Auto-join phone hotspot</string>
-    <string name="remote_hotspot_hint">Shares hotspot credentials with your paired Mac and lets it start tethering. Mobile data may apply.</string>
+    <string name="remote_hotspot">Auto-join hotspot</string>
+    <string name="remote_hotspot_hint">Share hotspot credentials with your Mac. It joins only when offline and you turn on tethering.</string>
     <string name="enable_copy">Enable auto-copy</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

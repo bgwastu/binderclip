@@ -167,11 +167,10 @@
     <string name="mac_tab_unavailable">Mac 上受支持的浏览器中没有打开的网页。</string>
     <string name="mac_tab_request_failed">无法获取 Mac 标签页。请重试。</string>
     <string name="mac_tab_no_browser">没有可用于打开 Mac 标签页的浏览器。</string>
-    <string name="dashboard">主页</string>
     <string name="about_app">关于</string>
     <string name="welcome">在 Mac 和 Android 之间共享剪贴板。</string>
-    <string name="remote_hotspot">自动加入手机热点</string>
-    <string name="remote_hotspot_hint">与已配对的 Mac 共享热点凭据并允许其开启热点。可能会使用移动数据。</string>
+    <string name="remote_hotspot">自动加入热点</string>
+    <string name="remote_hotspot_hint">与 Mac 共享热点凭据。仅当 Mac 无法上网且你开启热点时才会连接。</string>
     <string name="enable_copy">启用自动复制</string>
     <string name="wifi">无线局域网</string>
     <string name="wired">以太网</string>

@@ -62,7 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 internal enum class Screen(@param:StringRes val label: Int) {
-    Home(R.string.dashboard), Settings(R.string.section_settings)
+    Home(R.string.binderclip_title), Settings(R.string.section_settings)
 }
 
 private val screenPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)

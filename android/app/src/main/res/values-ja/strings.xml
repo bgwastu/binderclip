@@ -167,11 +167,10 @@
     <string name="mac_tab_unavailable">Macの対応ブラウザでWebページが開かれていません。</string>
     <string name="mac_tab_request_failed">Macのタブを取得できませんでした。もう一度お試しください。</string>
     <string name="mac_tab_no_browser">Macのタブを開けるブラウザがありません。</string>
-    <string name="dashboard">ダッシュボード</string>
     <string name="about_app">このアプリについて</string>
     <string name="welcome">Mac と Android でクリップボードを共有。</string>
     <string name="remote_hotspot">テザリングに自動接続</string>
-    <string name="remote_hotspot_hint">ペアリング済みのMacに接続情報を共有し、テザリングの開始を許可します。モバイル通信を使用する場合があります。</string>
+    <string name="remote_hotspot_hint">接続情報をMacと共有します。Macがオフラインで、テザリングをオンにしたときだけ接続します。</string>
     <string name="enable_copy">自動コピーを有効にする</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">有線LAN</string>
