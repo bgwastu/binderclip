@@ -4,6 +4,7 @@
     <string name="tile_not_paired">Belum dipasangkan</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Peringatan koneksi dan izin</string>
     <string name="channel_clipboard_sync">Sinkronisasi Papan Klip</string>
     <string name="channel_clipboard_sync_desc">Menjaga koneksi tetap terhubung dengan Mac yang dipasangkan</string>
     <string name="channel_browser_links">Tautan Peramban</string>

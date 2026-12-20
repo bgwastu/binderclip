@@ -4,6 +4,7 @@
     <string name="tile_not_paired">Не сопряжено</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Уведомления о подключении и разрешениях</string>
     <string name="channel_clipboard_sync">Синхронизация буфера обмена</string>
     <string name="channel_clipboard_sync_desc">Поддерживает постоянное соединение с сопряжённым Mac</string>
     <string name="channel_browser_links">Ссылки браузера</string>

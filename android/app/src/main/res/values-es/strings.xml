@@ -4,6 +4,7 @@
     <string name="tile_not_paired">No emparejado</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Avisos de conexión y permisos</string>
     <string name="channel_clipboard_sync">Sincronización del portapapeles</string>
     <string name="channel_clipboard_sync_desc">Mantiene una conexión persistente con el Mac emparejado</string>
     <string name="channel_browser_links">Enlaces del navegador</string>

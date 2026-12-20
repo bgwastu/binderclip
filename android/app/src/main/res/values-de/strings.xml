@@ -4,6 +4,7 @@
     <string name="tile_not_paired">Nicht gekoppelt</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Verbindungs- und Berechtigungshinweise</string>
     <string name="channel_clipboard_sync">Zwischenablagen-Synchronisierung</string>
     <string name="channel_clipboard_sync_desc">Hält eine dauerhafte Verbindung mit dem gekoppelten Mac aufrecht</string>
     <string name="channel_browser_links">Browser-Links</string>

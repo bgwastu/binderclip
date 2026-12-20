@@ -100,6 +100,7 @@ class BinderClipService : Service() {
         const val EXTRA_DEVICE_NAME = "device_name"
         const val EXTRA_URI = "uri"
         private const val CHANNEL = "binderclip_sync"
+        private const val ALERT_CHANNEL = "binderclip_attention"
         private const val URL_CHANNEL = "binderclip_urls"
         private const val NOTIFICATION_ID = 101
         private const val CAPTURE_PAUSED_NOTIFICATION_ID = 104
@@ -205,7 +206,7 @@ class BinderClipService : Service() {
         when (type) {
             "device_status" -> {
                 macStatus = PeerStatus.parse(value) ?: return@runServiceWork
-                publishState(notify = false)
+                publishState()
             }
             "status_request" -> sendPhoneStatus(force = true)
         }
@@ -301,7 +302,7 @@ class BinderClipService : Service() {
         nsdManager = getSystemService(Context.NSD_SERVICE) as NsdManager
 
         createChannel()
-        enterForeground(getString(R.string.status_connecting))
+        enterForeground()
 
         // Transport callbacks arrive on socket and Bluetooth threads. Each one hops onto the work
         // thread before it touches state, so `store`, the transport flags and publishState() are
@@ -593,7 +594,7 @@ class BinderClipService : Service() {
         DiagnosticLog.flush()
         if (::client.isInitialized) client.shutdown()
         bluetoothLink?.shutdown()
-        if (::client.isInitialized) publishState(notify = false)
+        if (::client.isInitialized) publishState(finalState = true)
         bluetoothEvaluator?.cancel(false)
         pairingSwapTimeout?.cancel(false)
         stopNsdDiscovery()
@@ -1151,7 +1152,7 @@ class BinderClipService : Service() {
             ?: Intent(this, MainActivity::class.java)
         val open = PendingIntent.getActivity(this, CAPTURE_PAUSED_NOTIFICATION_ID, target,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(this, CHANNEL)
+        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_binder_clip)
             .setContentTitle(getString(R.string.capture_paused_title))
             .setContentText(getString(R.string.capture_paused_desc))
@@ -1209,8 +1210,8 @@ class BinderClipService : Service() {
         publishState()
     }
 
-    private fun publishState(notify: Boolean = true) {
-        if (stopping && notify) return
+    private fun publishState(finalState: Boolean = false) {
+        if (stopping && !finalState) return
         val paired = store.groupKey != null
         val liveConnected = client.isConnected() || bluetoothLink?.isConnected() == true
         // If any transport is live, we are connected — never let a still-racing WebSocket
@@ -1238,13 +1239,6 @@ class BinderClipService : Service() {
             phase == ConnectionPhase.Connected && !peer?.name.isNullOrBlank() -> peer!!.name
             else -> getString(ConnectionStatus.labelRes(phase))
         }
-        val statusWithTransport = when (transportType) {
-            TransportType.BLUETOOTH -> getString(R.string.status_via_bluetooth, statusText)
-            TransportType.MESH -> getString(R.string.status_via_mesh, statusText)
-            else -> statusText
-        }
-        if (notify) updateNotification(statusWithTransport)
-
         AppRuntime.state.value = AppState(
             status = statusText,
             connectionPhase = phase,
@@ -1289,8 +1283,8 @@ class BinderClipService : Service() {
 
     // MARK: - Notifications
 
-    private fun enterForeground(statusText: String) {
-        val notification = notification(statusText)
+    private fun enterForeground() {
+        val notification = notification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -1306,6 +1300,12 @@ class BinderClipService : Service() {
         }
         manager.createNotificationChannel(syncChannel)
 
+        // The user can hide the ongoing service without silencing actionable alerts.
+        val alerts = NotificationChannel(ALERT_CHANNEL, getString(R.string.channel_attention), NotificationManager.IMPORTANCE_LOW).apply {
+            setShowBadge(false)
+        }
+        manager.createNotificationChannel(alerts)
+
         val urlChannel = NotificationChannel(URL_CHANNEL, getString(R.string.channel_browser_links), NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = getString(R.string.channel_browser_links_desc)
         }
@@ -1313,7 +1313,7 @@ class BinderClipService : Service() {
         manager.deleteNotificationChannel("binderclip_files")
     }
 
-    private fun notification(statusText: String): android.app.Notification {
+    private fun notification(): android.app.Notification {
         val pending = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java),
@@ -1324,17 +1324,10 @@ class BinderClipService : Service() {
             .setContentIntent(pending)
             .setOngoing(true)
             .setContentTitle(AppProfile.current.displayName)
-            .setContentText(statusText)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
         return builder.build()
-    }
-
-    private var lastNotification: String? = null
-
-    private fun updateNotification(text: String) {
-        if (lastNotification == text) return
-        lastNotification = text
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, notification(text))
     }
 
     private fun notifyOpenUrl(url: String) {
@@ -1562,7 +1555,7 @@ class BinderClipService : Service() {
         lastBtEnablePromptMs = now
         val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
         val pending = PendingIntent.getActivity(this, 104, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notif = NotificationCompat.Builder(this, CHANNEL)
+        val notif = NotificationCompat.Builder(this, ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_binder_clip)
             .setContentTitle(getString(R.string.notif_bluetooth_fallback_title))
             .setContentText(getString(R.string.notif_bluetooth_fallback_desc))

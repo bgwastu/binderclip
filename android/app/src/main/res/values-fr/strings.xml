@@ -4,6 +4,7 @@
     <string name="tile_not_paired">Non associé</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Alertes de connexion et d’autorisations</string>
     <string name="channel_clipboard_sync">Synchronisation du presse-papiers</string>
     <string name="channel_clipboard_sync_desc">Maintient une connexion permanente avec le Mac associé</string>
     <string name="channel_browser_links">Liens du navigateur</string>

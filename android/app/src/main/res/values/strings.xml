@@ -2,6 +2,7 @@
     <string name="tile_not_paired">Not paired</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">Connection and permission alerts</string>
     <string name="channel_clipboard_sync">Clipboard Sync</string>
     <string name="channel_clipboard_sync_desc">Maintains persistent connection with paired Mac</string>
     <string name="channel_browser_links">Browser Links</string>

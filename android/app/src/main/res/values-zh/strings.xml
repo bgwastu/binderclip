@@ -4,6 +4,7 @@
     <string name="tile_not_paired">未配对</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">连接和权限提醒</string>
     <string name="channel_clipboard_sync">剪贴板同步</string>
     <string name="channel_clipboard_sync_desc">与已配对的 Mac 保持长连接</string>
     <string name="channel_browser_links">浏览器链接</string>

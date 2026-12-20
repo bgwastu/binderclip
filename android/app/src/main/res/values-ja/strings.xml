@@ -4,6 +4,7 @@
     <string name="tile_not_paired">未ペアリング</string>
 
     <!-- Notification Channels & Notifications -->
+    <string name="channel_attention">接続と権限に関する通知</string>
     <string name="channel_clipboard_sync">クリップボードの同期</string>
     <string name="channel_clipboard_sync_desc">ペアリングされた Mac との常時接続を維持します</string>
     <string name="channel_browser_links">ブラウザリンク</string>
