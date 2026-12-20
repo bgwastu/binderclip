@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">El portapapeles privado está vacío</string>
     <string name="shared_text_ready">Texto compartido listo para copiar</string>
     <string name="open_mac_tab">Pestañas del Mac</string>
+    <string name="browse_mac_tabs">Explorar pestañas del Mac</string>
     <string name="refresh_tabs">Actualizar</string>
     <string name="opening_mac_tab">Abriendo pestaña del Mac…</string>
     <string name="mac_tab_disabled">Activa la opción de compartir pestañas en BinderClip en el Mac.</string>

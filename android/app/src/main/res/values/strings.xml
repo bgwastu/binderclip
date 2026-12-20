@@ -159,6 +159,7 @@
     <string name="debug_clip_empty">Private clipboard is empty</string>
     <string name="shared_text_ready">Shared text ready to copy</string>
     <string name="open_mac_tab">Mac tabs</string>
+    <string name="browse_mac_tabs">Browse Mac tabs</string>
     <string name="refresh_tabs">Refresh</string>
     <string name="opening_mac_tab">Opening Mac tab…</string>
     <string name="mac_tab_disabled">Enable browser tab sharing in BinderClip on your Mac.</string>

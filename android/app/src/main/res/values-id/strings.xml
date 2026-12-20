@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">Papan klip privat kosong</string>
     <string name="shared_text_ready">Teks yang dibagikan siap disalin</string>
     <string name="open_mac_tab">Tab Mac</string>
+    <string name="browse_mac_tabs">Jelajahi tab Mac</string>
     <string name="refresh_tabs">Muat ulang</string>
     <string name="opening_mac_tab">Membuka tab Mac…</string>
     <string name="mac_tab_disabled">Aktifkan berbagi tab peramban di BinderClip pada Mac.</string>

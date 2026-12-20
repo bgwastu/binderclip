@@ -30,9 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.LaptopMac
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -154,8 +154,8 @@ internal fun HomeScreen(
                     if (state.macTabSupported) item {
                         FilledTonalButton(onClick = onOpenMacTab, enabled = !openingMacTab,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                            ActionLabel(Icons.AutoMirrored.Rounded.OpenInNew,
-                                if (openingMacTab) R.string.opening_mac_tab else R.string.open_mac_tab)
+                            ActionLabel(Icons.Rounded.Tab,
+                                if (openingMacTab) R.string.opening_mac_tab else R.string.browse_mac_tabs)
                         }
                     }
                 } else item {

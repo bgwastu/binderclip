@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">Private Zwischenablage ist leer</string>
     <string name="shared_text_ready">Geteilter Text kann kopiert werden</string>
     <string name="open_mac_tab">Mac-Tabs</string>
+    <string name="browse_mac_tabs">Mac-Tabs durchsuchen</string>
     <string name="refresh_tabs">Aktualisieren</string>
     <string name="opening_mac_tab">Mac-Tab wird geöffnet…</string>
     <string name="mac_tab_disabled">Aktiviere die Tab-Freigabe in BinderClip auf dem Mac.</string>

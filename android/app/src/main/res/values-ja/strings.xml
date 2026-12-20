@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">プライベートクリップボードは空です</string>
     <string name="shared_text_ready">共有テキストをコピーできます</string>
     <string name="open_mac_tab">Mac のタブ</string>
+    <string name="browse_mac_tabs">Mac のタブを見る</string>
     <string name="refresh_tabs">更新</string>
     <string name="opening_mac_tab">Macのタブを開いています…</string>
     <string name="mac_tab_disabled">MacのBinderClipでブラウザタブの共有を有効にしてください。</string>

@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">私有剪贴板为空</string>
     <string name="shared_text_ready">共享的文本可供复制</string>
     <string name="open_mac_tab">Mac 标签页</string>
+    <string name="browse_mac_tabs">浏览 Mac 标签页</string>
     <string name="refresh_tabs">刷新</string>
     <string name="opening_mac_tab">正在打开 Mac 标签页…</string>
     <string name="mac_tab_disabled">请在 Mac 的 BinderClip 中启用浏览器标签页共享。</string>

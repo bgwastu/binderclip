@@ -161,6 +161,7 @@
     <string name="debug_clip_empty">A área de transferência privada está vazia</string>
     <string name="shared_text_ready">Texto compartilhado pronto para copiar</string>
     <string name="open_mac_tab">Abas do Mac</string>
+    <string name="browse_mac_tabs">Ver abas do Mac</string>
     <string name="refresh_tabs">Atualizar</string>
     <string name="opening_mac_tab">Abrindo aba do Mac…</string>
     <string name="mac_tab_disabled">Ative o compartilhamento de abas no BinderClip do Mac.</string>
