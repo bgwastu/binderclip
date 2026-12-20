@@ -1077,6 +1077,7 @@ class BinderClipService : Service() {
         if (stopping) return
         val hadRoot = rootAvailable
         rootAvailable = RootClipboardBridge.isAvailable()
+        if (rootAvailable && !hadRoot) RootClipboardBridge.applySyncChannelDefault(this)
         if (hadRoot != rootAvailable && (client.isConnected() || bluetoothLink?.isConnected() == true)) syncHotspotProfile()
         sendPhoneStatus()
         automaticClipboardEnabled = when {

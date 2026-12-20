@@ -16,3 +16,4 @@
 -keep class android.content.IOnPrimaryClipChangedListener$* { *; }
 
 -keep class net.wastu.binderclip.TetherCommand { public static void main(java.lang.String[]); }
+-keep class net.wastu.binderclip.SyncChannelCommand { public static void main(java.lang.String[]); }

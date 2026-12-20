@@ -23,6 +23,12 @@ Automatic Android-to-Mac clipboard sync requires root or [Shizuku](https://shizu
 
 Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and human-validated.
 
+### Android notifications
+
+On supported rooted phones, the production app hides the ongoing **Clipboard Sync** notification once after root approval. It leaves customized channels alone. To show it again, enable **Clipboard Sync** in Android’s notification settings for BinderClip. Android can still list BinderClip under active apps. Link and permission alerts use separate channels.
+
+Without root, or if the phone does not support the channel update, the ongoing notification stays silent. You can hide it in the same Android settings.
+
 ### Phone hotspot
 
 Enable **Auto-join hotspot** in BinderClip’s Android Settings on a paired, rooted phone. It starts off. The phone shares its secured hotspot’s name and password with the Mac over the encrypted connection. The Mac saves the password in Keychain. Turning the setting off or unpairing removes BinderClip’s copy when the Mac receives the change.

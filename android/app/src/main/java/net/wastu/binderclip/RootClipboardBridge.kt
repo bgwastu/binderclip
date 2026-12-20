@@ -49,6 +49,19 @@ object RootClipboardBridge {
         return findSu() != null
     }
 
+    /** Run once after root approval. Android Settings owns all subsequent changes. */
+    fun applySyncChannelDefault(context: Context) {
+        if (AppProfile.current.isDebug) return
+        val su = workingSu ?: return
+        val prefs = context.getSharedPreferences("notification_defaults", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("sync_channel_initialized", false)) return
+        val apk = shellQuote(context.applicationInfo.sourceDir)
+        val command = "CLASSPATH=$apk app_process /system/bin net.wastu.binderclip.SyncChannelCommand ${android.os.Process.myUid()}"
+        if (RootCommandRunner.succeeds(listOf(su, "1000", "-c", command), 4_000)) {
+            prefs.edit().putBoolean("sync_channel_initialized", true).apply()
+        }
+    }
+
     /** Invoke one fixed operation under Android’s system identity. No caller-supplied shell arguments. */
     fun hotspotProfile(context: Context): String? {
         if (AppProfile.current.isDebug) return null
