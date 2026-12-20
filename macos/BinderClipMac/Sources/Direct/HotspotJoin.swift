@@ -14,7 +14,6 @@ final class HotspotJoin {
     private var checkID: UUID?
     private var probe: URLSessionDataTask?
     private let session = URLSession(configuration: .ephemeral)
-    private var offlineSince: TimeInterval?
     var onWiFiAvailable: (() -> Void)?
 
     func rememberedNetwork(for peer: String) -> String? {
@@ -24,10 +23,9 @@ final class HotspotJoin {
 
     static func nextDelay(_ seconds: Int) -> Int { min(300, seconds * 2) }
 
-    static func canAttempt(offlineSince: TimeInterval?, now: TimeInterval, powered: Bool,
+    static func canAttempt(powered: Bool,
                            active: Bool, visible: Bool, alreadyJoined: Bool) -> Bool {
-        guard let offlineSince else { return false }
-        return now - offlineSince >= 15 && powered && active && visible && !alreadyJoined
+        powered && active && visible && !alreadyJoined
     }
 
     var peerID: String? { defaults.dictionary(forKey: key)?["peer"] as? String }
@@ -55,8 +53,11 @@ final class HotspotJoin {
         monitor = watcher
         watcher.pathUpdateHandler = { [weak self, weak watcher] path in
             guard let self, let watcher, self.monitor === watcher else { return }
-            self.cancelAttempts()
             if path.status == .satisfied { self.onWiFiAvailable?() }
+            // Association and DHCP cause transient route loss. Let the scheduled
+            // recheck verify the new route before launching another scan.
+            guard self.process == nil else { return }
+            self.cancelAttempts()
             self.evaluate()
         }
         watcher.start(queue: .main)
@@ -74,7 +75,6 @@ final class HotspotJoin {
         checkID = nil
         probe?.cancel()
         probe = nil
-        offlineSince = nil
         delay = 15
         if let process, process.isRunning { process.terminate() }
         process = nil
@@ -89,6 +89,8 @@ final class HotspotJoin {
 
     private func evaluate() {
         guard let monitor else { return }
+        if let process, process.isRunning { schedule(after: 1); return }
+        process = nil
         let id = UUID()
         checkID = id
         if monitor.currentPath.status == .unsatisfied {
@@ -110,7 +112,6 @@ final class HotspotJoin {
                 guard let self, self.checkID == id else { return }
                 self.probe = nil
                 if online {
-                    self.offlineSince = nil
                     self.delay = 15
                     self.schedule(after: 60)
                 } else if !fallback {
@@ -124,13 +125,8 @@ final class HotspotJoin {
     }
 
     private func offline(_ id: UUID) {
-        let now = ProcessInfo.processInfo.systemUptime
-        guard let since = offlineSince else {
-            offlineSince = now
-            schedule(after: 15)
-            return
-        }
         guard let owner = peerID, let target = rememberedNetwork(for: owner) else { return }
+        // Only retries back off. Start the first scan immediately.
         schedule(after: delay)
         delay = Self.nextDelay(delay)
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -138,14 +134,14 @@ final class HotspotJoin {
                   wifi.powerOn(), wifi.serviceActive(), wifi.ssid() != target,
                   let password = self?.credentials.read(peer: owner, network: target),
                   let matches = try? wifi.scanForNetworks(withSSID: Data(target.utf8)),
-                  Self.canAttempt(offlineSince: since, now: now, powered: wifi.powerOn(),
+                  Self.canAttempt(powered: wifi.powerOn(),
                                   active: wifi.serviceActive(), visible: !matches.isEmpty,
                                   alreadyJoined: wifi.ssid() == target) else { return }
             DispatchQueue.main.async {
                 guard let self, self.checkID == id, self.monitor != nil, self.process?.isRunning != true else { return }
                 let join = Self.joinCommand(device, target, password)
-                self.process = join
                 do { try join.run() } catch { return }
+                self.process = join
                 EnergyCounters.add("hotspotAttempts")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak join] in
                     if let join, join.isRunning { join.terminate() }

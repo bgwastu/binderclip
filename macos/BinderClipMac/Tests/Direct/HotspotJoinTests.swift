@@ -24,19 +24,17 @@ final class HotspotJoinTests: XCTestCase {
         XCTAssertTrue(pipe.fileHandleForReading.readDataToEndOfFile() == value + Data([10]))
     }
 
-    func testOfflineRecoveryRequiresVisibleHotspotAndGracePeriod() {
-        func allowed(_ since: Double?, powered: Bool = true, active: Bool = true,
+    func testOfflineRecoveryCanJoinImmediatelyWhenVisible() {
+        func allowed(powered: Bool = true, active: Bool = true,
                      visible: Bool = true, joined: Bool = false) -> Bool {
-            HotspotJoin.canAttempt(offlineSince: since, now: 100, powered: powered,
+            HotspotJoin.canAttempt(powered: powered,
                                    active: active, visible: visible, alreadyJoined: joined)
         }
-        XCTAssertFalse(allowed(nil))
-        XCTAssertFalse(allowed(85.1))
-        XCTAssertTrue(allowed(85))
-        XCTAssertFalse(allowed(80, visible: false))
-        XCTAssertFalse(allowed(80, powered: false))
-        XCTAssertFalse(allowed(80, active: false))
-        XCTAssertFalse(allowed(80, joined: true))
+        XCTAssertTrue(allowed())
+        XCTAssertFalse(allowed(visible: false))
+        XCTAssertFalse(allowed(powered: false))
+        XCTAssertFalse(allowed(active: false))
+        XCTAssertFalse(allowed(joined: true))
         XCTAssertEqual([15, 30, 60, 120, 240, 300].map(HotspotJoin.nextDelay), [30, 60, 120, 240, 300, 300])
     }
 
