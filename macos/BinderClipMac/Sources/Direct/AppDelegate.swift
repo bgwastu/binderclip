@@ -48,16 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         return manager
     }()
 
-    @objc private func allowWiFiName() {
-        runAfterMenuCloses { [weak self] in
-            guard let self else { return }
-            if self.locationAccess.authorizationStatus == .notDetermined {
-                self.locationAccess.requestWhenInUseAuthorization()
-            } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
-                NSWorkspace.shared.open(url)
-            }
-        }
-    }
+    private var requestedWiFiAccess = false
 
     private var phoneStatus: [String: DeviceStatus] = [:]
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
@@ -648,9 +639,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
         let settings = NSMenu()
         settings.autoenablesItems = false
-        if !peers.isEmpty && locationAccess.authorizationStatus != .authorizedAlways {
-            _ = command("share_wifi_name", #selector(allowWiFiName), in: settings, suffix: "…")
-        }
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
         if safariAccessNeeded || browserTabs.useSafariAccessibility {
             command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
@@ -967,6 +955,10 @@ extension AppDelegate: CLLocationManagerDelegate {
         guard !waitingForUserWake, let phone = peers.first, phone.connected,
               peer == nil || phone.id == peer else { return }
         let network = connectivity.network
+        if network == "wifi", !requestedWiFiAccess, locationAccess.authorizationStatus == .notDetermined {
+            requestedWiFiAccess = true
+            locationAccess.requestWhenInUseAuthorization()
+        }
         let authorized = locationAccess.authorizationStatus == .authorizedAlways
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let name = network == "wifi" && authorized ? CWWiFiClient.shared().interface()?.ssid() : nil

@@ -19,6 +19,6 @@ The usual encrypted connection resumes through a reachable saved address or Bonj
 
 ## Wi-Fi names
 
-On each device, open BinderClip Settings and choose **Share Wi-Fi name** to let the paired device see the current network name. macOS asks for Location Services access. Android requires precise location access and may hide the name while BinderClip is in the background.
+BinderClip automatically shows the paired device’s Wi-Fi name when available. macOS asks for Location Services access. Android requires precise location access and may hide the name while BinderClip is in the background.
 
-The Mac shows the phone’s network when you hover over the phone in the menu. Android shows the Mac’s network beside the Wi-Fi icon. If permission is unavailable, you’ll see Wi-Fi without the name. This setting never joins a network or enables tethering.
+The Mac shows the phone’s network when you hover over the phone in the menu. Android shows the Mac’s network beside the Wi-Fi icon. If permission is unavailable, you’ll see Wi-Fi without the name. Displaying a name never joins a network or enables tethering.

@@ -9,7 +9,6 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
-import androidx.compose.material.icons.rounded.Wifi
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -161,6 +160,16 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val revision = permissionRevision
+                LaunchedEffect(state.peer?.connected, state.phoneOnWifi, revision) {
+                    if (state.peer?.connected != true || !state.phoneOnWifi ||
+                        !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
+                    val prefs = getPreferences(MODE_PRIVATE)
+                    if (prefs.getBoolean("wifiPermissionRequested", false)) return@LaunchedEffect
+                    prefs.edit().putBoolean("wifiPermissionRequested", true).apply()
+                    if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                        requestWifiName.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                    }
+                }
                 val notificationsGranted =
                     Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                 val bluetoothGranted = if (Build.VERSION.SDK_INT >= 31) {
@@ -175,9 +184,6 @@ class MainActivity : AppCompatActivity() {
                     notificationsGranted = notificationsGranted,
                     bluetoothGranted = bluetoothGranted,
                     permissionRevision = revision,
-                    onRequestWifiName = {
-                        requestWifiName.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-                    },
                     onScan = ::scan,
                     onRequestNotifications = { if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
@@ -390,7 +396,6 @@ internal fun BinderClipScreen(
     notificationsGranted: Boolean,
     bluetoothGranted: Boolean,
     permissionRevision: Int,
-    onRequestWifiName: () -> Unit = {},
     onScan: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSend: () -> Unit,
@@ -417,10 +422,6 @@ internal fun BinderClipScreen(
     permissionRevision.hashCode()
 
     val missingPermissions = buildList {
-        if (state.peer != null && context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            add(PermissionNeed(R.string.share_wifi_name, R.string.wifi_name_permission,
-                Icons.Rounded.Wifi, onRequestWifiName))
-        }
         if (!notificationsGranted) add(
             PermissionNeed(
                 R.string.perm_notifications,

@@ -51,6 +51,7 @@ data class AppState(
     val pendingSharedText: Boolean = false,
     val autoApplyClipboard: Boolean = DeviceStore.DEFAULT_AUTO_APPLY_CLIPBOARD,
     val macStatus: PeerStatus? = null,
+    val phoneOnWifi: Boolean = false,
     val allowRemoteHotspot: Boolean = false,
     val rootAvailable: Boolean = false,
     val automaticClipboardEnabled: Boolean = false,
@@ -167,7 +168,9 @@ class BinderClipService : Service() {
         if (!client.isConnected() && bluetoothLink?.isConnected() != true) return
         val value = PeerStatus.local(this, rootAvailable && store.hotspotApproved && store.allowRemoteHotspot)
         if (force || value != lastStatus) sendDeviceControl("device_status", value.encode())
+        val wifiChanged = (lastStatus?.network == "wifi") != (value.network == "wifi")
         lastStatus = value
+        if (wifiChanged && uiVisible) publishState()
     }
 
     private var profileGeneration = 0L
@@ -1252,6 +1255,7 @@ class BinderClipService : Service() {
             pendingImage = pendingImage != null,
             pendingSharedText = store.hasPendingSharedText(),
             macStatus = macStatus,
+            phoneOnWifi = lastStatus?.network == "wifi",
             allowRemoteHotspot = rootAvailable && store.hotspotApproved && store.allowRemoteHotspot,
             rootAvailable = rootAvailable,
             automaticClipboardEnabled = automaticClipboardEnabled,

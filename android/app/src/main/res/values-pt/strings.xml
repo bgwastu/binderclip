@@ -202,6 +202,4 @@
     <string name="transfers_verifying">Verificando a entrega…</string>
     <string name="retry_batch">Tentar novamente</string>
     <string name="file_progress_channel">Progresso dos arquivos</string>
-    <string name="share_wifi_name">Compartilhar nome do Wi-Fi</string>
-    <string name="wifi_name_permission">O Android exige localização precisa para mostrar o nome do Wi-Fi do celular no Mac.</string>
 </resources>

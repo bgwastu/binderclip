@@ -207,35 +207,28 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
         "online" -> Icons.Rounded.Public
         else -> null
     }
-    Row(Modifier.padding(bottom = 18.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.padding(bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         StatusSymbol(route, stringResource(routeLabel))
         if (network != null) {
-            StatusSymbol(network, mac?.ssid ?: stringResource(when (mac?.network) {
+            val label = stringResource(when (mac?.network) {
                 "offline" -> R.string.offline
                 "wired" -> R.string.wired
                 "wifi" -> R.string.wifi
                 else -> R.string.online
-            }))
-            mac?.ssid?.let {
-                Text(it, Modifier.weight(1f, fill = false), maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
-            }
-            if (mac?.network == "offline") Text(stringResource(R.string.offline), style = MaterialTheme.typography.labelLarge)
+            })
+            val value = if (mac?.network == "offline") label else mac?.ssid
+            StatusSymbol(network, mac?.ssid ?: label, value, Modifier.weight(1f, fill = false))
         }
         if (mac != null && mac.battery >= 0) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val icon = when {
-                    mac.charging -> Icons.Rounded.BatteryChargingFull
-                    mac.battery < 20 -> Icons.Rounded.BatteryAlert
-                    mac.battery < 50 -> Icons.Rounded.Battery2Bar
-                    mac.battery < 80 -> Icons.Rounded.Battery4Bar
-                    else -> Icons.Rounded.BatteryFull
-                }
-                StatusSymbol(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery))
-                Text(java.text.NumberFormat.getPercentInstance().format(mac.battery / 100.0),
-                    style = MaterialTheme.typography.labelLarge)
+            val icon = when {
+                mac.charging -> Icons.Rounded.BatteryChargingFull
+                mac.battery < 20 -> Icons.Rounded.BatteryAlert
+                mac.battery < 50 -> Icons.Rounded.Battery2Bar
+                mac.battery < 80 -> Icons.Rounded.Battery4Bar
+                else -> Icons.Rounded.BatteryFull
             }
+            StatusSymbol(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery),
+                java.text.NumberFormat.getPercentInstance().format(mac.battery / 100.0))
         }
     }
 }
@@ -406,16 +399,31 @@ private fun SettingsAction(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun StatusSymbol(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+private fun StatusSymbol(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String? = null,
+    modifier: Modifier = Modifier,
+) {
     val state = androidx.compose.material3.rememberTooltipState()
     val scope = rememberCoroutineScope()
     androidx.compose.material3.TooltipBox(
         positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        modifier = modifier,
         tooltip = { PlainTooltip { Text(label) } },
         state = state,
     ) {
-        Box(Modifier.size(48.dp).clickable { scope.launch { state.show() } }, contentAlignment = Alignment.Center) {
-            Icon(icon, label, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+        Row(
+            Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
+                .clickable { scope.launch { state.show() } }.padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, label.takeUnless { it == value }, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+            if (value != null) {
+                Text(value, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
