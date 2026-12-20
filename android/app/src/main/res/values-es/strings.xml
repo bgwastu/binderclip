@@ -201,4 +201,5 @@
     <string name="share_error_too_many">Selecciona hasta 128 archivos a la vez.</string>
     <string name="transfers_verifying">Verificando la entrega…</string>
     <string name="retry_batch">Reintentar</string>
+    <string name="file_progress_channel">Progreso de archivos</string>
 </resources>

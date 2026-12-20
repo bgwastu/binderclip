@@ -201,4 +201,5 @@
     <string name="share_error_too_many">每次最多选择 128 个文件。</string>
     <string name="transfers_verifying">正在验证传输结果…</string>
     <string name="retry_batch">重试</string>
+    <string name="file_progress_channel">文件传输进度</string>
 </resources>

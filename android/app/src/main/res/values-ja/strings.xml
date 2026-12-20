@@ -201,4 +201,5 @@
     <string name="share_error_too_many">一度に最大 128 件のファイルを選択できます。</string>
     <string name="transfers_verifying">配信を確認中…</string>
     <string name="retry_batch">再試行</string>
+    <string name="file_progress_channel">ファイル転送の進行状況</string>
 </resources>

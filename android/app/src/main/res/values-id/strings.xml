@@ -201,4 +201,5 @@
     <string name="share_error_too_many">Pilih hingga 128 file sekaligus.</string>
     <string name="transfers_verifying">Memverifikasi pengiriman…</string>
     <string name="retry_batch">Coba lagi</string>
+    <string name="file_progress_channel">Progres file</string>
 </resources>

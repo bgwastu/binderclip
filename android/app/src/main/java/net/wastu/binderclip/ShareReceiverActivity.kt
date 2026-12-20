@@ -15,8 +15,11 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.LaptopMac
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -86,36 +89,36 @@ class ShareReceiverActivity : ComponentActivity() {
                         finish()
                     }
                 }
-                AlertDialog(
-                    onDismissRequest = { if (!preparing) finish() },
-                    icon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
-                    title = { Text(DeviceStore(applicationContext).peer?.name ?: "BinderClip") },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val active = progress?.takeIf { p -> p.isBusy && entries.any { it.id == p.transferId } && pending }
-                            Text(when {
-                                active != null -> active.message(applicationContext)
-                                entries.isNotEmpty() && !pending && !complete -> stringResource(R.string.transfer_failed)
-                                else -> stringResource(state.message)
-                            })
-                            if (preparing) LinearWavyProgressIndicator()
-                            if (entries.isNotEmpty()) {
-                                Text("$sent / "+entries.size)
-                                androidx.compose.material3.LinearProgressIndicator(progress = { (sent + (active?.percent ?: 0) / 100f) / entries.size })
+                val mac = remember { DeviceStore(applicationContext).peer?.name ?: "BinderClip" }
+                val active = progress?.takeIf { p -> p.isBusy && entries.any { it.id == p.transferId } && pending }
+                SettingsSheet(onDismiss = { if (!preparing) finish() }, dismissible = !preparing) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Rounded.LaptopMac, null, tint = MaterialTheme.colorScheme.primary)
+                            Text(mac, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                            if (entries.isNotEmpty()) Text("$sent / " + entries.size)
+                        }
+                        Text(when {
+                            active != null -> active.message(applicationContext)
+                            entries.isNotEmpty() && !pending && !complete -> stringResource(R.string.transfer_failed)
+                            else -> stringResource(state.message)
+                        })
+                        if (preparing) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                        if (entries.isNotEmpty()) {
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { (sent + (active?.percent ?: 0) / 100f) / entries.size },
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (preparing || pending) TextButton(onClick = { updateBatch(batchId, false); finish() }) {
+                                Text(stringResource(R.string.cancel))
+                            } else if (retry) TextButton(onClick = { updateBatch(batchId, true) }) {
+                                Text(stringResource(R.string.retry_batch))
                             }
+                            if (!preparing) TextButton(onClick = { finish() }) { Text(stringResource(R.string.close)) }
                         }
-                    },
-                    dismissButton = {
-                        if (preparing || pending) TextButton(onClick = { updateBatch(batchId, false); finish() }) {
-                            Text(stringResource(R.string.cancel))
-                        } else if (retry) TextButton(onClick = { updateBatch(batchId, true) }) {
-                            Text(stringResource(R.string.retry_batch))
-                        }
-                    },
-                    confirmButton = {
-                        if (!preparing) TextButton(onClick = { finish() }) { Text(stringResource(R.string.close)) }
                     }
-                )
+                }
             }
         }
     }

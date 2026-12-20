@@ -26,6 +26,7 @@ internal class WebSocketClient(
     private val onStatus: (ClientStatus) -> Unit,
     private val onFailure: (ClientFailure) -> Unit,
     private val onPeerIdentity: (String, String) -> Unit,
+    private val onFileProgress: (TransferProgress?) -> Unit,
     private val onPeerChanged: () -> Unit,
     private val onDisconnected: () -> Unit,
     private val onUnpaired: () -> Unit,
@@ -397,7 +398,7 @@ internal class WebSocketClient(
                         sendText = { activeSocket === webSocket && sendSecureText(webSocket, it.toString()) },
                         sendBinary = { activeSocket === webSocket && sendSecureBinary(webSocket, it) },
                         disconnect = { webSocket.cancel() }, onImage = {}, onFile = {},
-                        onStatus = { FileTransferStore.progress.value = it },
+                        onStatus = { if (activeSocket === webSocket) onFileProgress(it) },
                         publishFile = DownloadPublisher(store.app.contentResolver)::publish)
                 }
                 activeEndpoint = endpoint
@@ -577,6 +578,7 @@ internal class WebSocketClient(
             handshakeRejected.incrementAndGet()
         }
         fileExecutor.execute { sessions.remove(webSocket)?.close() }
+        if (activeSocket === webSocket) onFileProgress(null)
         imageExecutor.execute { imageSessions.remove(webSocket)?.close() }
         if (webSocket == activeSocket) {
             Log.w(TAG, "Active connection closed: $reason")
@@ -649,6 +651,7 @@ internal class WebSocketClient(
     }
 
     private fun closeImageSessions() {
+        onFileProgress(null)
         fileExecutor.execute { sessions.values.forEach { it.close() }; sessions.clear() }
         imageExecutor.execute { imageSessions.values.forEach { it.close() }; imageSessions.clear() }
     }

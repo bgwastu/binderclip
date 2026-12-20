@@ -201,4 +201,5 @@
     <string name="share_error_too_many">Выберите до 128 файлов за один раз.</string>
     <string name="transfers_verifying">Проверка доставки…</string>
     <string name="retry_batch">Повторить</string>
+    <string name="file_progress_channel">Ход передачи файлов</string>
 </resources>

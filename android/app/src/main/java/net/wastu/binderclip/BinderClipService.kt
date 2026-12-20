@@ -92,7 +92,7 @@ class BinderClipService : Service() {
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
         val ACTION_REMOVE_MEMBER = "${BuildConfig.APPLICATION_ID}.REMOVE_MEMBER"
         val ACTION_UPDATE_DEVICE_NAME = "${BuildConfig.APPLICATION_ID}.UPDATE_DEVICE_NAME"
-        val ACTION_FILE_BATCH = "\${BuildConfig.APPLICATION_ID}.FILE_BATCH"
+        val ACTION_FILE_BATCH = "${BuildConfig.APPLICATION_ID}.FILE_BATCH"
         val ACTION_SEND_SHARED = "${BuildConfig.APPLICATION_ID}.SEND_SHARED"
         val ACTION_SEARCH_RECONNECT = "${BuildConfig.APPLICATION_ID}.SEARCH_RECONNECT"
         const val EXTRA_MEMBER_ID = "member_id"
@@ -285,6 +285,8 @@ class BinderClipService : Service() {
         }
     }
 
+    private val fileNotice by lazy { FileNotice(this) }
+
     override fun onCreate() {
         super.onCreate()
         DiagnosticLog.initialize(this)
@@ -320,6 +322,7 @@ class BinderClipService : Service() {
             onFailure = { failure -> runServiceWork { reportFailure(failureText(failure)) } },
             onDeviceControl = ::deviceControl,
             onPeerIdentity = { id, name -> runServiceWork { onPeerIdentified(id, name) } },
+            onFileProgress = { fileNotice.update(it) },
             onPeerChanged = { runServiceWork { publishState() } },
             onDisconnected = { runServiceWork { onWebSocketClosed() } },
             onRemoteSleep = { runServiceWork { peerSleeping() } },
@@ -595,6 +598,7 @@ class BinderClipService : Service() {
         clipboardListener = null
         DiagnosticLog.flush()
         if (::client.isInitialized) client.shutdown()
+        fileNotice.close()
         bluetoothLink?.shutdown()
         if (::client.isInitialized) publishState(finalState = true)
         bluetoothEvaluator?.cancel(false)
