@@ -40,7 +40,7 @@ final class HotspotJoin {
                 let wifi = CWWiFiClient.shared().interface()
                 let device = wifi?.interfaceName
                 let password = self?.credentials.read(peer: peer, network: network)
-                let saved = device.map { Self.savedNetworks(device: $0).contains(network) } ?? false
+                let saved = password != nil || (device.map { Self.savedNetworks(device: $0).contains(network) } ?? false)
                 DispatchQueue.main.async {
                     guard let self, self.manualID == id else { return }
                     guard saved, let device, wifi?.powerOn() == true else {
@@ -167,8 +167,8 @@ final class HotspotJoin {
         let id = UUID()
         checkID = id
         DispatchQueue.global(qos: .utility).async { [weak self, weak watcher = monitor] in
-            let device = Self.idleInterface(for: target)
-            let password = device == nil ? nil : self?.credentials.read(peer: owner, network: target)
+            let password = self?.credentials.read(peer: owner, network: target)
+            let device = Self.idleInterface(for: target, provisioned: password != nil)
             DispatchQueue.main.async {
                 guard let self, self.checkID == id else { return }
                 self.checkID = nil
@@ -182,10 +182,10 @@ final class HotspotJoin {
         }
     }
 
-    private static func idleInterface(for target: String) -> String? {
+    private static func idleInterface(for target: String, provisioned: Bool) -> String? {
         guard let wifi = CWWiFiClient.shared().interface(), let device = wifi.interfaceName,
               wifi.powerOn(), wifi.wlanChannel() == nil else { return nil }
-        let saved = savedNetworks(device: device).contains(target)
+        let saved = provisioned || savedNetworks(device: device).contains(target)
         return canAttempt(powered: wifi.powerOn(), active: wifi.serviceActive(),
                           associated: wifi.wlanChannel() != nil, saved: saved) ? device : nil
     }

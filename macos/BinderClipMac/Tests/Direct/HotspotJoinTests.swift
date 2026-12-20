@@ -2,6 +2,18 @@ import XCTest
 @testable import BinderClip
 
 final class HotspotJoinTests: XCTestCase {
+    func testProfileValidation() {
+        func wire(_ name: String, _ password: String) -> String {
+            Data(name.utf8).base64EncodedString() + ":" + Data(password.utf8).base64EncodedString()
+        }
+        let secret = UUID().uuidString
+        XCTAssertEqual(HotspotProfile(wire(" My 📱 ", secret))?.network, " My 📱 ")
+        for invalid in [wire("", secret), wire("-flag", secret), wire("Phone", "short"),
+                        wire("Phone", secret + "\n"), "invalid", "off"] {
+            XCTAssertTrue(HotspotProfile(invalid) == nil)
+        }
+    }
+
     func testJoinUsesStandardInputOnlyForExplicitPassword() throws {
         let plain = HotspotJoin.joinCommand("en0", "Phone", nil)
         XCTAssertEqual(plain.arguments, ["-setairportnetwork", "en0", "Phone"])

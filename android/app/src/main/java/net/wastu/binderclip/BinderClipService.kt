@@ -165,9 +165,41 @@ class BinderClipService : Service() {
 
     private fun sendPhoneStatus(force: Boolean = false) {
         if (!client.isConnected() && bluetoothLink?.isConnected() != true) return
-        val value = PeerStatus.local(this, rootAvailable && store.allowRemoteHotspot)
+        val value = PeerStatus.local(this, rootAvailable && store.hotspotApproved && store.allowRemoteHotspot)
         if (force || value != lastStatus) sendDeviceControl("device_status", value.encode())
         lastStatus = value
+    }
+
+    private var profileGeneration = 0L
+
+    private fun setHotspotSync(enabled: Boolean) {
+        store.allowRemoteHotspot = enabled
+        sendPhoneStatus(force = true)
+        publishState()
+        syncHotspotProfile()
+    }
+
+    private fun syncHotspotProfile() {
+        val generation = ++profileGeneration
+        val peer = store.peer?.deviceId ?: return
+        if (!rootAvailable || !store.hotspotApproved || !store.allowRemoteHotspot) {
+            sendDeviceControl("hotspot_profile", if (rootAvailable && store.hotspotApproved) "off" else "locked")
+            return
+        }
+        hotspotWorker.execute {
+            val profile = RootClipboardBridge.hotspotProfile(this)
+            runServiceWork {
+                if (!stopping && generation == profileGeneration && store.peer?.deviceId == peer &&
+                    rootAvailable && store.hotspotApproved && store.allowRemoteHotspot) {
+                    if (profile == null) {
+                        store.allowRemoteHotspot = false
+                        sendPhoneStatus(force = true)
+                        publishState()
+                    }
+                    sendDeviceControl("hotspot_profile", profile ?: "failed")
+                }
+            }
+        }
     }
 
     private fun deviceControl(type: String, value: String) = runServiceWork {
@@ -177,11 +209,19 @@ class BinderClipService : Service() {
                 publishState(notify = false)
             }
             "status_request" -> sendPhoneStatus(force = true)
+            "hotspot_toggle" -> {
+                if (value !in listOf("0", "1")) return@runServiceWork
+                if (!rootAvailable || !store.hotspotApproved) {
+                    sendDeviceControl("hotspot_profile", "approval")
+                } else if (store.allowRemoteHotspot != (value == "1")) {
+                    setHotspotSync(value == "1")
+                } else syncHotspotProfile()
+            }
             "hotspot_start" -> {
                 if (!ImageFrames.validId(value)) return@runServiceWork
                 val now = android.os.SystemClock.elapsedRealtime()
                 val peer = store.peer?.deviceId ?: return@runServiceWork
-                if (!rootAvailable || !store.allowRemoteHotspot || now - lastHotspotAt < 30_000) {
+                if (!rootAvailable || !store.hotspotApproved || !store.allowRemoteHotspot || now - lastHotspotAt < 30_000) {
                     sendDeviceControl("hotspot_result", "$value,0")
                     return@runServiceWork
                 }
@@ -343,6 +383,7 @@ class BinderClipService : Service() {
 
             override fun onAuthenticated(remoteId: String, remoteName: String) = runServiceWork {
                 commitPairingSwap(remoteId)
+                syncHotspotProfile()
                 sendPhoneStatus(force = true)
                 if (automaticClipboardEnabled && interactive) startBackgroundPolling()
                 drainQueuedShares()
@@ -513,9 +554,9 @@ class BinderClipService : Service() {
             }
 
             ACTION_REMOTE_HOTSPOT -> runServiceWork {
-                store.allowRemoteHotspot = rootAvailable && store.peer != null && intent?.getBooleanExtra("enabled", false) == true
-                sendPhoneStatus(force = true)
-                publishState()
+                val enabled = rootAvailable && store.peer != null && intent?.getBooleanExtra("enabled", false) == true
+                store.hotspotApproved = enabled
+                setHotspotSync(enabled)
             }
 
             ACTION_SET_BT_FALLBACK -> runServiceWork {
@@ -638,6 +679,7 @@ class BinderClipService : Service() {
             return
         }
         if (store.peer?.deviceId != info.deviceId || store.groupKey?.contentEquals(nextKey) != true) {
+            store.hotspotApproved = false
             store.allowRemoteHotspot = false
             macStatus = null
             pairingSwap.begin(
@@ -719,6 +761,7 @@ class BinderClipService : Service() {
     /** The Mac answered with its own identity: the WebSocket link is authenticated end to end. */
     private fun onPeerIdentified(id: String, name: String) {
         commitPairingSwap(id)
+        syncHotspotProfile()
         sendPhoneStatus(force = true)
         evaluateBluetooth()
         if (automaticClipboardEnabled && interactive) startBackgroundPolling()
@@ -1064,7 +1107,9 @@ class BinderClipService : Service() {
      */
     private fun applyClipboardAutomation() {
         if (stopping) return
+        val hadRoot = rootAvailable
         rootAvailable = RootClipboardBridge.isAvailable()
+        if (hadRoot != rootAvailable && (client.isConnected() || bluetoothLink?.isConnected() == true)) syncHotspotProfile()
         sendPhoneStatus()
         automaticClipboardEnabled = when {
             AppProfile.current.isDebug -> true
@@ -1243,7 +1288,7 @@ class BinderClipService : Service() {
             pendingSharedText = store.hasPendingSharedText(),
             members = members,
             macStatus = macStatus,
-            allowRemoteHotspot = rootAvailable && store.allowRemoteHotspot,
+            allowRemoteHotspot = rootAvailable && store.hotspotApproved && store.allowRemoteHotspot,
             rootAvailable = rootAvailable,
             automaticClipboardEnabled = automaticClipboardEnabled,
             shizukuCaptureActive = shizukuCapture?.active == true,
