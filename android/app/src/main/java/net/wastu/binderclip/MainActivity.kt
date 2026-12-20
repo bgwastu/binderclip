@@ -93,7 +93,7 @@ import net.wastu.binderclip.shizuku.ShizukuAccess
 
 class MainActivity : AppCompatActivity() {
     private var permissionRevision by mutableIntStateOf(0)
-    private var tabs by mutableStateOf(emptyList<MacPage>())
+    internal var tabs by mutableStateOf(emptyList<MacPage>())
     private var macTabReceiver by mutableStateOf<ResultReceiver?>(null)
     /** A pairing link from outside the app (browser, chat) waiting for the user to confirm. */
     private var pendingInvite by mutableStateOf<Pair<String, PairingInfo>?>(null)
@@ -854,7 +854,7 @@ private fun PairingConfirmDialog(info: PairingInfo, replacing: String?, onConfir
     )
 }
 
-private data class MacPage(val url: String, val title: String, val browser: String) {
+internal data class MacPage(val url: String, val title: String, val browser: String) {
     val domain = Uri.parse(url).host.orEmpty().removePrefix("www.")
 }
 
