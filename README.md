@@ -30,7 +30,7 @@ Pair the devices and join the phone’s secured hotspot once in macOS Wi-Fi sett
 - **Auto-join phone hotspot** in the Mac’s phone submenu selects one saved network. Enable tethering on the phone yourself. When Wi-Fi is idle the Mac tries after five seconds, then backs off to five minutes. It leaves an existing Wi-Fi connection alone.
 - **Let Mac start hotspot** in Android Settings appears with approved root access. This adds **Start & Join Hotspot** on the Mac. Select the saved network on first use. This action can switch networks and use mobile data. The request needs a working BinderClip link, including Bluetooth when offline.
 
-BinderClip stores the selected network name locally until unpairing. macOS keeps the password. The Mac must be awake. BinderClip respects system sleep and cannot wake a closed laptop remotely.
+BinderClip stores the selected network name locally until unpairing. If macOS fails to reuse its saved password, enter it once in the hotspot picker. BinderClip stores that optional password in the local Keychain for the selected phone and network and removes it on unpairing. The Mac must be awake. BinderClip respects system sleep and cannot wake a closed laptop remotely.
 
 The paired devices exchange battery level, charging state, network type and hotspot permission over their encrypted link. To detect internet loss, the Mac checks Apple’s captive portal endpoint on status refresh. Blocking that endpoint can cause an offline indication.
 

@@ -134,3 +134,4 @@
 "net_unknown" = "Unbekannt";
 "charging" = "Wird geladen";
 "battery" = "Batterie";
+"hotspot_password" = "Passwort im Schlüsselbund sichern (optional)";

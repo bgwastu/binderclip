@@ -134,3 +134,4 @@
 "net_unknown" = "Inconnu";
 "charging" = "En charge";
 "battery" = "Batterie";
+"hotspot_password" = "Mot de passe dans le trousseau (facultatif)";

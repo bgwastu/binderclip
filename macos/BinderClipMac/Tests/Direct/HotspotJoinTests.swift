@@ -2,6 +2,16 @@ import XCTest
 @testable import BinderClip
 
 final class HotspotJoinTests: XCTestCase {
+    func testJoinUsesStandardInputOnlyForExplicitPassword() throws {
+        let plain = HotspotJoin.joinCommand("en0", "Phone", nil)
+        XCTAssertEqual(plain.arguments, ["-setairportnetwork", "en0", "Phone"])
+        let value = Data(UUID().uuidString.utf8)
+        let secured = HotspotJoin.joinCommand("en0", "Phone", value)
+        XCTAssertEqual(secured.arguments, ["-setairportnetwork", "en0", "Phone", "-"])
+        let pipe = try XCTUnwrap(secured.standardInput as? Pipe)
+        XCTAssertTrue(pipe.fileHandleForReading.readDataToEndOfFile() == value + Data([10]))
+    }
+
     func testOnlySavedEntriesPreservingSpaces() {
         XCTAssertEqual(HotspotJoin.parseNetworks("Networks:\n\tPhone Wifi\n\t 家 \n"), ["Phone Wifi", " 家 "])
         XCTAssertTrue(HotspotJoin.parseNetworks("Command failed").isEmpty)

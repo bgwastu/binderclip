@@ -4,6 +4,7 @@ import Network
 
 /// Owned by the app delegate on the main queue. No monitor until explicitly enabled.
 final class HotspotJoin {
+    let credentials = HotspotCredential()
     private let defaults: UserDefaults
     private let key = "phone-hotspot"
     private var monitor: NWPathMonitor?
@@ -27,7 +28,7 @@ final class HotspotJoin {
     }
 
     // A user-initiated switch may leave the current network. Automatic retries never do.
-    func joinNow(_ network: String, completion: @escaping (Bool) -> Void) {
+    func joinNow(_ network: String, peer: String, completion: @escaping (Bool) -> Void) {
         cancelManual()
         cancelAttempts()
         if monitor?.currentPath.status == .unsatisfied { schedule(after: 15) }
@@ -38,6 +39,7 @@ final class HotspotJoin {
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 let wifi = CWWiFiClient.shared().interface()
                 let device = wifi?.interfaceName
+                let password = self?.credentials.read(peer: peer, network: network)
                 let saved = device.map { Self.savedNetworks(device: $0).contains(network) } ?? false
                 DispatchQueue.main.async {
                     guard let self, self.manualID == id else { return }
@@ -46,7 +48,7 @@ final class HotspotJoin {
                         completion(false)
                         return
                     }
-                    let join = Self.command(["-setairportnetwork", device, network])
+                    let join = Self.joinCommand(device, network, password)
                     self.manualProcess = join
                     // networksetup reports some association failures on stdout with exit code zero.
                     let output = Pipe()
@@ -161,17 +163,18 @@ final class HotspotJoin {
         delay = Self.nextDelay(delay)
         guard manualID == nil else { return }
         if let process, process.isRunning { process.terminate(); return }
-        guard checkID == nil, let target = defaults.dictionary(forKey: key)?["network"] as? String else { return }
+        guard checkID == nil, let owner = peerID, let target = defaults.dictionary(forKey: key)?["network"] as? String else { return }
         let id = UUID()
         checkID = id
         DispatchQueue.global(qos: .utility).async { [weak self, weak watcher = monitor] in
             let device = Self.idleInterface(for: target)
+            let password = device == nil ? nil : self?.credentials.read(peer: owner, network: target)
             DispatchQueue.main.async {
                 guard let self, self.checkID == id else { return }
                 self.checkID = nil
                 guard let device, let watcher, watcher === self.monitor,
                       watcher.currentPath.status == .unsatisfied, self.process?.isRunning != true else { return }
-                let join = Self.command(["-setairportnetwork", device, target])
+                let join = Self.joinCommand(device, target, password)
                 self.process = join
                 try? join.run()
                 EnergyCounters.add("hotspotAttempts")
@@ -185,6 +188,20 @@ final class HotspotJoin {
         let saved = savedNetworks(device: device).contains(target)
         return canAttempt(powered: wifi.powerOn(), active: wifi.serviceActive(),
                           associated: wifi.wlanChannel() != nil, saved: saved) ? device : nil
+    }
+
+    static func joinCommand(_ device: String, _ network: String, _ password: Data?) -> Process {
+        var arguments = ["-setairportnetwork", device, network]
+        if password != nil { arguments.append("-") }
+        let join = command(arguments)
+        if let password {
+            // A Wi-Fi password fits in the pipe before launch. Never put it in argv.
+            let pipe = Pipe()
+            pipe.fileHandleForWriting.write(password + Data([10]))
+            pipe.fileHandleForWriting.closeFile()
+            join.standardInput = pipe
+        }
+        return join
     }
 
     private static func command(_ arguments: [String]) -> Process {

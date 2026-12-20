@@ -134,3 +134,4 @@
 "net_unknown" = "不明";
 "charging" = "充電中";
 "battery" = "バッテリー";
+"hotspot_password" = "パスワードをキーチェーンに保存（任意）";

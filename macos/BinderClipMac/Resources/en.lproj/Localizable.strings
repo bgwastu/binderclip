@@ -134,3 +134,4 @@
 "net_unknown" = "Unknown";
 "charging" = "Charging";
 "battery" = "Battery";
+"hotspot_password" = "Password · Save in Keychain (optional)";

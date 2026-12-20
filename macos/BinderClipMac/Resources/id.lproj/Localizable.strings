@@ -134,3 +134,4 @@
 "net_unknown" = "Tidak diketahui";
 "charging" = "Mengisi daya";
 "battery" = "Baterai";
+"hotspot_password" = "Kata sandi · Simpan di Rantai Kunci (opsional)";

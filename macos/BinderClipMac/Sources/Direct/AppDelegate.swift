@@ -43,7 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
     private var peers: [Peer] = [] {
         didSet {
-            if oldValue.contains(where: { old in !peers.contains(where: { $0.id == old.id }) }) { hotspot.cancelManual() }
+            for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
+                hotspot.cancelManual()
+                hotspot.credentials.remove(peer: old.id)
+            }
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
             if let pendingHotspot, !peers.contains(where: { $0.id == pendingHotspot.peer }) {
                 self.pendingHotspot = nil
@@ -381,7 +384,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private func joinRequestedHotspot() {
         guard let pending = pendingHotspot, !waitingForUserWake else { return }
         pendingHotspot = nil
-        hotspot.joinNow(pending.network) { [weak self] ok in
+        hotspot.joinNow(pending.network, peer: pending.peer) { [weak self] ok in
             guard let self else { return }
             if ok {
                 self.hotspot.remember(pending.network, for: pending.peer)
@@ -437,7 +440,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26))
                 picker.addItems(withTitles: networks)
                 picker.selectItem(at: -1)
-                alert.accessoryView = picker
+                let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+                password.placeholderString = L10n.tr("hotspot_password")
+                let form = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 60))
+                picker.setFrameOrigin(NSPoint(x: 0, y: 32))
+                form.addSubview(picker)
+                form.addSubview(password)
+                alert.accessoryView = form
                 alert.buttons[0].isEnabled = false
                 self.hotspotEnableButton = alert.buttons[0]
                 picker.target = self
@@ -445,6 +454,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 NSApp.activate(ignoringOtherApps: true)
                 guard alert.runModal() == .alertFirstButtonReturn, let name = picker.titleOfSelectedItem,
                       !self.waitingForUserWake, self.peers.contains(where: { $0.id == id }) else { return }
+                if !password.stringValue.isEmpty {
+                    guard self.hotspot.credentials.save(password.stringValue, peer: id, network: name) else {
+                        self.hotspotFailed()
+                        return
+                    }
+                }
                 guard automatic else { self.requestHotspot(peer: id, network: name); return }
                 self.hotspot.select(peer: id, network: name)
                 self.hotspot.update(peers: self.peers)

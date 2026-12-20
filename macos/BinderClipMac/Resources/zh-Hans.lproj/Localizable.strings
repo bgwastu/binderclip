@@ -134,3 +134,4 @@
 "net_unknown" = "未知";
 "charging" = "充电中";
 "battery" = "电池";
+"hotspot_password" = "密码 · 存入钥匙串（可选）";
