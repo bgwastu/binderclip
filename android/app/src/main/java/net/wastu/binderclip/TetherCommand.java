@@ -16,6 +16,18 @@ public final class TetherCommand {
         Class<?> thread = Class.forName("android.app.ActivityThread");
         Object runtime = thread.getMethod("systemMain").invoke(null);
         Context system = (Context) thread.getMethod("getSystemContext").invoke(runtime);
+        if ("profile".equals(args[0]) && !BuildConfig.DEBUG) {
+            Object wifi = system.getSystemService(Context.WIFI_SERVICE);
+            Object config = wifi.getClass().getMethod("getSoftApConfiguration").invoke(wifi);
+            String name = (String) config.getClass().getMethod("getSsid").invoke(config);
+            String password = (String) config.getClass().getMethod("getPassphrase").invoke(config);
+            if (name == null || name.isEmpty() || password == null || password.length() < 8) System.exit(6);
+            java.util.Base64.Encoder encoder = java.util.Base64.getEncoder();
+            System.out.print(encoder.encodeToString(name.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    + ":" + encoder.encodeToString(password.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            System.out.flush();
+            System.exit(0);
+        }
         Object manager = system.getSystemService(Context.TETHERING_SERVICE);
         if (manager == null) System.exit(3);
 

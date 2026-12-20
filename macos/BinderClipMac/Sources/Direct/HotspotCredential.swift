@@ -41,3 +41,20 @@ struct HotspotCredential {
 
     func remove(peer: String) { SecItemDelete(query(peer) as CFDictionary) }
 }
+
+struct HotspotProfile {
+    let network: String
+    let password: String
+
+    init?(_ value: String) {
+        let fields = value.split(separator: ":", omittingEmptySubsequences: false)
+        guard fields.count == 2, let ssid = Data(base64Encoded: String(fields[0])),
+              (1...32).contains(ssid.count), let name = String(data: ssid, encoding: .utf8),
+              !name.hasPrefix("-"), !name.contains(where: { $0.isNewline || $0 == "\0" }),
+              let secret = Data(base64Encoded: String(fields[1])), (8...64).contains(secret.count),
+              let key = String(data: secret, encoding: .utf8),
+              !key.contains(where: { $0.isNewline || $0 == "\0" }) else { return nil }
+        network = name
+        password = key
+    }
+}

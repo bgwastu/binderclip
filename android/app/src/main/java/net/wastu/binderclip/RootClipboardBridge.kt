@@ -50,6 +50,26 @@ object RootClipboardBridge {
     }
 
     /** Invoke one fixed operation under Android’s system identity. No caller-supplied shell arguments. */
+    fun hotspotProfile(context: Context): String? {
+        if (AppProfile.current.isDebug) return null
+        val su = workingSu ?: return null
+        val apk = shellQuote(context.applicationInfo.sourceDir)
+        val cmd = "CLASSPATH=$apk app_process /system/bin net.wastu.binderclip.TetherCommand profile"
+        val process = runCatching {
+            ProcessBuilder(su, "1000", "-c", cmd).redirectError(java.io.File("/dev/null")).start()
+        }.getOrNull() ?: return null
+        return try {
+            if (!process.waitFor(8, java.util.concurrent.TimeUnit.SECONDS) || process.exitValue() != 0) return null
+            process.inputStream.bufferedReader().use { it.readText() }.takeIf {
+                it.matches(Regex("[A-Za-z0-9+/=]{4,44}:[A-Za-z0-9+/=]{12,88}"))
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
+    }
+
     fun startHotspot(context: Context): Boolean {
         if (AppProfile.current.isDebug || !isAvailable()) return false
         val su = workingSu ?: return false
