@@ -85,7 +85,8 @@ class AppUpdater(
         if (!force) synchronized(Companion) {
             if (lastCheckMs != 0L && now - lastCheckMs < AUTO_CHECK_INTERVAL_MS) return@withContext lastResult
         }
-        val latest = source.checkLatestRelease()?.takeIf { isNewer(it.versionName, currentVersionName()) }
+        val release = source.checkLatestRelease() ?: throw java.io.IOException("Release unavailable")
+        val latest = release.takeIf { isNewer(it.versionName, currentVersionName()) }
         synchronized(Companion) { lastCheckMs = now; lastResult = latest }
         latest
     }

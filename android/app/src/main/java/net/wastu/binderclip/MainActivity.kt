@@ -24,19 +24,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.LaptopMac
@@ -47,16 +49,13 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -80,7 +79,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -408,13 +406,20 @@ internal fun BinderClipScreen(
     val upToDateMessage = stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME)
     val updateErrorMessage = stringResource(R.string.update_error)
 
+    var checkingUpdates by remember { mutableStateOf(false) }
+
     fun checkUpdates(manual: Boolean = false) {
+        if (checkingUpdates) return
+        checkingUpdates = true
         updateScope.launch {
-            val release = updater.checkForUpdate(force = manual)
-            if (release != null) {
-                availableUpdate = release
-            } else if (manual) {
-                Toast.makeText(context, upToDateMessage, Toast.LENGTH_SHORT).show()
+            try {
+                val release = updater.checkForUpdate(force = manual)
+                if (release != null) availableUpdate = release
+                else if (manual) Toast.makeText(context, upToDateMessage, Toast.LENGTH_SHORT).show()
+            } catch (_: java.io.IOException) {
+                if (manual) Toast.makeText(context, updateErrorMessage, Toast.LENGTH_SHORT).show()
+            } finally {
+                checkingUpdates = false
             }
         }
     }
@@ -473,6 +478,7 @@ internal fun BinderClipScreen(
                             onRequestBluetooth = onRequestBluetooth,
                             onOpenSetup = { showSetup = true },
                             onShowLogs = { showLogs = true },
+                            checkingUpdates = checkingUpdates,
                             onCheckUpdates = { checkUpdates(manual = true) },
                         )
                     }
@@ -481,17 +487,10 @@ internal fun BinderClipScreen(
         }
     }
 
-    // ModalBottomSheet for paired device options (eliminates nested alert dialogs)
     selectedDevice?.let { target ->
-        val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-        ModalBottomSheet(
-            onDismissRequest = { selectedDevice = null },
-            sheetState = sheetState,
-            shape = MaterialTheme.shapes.extraLarge,
-            dragHandle = { BottomSheetDefaults.DragHandle() },
-        ) {
+        SettingsSheet(onDismiss = { selectedDevice = null }) {
             DeviceDetailsBottomSheet(
-                device = target,
+                device = state.peer?.takeIf { it.deviceId == target.deviceId } ?: target,
                 state = state,
                 onRename = { newName ->
                     onUpdateDeviceName(target.deviceId, newName)
@@ -516,7 +515,7 @@ internal fun BinderClipScreen(
             }
         }
         val displayedEvents = remember(filteredEvents) { filteredEvents.takeLast(500).asReversed() }
-        val logScroll = rememberScrollState()
+        val timeFormat = remember { DateFormat.getTimeInstance(DateFormat.MEDIUM) }
         if (confirmClearLogs) {
             AlertDialog(
                 onDismissRequest = { confirmClearLogs = false },
@@ -533,111 +532,104 @@ internal fun BinderClipScreen(
                 },
             )
         }
-        AlertDialog(
-            onDismissRequest = { showLogs = false },
-            title = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(stringResource(R.string.logs_title, filteredEvents.size))
-                    IconButton(onClick = { confirmClearLogs = true }) {
-                        Icon(
-                            Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(R.string.clear),
-                        )
+        SettingsSheet(onDismiss = { showLogs = false }) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    SectionTitle(stringResource(R.string.logs_title, filteredEvents.size))
+                    IconButton(enabled = diagnosticEvents.isNotEmpty(), onClick = { confirmClearLogs = true }) {
+                        Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.clear))
                     }
                 }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = logQuery,
-                        onValueChange = { logQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text(stringResource(R.string.logs_search_placeholder), style = MaterialTheme.typography.bodyMedium) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search)) },
-                        trailingIcon = {
-                            if (logQuery.isNotEmpty()) {
-                                IconButton(onClick = { logQuery = "" }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear))
+                OutlinedTextField(
+                    value = logQuery,
+                    onValueChange = { logQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.logs_search_placeholder), style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search)) },
+                    trailingIcon = {
+                        if (logQuery.isNotEmpty()) {
+                            IconButton(onClick = { logQuery = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.clear))
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                ) {
+                    FilterChip(
+                        selected = selectedFilter == null,
+                        onClick = { selectedFilter = null },
+                        label = { Text(stringResource(R.string.filter_all)) },
+                    )
+                    FilterChip(
+                        selected = selectedFilter == DiagnosticLevel.Info,
+                        onClick = {
+                            selectedFilter =
+                                if (selectedFilter == DiagnosticLevel.Info) null else DiagnosticLevel.Info
+                        },
+                        label = { Text(stringResource(R.string.filter_info)) },
+                    )
+                    FilterChip(
+                        selected = selectedFilter == DiagnosticLevel.Warning,
+                        onClick = {
+                            selectedFilter =
+                                if (selectedFilter == DiagnosticLevel.Warning) null else DiagnosticLevel.Warning
+                        },
+                        label = { Text(stringResource(R.string.filter_warning)) },
+                    )
+                    FilterChip(
+                        selected = selectedFilter == DiagnosticLevel.Error,
+                        onClick = {
+                            selectedFilter =
+                                if (selectedFilter == DiagnosticLevel.Error) null else DiagnosticLevel.Error
+                        },
+                        label = { Text(stringResource(R.string.filter_error)) },
+                    )
+                }
+                if (filteredEvents.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(140.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            if (logQuery.isBlank()) stringResource(R.string.no_events_yet) else stringResource(R.string.no_matching_events),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        items(displayedEvents.size) { index ->
+                            val event = displayedEvents[index]
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                shape = RoundedCornerShape(
+                                    topStart = if (index == 0) 24.dp else 4.dp,
+                                    topEnd = if (index == 0) 24.dp else 4.dp,
+                                    bottomStart = if (index == displayedEvents.lastIndex) 24.dp else 4.dp,
+                                    bottomEnd = if (index == displayedEvents.lastIndex) 24.dp else 4.dp,
+                                ),
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    Text(timeFormat.format(Date(event.timestamp)), style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(event.message, style = MaterialTheme.typography.bodyMedium,
+                                        color = if (event.level == DiagnosticLevel.Error) MaterialTheme.colorScheme.error
+                                            else MaterialTheme.colorScheme.onSurface)
                                 }
                             }
-                        },
-                        singleLine = true,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        FilterChip(
-                            selected = selectedFilter == null,
-                            onClick = { selectedFilter = null },
-                            label = { Text(stringResource(R.string.filter_all)) },
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DiagnosticLevel.Info,
-                            onClick = {
-                                selectedFilter =
-                                    if (selectedFilter == DiagnosticLevel.Info) null else DiagnosticLevel.Info
-                            },
-                            label = { Text(stringResource(R.string.filter_info)) },
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DiagnosticLevel.Warning,
-                            onClick = {
-                                selectedFilter =
-                                    if (selectedFilter == DiagnosticLevel.Warning) null else DiagnosticLevel.Warning
-                            },
-                            label = { Text(stringResource(R.string.filter_warning)) },
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DiagnosticLevel.Error,
-                            onClick = {
-                                selectedFilter =
-                                    if (selectedFilter == DiagnosticLevel.Error) null else DiagnosticLevel.Error
-                            },
-                            label = { Text(stringResource(R.string.filter_error)) },
-                        )
-                    }
-                    if (filteredEvents.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(140.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                if (logQuery.isBlank()) stringResource(R.string.no_events_yet) else stringResource(R.string.no_matching_events),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(360.dp)
-                                .verticalScroll(logScroll),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            displayedEvents.forEach { event ->
-                                Text(
-                                    "${
-                                        DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(event.timestamp))
-                                    } - ${event.message}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = when (event.level) {
-                                        DiagnosticLevel.Error -> MaterialTheme.colorScheme.error
-                                        DiagnosticLevel.Warning -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        DiagnosticLevel.Info -> MaterialTheme.colorScheme.onSurface
-                                    },
-                                )
-                            }
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { showLogs = false }) { Text(stringResource(R.string.close)) } },
-        )
+            }
+        }
     }
     availableUpdate?.let { release ->
         AlertDialog(
@@ -707,6 +699,19 @@ internal fun BinderClipScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
+    ) {
+        Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) { content() }
+    }
+}
+
 @Composable
 private fun DeviceDetailsBottomSheet(
     device: RememberedPeer,
@@ -714,114 +719,64 @@ private fun DeviceDetailsBottomSheet(
     onRename: (String) -> Unit,
     onUnpair: () -> Unit,
 ) {
-    var renameInput by remember { mutableStateOf(device.name) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        // Device Title Header
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        if (device.platform == "macOS") Icons.Outlined.LaptopMac else Icons.Outlined.Android,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp),
-                    )
+    var renameInput by remember(device.deviceId) { mutableStateOf(device.name) }
+    var confirmUnpair by remember(device.deviceId) { mutableStateOf(false) }
+    if (confirmUnpair) {
+        AlertDialog(
+            onDismissRequest = { confirmUnpair = false },
+            title = { Text(stringResource(R.string.unpair_device)) },
+            text = { Text(device.name) },
+            confirmButton = {
+                TextButton(onClick = onUnpair) {
+                    Text(stringResource(R.string.unpair_device), color = MaterialTheme.colorScheme.error)
                 }
-            }
-            Column {
-                Text(
-                    device.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    if (device.connected) stringResource(R.string.status_connected) else stringResource(R.string.offline),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmUnpair = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+    val route = if (!device.connected) R.string.offline else when (state.transportType) {
+        TransportType.BLUETOOTH -> R.string.status_connected_bluetooth
+        TransportType.MESH -> R.string.status_connected_mesh
+        TransportType.LAN -> R.string.status_connected_lan
+        TransportType.NONE -> R.string.status_connected
+    }
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionTitle(stringResource(R.string.device_details))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                colors = groupedListColors(),
+                leadingContent = { Icon(Icons.Outlined.LaptopMac, null) },
+                supportingContent = {
+                    Column {
+                        Text(stringResource(route))
+                        if (device.host.isNotBlank() && state.transportType != TransportType.BLUETOOTH) {
+                            Text(stringResource(R.string.ip_label, device.host))
+                        }
+                    }
+                },
+            ) { Text(device.name) }
+            SegmentedListItem(
+                onClick = { confirmUnpair = true },
+                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                colors = groupedListColors(),
+                leadingContent = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
+            ) { Text(stringResource(R.string.unpair_device), color = MaterialTheme.colorScheme.error) }
         }
-
-        HorizontalDivider()
-
-        // Connection Details block
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.device_details),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            val transportLabel = if (device.connected) {
-                when (state.transportType) {
-                    TransportType.BLUETOOTH -> stringResource(R.string.status_connected_bluetooth)
-                    TransportType.MESH -> stringResource(R.string.status_connected_mesh)
-                    TransportType.LAN -> stringResource(R.string.status_connected_lan)
-                    TransportType.NONE -> stringResource(R.string.status_connected)
-                }
-            } else stringResource(R.string.offline)
-            Text(
-                transportLabel,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            val ipText = if (device.connected && state.transportType == TransportType.BLUETOOTH) {
-                stringResource(R.string.transport_bt_label)
-            } else {
-                stringResource(R.string.ip_label, device.host.takeIf { it.isNotBlank() } ?: stringResource(R.string.ip_unavailable))
+        OutlinedTextField(
+            value = renameInput,
+            onValueChange = { renameInput = it },
+            label = { Text(stringResource(R.string.device_rename_title)) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (renameInput.isNotBlank() && renameInput.trim() != device.name) {
+            Button(onClick = { onRename(renameInput.trim()) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.save))
             }
-            Text(
-                ipText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        HorizontalDivider()
-
-        // Inline Rename
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = renameInput,
-                onValueChange = { renameInput = it },
-                label = { Text(stringResource(R.string.device_rename_title)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (renameInput.isNotBlank() && renameInput.trim() != device.name) {
-                Button(
-                    onClick = { onRename(renameInput.trim()) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.save))
-                }
-            }
-        }
-
-        // Direct Unpair action
-        OutlinedButton(
-            onClick = onUnpair,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
-        ) {
-            Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.unpair_device))
         }
     }
 }

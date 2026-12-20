@@ -245,6 +245,7 @@ internal fun SettingsScreen(
     onRequestBluetooth: () -> Unit,
     onOpenSetup: () -> Unit,
     onShowLogs: () -> Unit,
+    checkingUpdates: Boolean,
     onCheckUpdates: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -327,7 +328,7 @@ internal fun SettingsScreen(
                     trailingContent = { Icon(if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null) }
                 ) { Text(stringResource(R.string.about_app)) }
                 if (expanded) {
-                    SettingsAction(Icons.Rounded.SystemUpdate, R.string.update_check, onCheckUpdates, 0, 2)
+                    SettingsAction(Icons.Rounded.SystemUpdate, R.string.update_check, onCheckUpdates, 0, 2, loading = checkingUpdates)
                     SettingsAction(Icons.Rounded.Description, R.string.show_logs, onShowLogs, 1, 2)
                 }
             }
@@ -381,11 +382,17 @@ private fun SettingsAction(
     index: Int,
     count: Int,
     @StringRes summary: Int? = null,
+    loading: Boolean = false,
 ) = SegmentedListItem(
+    enabled = !loading,
     onClick = onClick,
     shapes = ListItemDefaults.segmentedShapes(index, count),
     colors = groupedListColors(),
     leadingContent = { Icon(icon, null) },
-    trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+    trailingContent = {
+        if (loading) androidx.compose.material3.CircularProgressIndicator(
+            modifier = Modifier.size(22.dp), strokeWidth = 2.dp,
+        ) else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+    },
     supportingContent = summary?.let { { Text(stringResource(it)) } },
 ) { Text(stringResource(label)) }
