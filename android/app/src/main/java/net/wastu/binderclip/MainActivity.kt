@@ -1,6 +1,9 @@
 package net.wastu.binderclip
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -719,7 +722,34 @@ private fun DeviceDetailsBottomSheet(
     onRename: (String) -> Unit,
     onUnpair: () -> Unit,
 ) {
-    var renameInput by remember(device.deviceId) { mutableStateOf(device.name) }
+    var editingName by remember(device.deviceId) { mutableStateOf(false) }
+    if (editingName) {
+        var name by remember { mutableStateOf(device.name) }
+        val focus = remember { FocusRequester() }
+        AlertDialog(
+            onDismissRequest = { editingName = false },
+            title = { Text(stringResource(R.string.device_rename_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                LaunchedEffect(Unit) { focus.requestFocus() }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank() && name.trim() != device.name,
+                    onClick = { onRename(name.trim()) },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingName = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     var confirmUnpair by remember(device.deviceId) { mutableStateOf(false) }
     if (confirmUnpair) {
         AlertDialog(
@@ -749,6 +779,11 @@ private fun DeviceDetailsBottomSheet(
                 shapes = ListItemDefaults.segmentedShapes(0, 2),
                 colors = groupedListColors(),
                 leadingContent = { Icon(Icons.Outlined.LaptopMac, null) },
+                trailingContent = {
+                    IconButton(onClick = { editingName = true }) {
+                        Icon(Icons.Outlined.Edit, stringResource(R.string.device_rename_title))
+                    }
+                },
                 supportingContent = {
                     Column {
                         Text(stringResource(route))
@@ -764,19 +799,6 @@ private fun DeviceDetailsBottomSheet(
                 colors = groupedListColors(),
                 leadingContent = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
             ) { Text(stringResource(R.string.unpair_device), color = MaterialTheme.colorScheme.error) }
-        }
-        OutlinedTextField(
-            value = renameInput,
-            onValueChange = { renameInput = it },
-            label = { Text(stringResource(R.string.device_rename_title)) },
-            singleLine = true,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (renameInput.isNotBlank() && renameInput.trim() != device.name) {
-            Button(onClick = { onRename(renameInput.trim()) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.save))
-            }
         }
     }
 }
