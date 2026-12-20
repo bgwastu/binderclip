@@ -2,7 +2,7 @@
 
 # Test BinderClip on your devices
 
-[Mac download](https://github.com/bgwastu/binderclip/releases/download/v1.25.0/BinderClip-1.25.0.dmg) | [Android download](https://github.com/bgwastu/binderclip/releases/download/v1.25.0/BinderClip-1.25.0.apk) | [Debug setup](TESTING.md)
+[Downloads](https://github.com/bgwastu/binderclip/releases/latest) | [Debug setup](TESTING.md)
 
 The downloads are for everyday use. The tests use separate debug builds on one Mac and one Android phone.
 

@@ -16,6 +16,7 @@ BinderClip runs on Apple Silicon Macs with macOS 13+ and phones with Android 12+
 Pair one phone with one Mac. Choose **Add Device** in the Mac menu bar and scan the QR code in BinderClip on Android. Automatic copying from Android requires root or [Shizuku](https://shizuku.rikka.app/). Manual sharing works without either.
 
 <p>
+  <img src="assets/mac-menu.png" alt="BinderClip in the Mac menu bar" width="360">
   <img src="assets/android-home.png" alt="BinderClip connected to a Mac" width="220">
   <img src="assets/android-tabs.png" alt="Mac tabs on Android with example pages" width="220">
 </p>
