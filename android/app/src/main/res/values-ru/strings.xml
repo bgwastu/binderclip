@@ -170,8 +170,8 @@
     <string name="dashboard">Главная</string>
     <string name="about_app">О приложении</string>
     <string name="welcome">Один буфер обмена для Mac и Android.</string>
-    <string name="remote_hotspot">Разрешить Mac включать точку доступа</string>
-    <string name="remote_hotspot_hint">Использует мобильный интернет</string>
+    <string name="remote_hotspot">Автоподключение к точке доступа</string>
+    <string name="remote_hotspot_hint">Передаёт данные для подключения сопряжённому Mac и разрешает ему включать точку доступа. Возможен расход трафика.</string>
     <string name="enable_copy">Включить автокопирование</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

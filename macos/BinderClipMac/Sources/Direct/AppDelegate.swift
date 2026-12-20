@@ -351,14 +351,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         if let text = pendingSharedTexts.first, clipboard.copyReceived(text) { pendingSharedTexts.removeFirst() }
     }
 
-    private weak var hotspotEnableButton: NSButton?
-    @objc private func selectHotspotNetwork(_ picker: NSPopUpButton) {
-        hotspotEnableButton?.isEnabled = picker.indexOfSelectedItem >= 0
+    private func receiveHotspotProfile(_ value: String, peer: String) {
+        guard peers.contains(where: { $0.id == peer && $0.platform == "Android" }) else { return }
+        if value == "approval" {
+            ToastHUD.shared.show(message: L10n.tr("hotspot_approval"), icon: "smartphone")
+            return
+        }
+        if ["off", "locked", "failed"].contains(value) {
+            if hotspot.peerID == peer { hotspot.disable() }
+            if pendingHotspot?.peer == peer { pendingHotspot = nil }
+            hotspot.remember(nil, for: peer)
+            hotspot.credentials.remove(peer: peer)
+            if value == "failed" { hotspotFailed() }
+        } else {
+            guard let profile = HotspotProfile(value) else { return }
+            guard hotspot.credentials.save(profile.password, peer: peer, network: profile.network) else {
+                transport.sendDeviceControl("hotspot_toggle", value: "0", to: peer)
+                hotspotFailed()
+                return
+            }
+            if hotspot.peerID != peer || hotspot.rememberedNetwork(for: peer) != profile.network {
+                if let old = hotspot.peerID, old != peer {
+                    transport.sendDeviceControl("hotspot_toggle", value: "0", to: old)
+                    hotspot.credentials.remove(peer: old)
+                }
+                hotspot.select(peer: peer, network: profile.network)
+                hotspot.update(peers: peers)
+            }
+        }
+        scheduleStateRefresh()
     }
 
     private func receiveControl(peer: String, type: String, value: String) {
         guard !waitingForUserWake else { return }
-        if type == "device_status", let state = DeviceStatus(wire: value) {
+        if type == "hotspot_profile" {
+            receiveHotspotProfile(value, peer: peer)
+        } else if type == "device_status", let state = DeviceStatus(wire: value) {
             let previous = phoneStatus.updateValue(state, forKey: peer)
             if previous != state {
                 scheduleStateRefresh()
@@ -419,58 +447,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         guard let id = sender.representedObject as? String else { return }
         if let network = hotspot.rememberedNetwork(for: id) {
             requestHotspot(peer: id, network: network)
-        } else { chooseHotspot(id, automatic: false) }
+        } else { hotspotFailed() }
     }
 
     @objc private func toggleHotspot(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
-        if hotspot.peerID == id {
-            hotspot.disable()
-            scheduleStateRefresh()
-            return
-        }
-        chooseHotspot(id, automatic: true)
-    }
-
-    private func chooseHotspot(_ id: String, automatic: Bool) {
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let networks = HotspotJoin.savedNetworks()
-            DispatchQueue.main.async { [weak self] in
-                guard let self, !self.waitingForUserWake else { return }
-                let alert = NSAlert()
-                alert.messageText = L10n.tr(automatic ? "hotspot_join" : "hotspot_connect")
-                alert.informativeText = L10n.tr(automatic ? "hotspot_help" : "hotspot_choose")
-                alert.addButton(withTitle: L10n.tr(automatic ? "hotspot_enable" : "hotspot_connect"))
-                alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
-                let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26))
-                picker.addItems(withTitles: networks)
-                picker.selectItem(at: -1)
-                let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-                password.placeholderString = L10n.tr("hotspot_password")
-                let form = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 60))
-                picker.setFrameOrigin(NSPoint(x: 0, y: 32))
-                form.addSubview(picker)
-                form.addSubview(password)
-                alert.accessoryView = form
-                alert.buttons[0].isEnabled = false
-                self.hotspotEnableButton = alert.buttons[0]
-                picker.target = self
-                picker.action = #selector(selectHotspotNetwork(_:))
-                NSApp.activate(ignoringOtherApps: true)
-                guard alert.runModal() == .alertFirstButtonReturn, let name = picker.titleOfSelectedItem,
-                      !self.waitingForUserWake, self.peers.contains(where: { $0.id == id }) else { return }
-                if !password.stringValue.isEmpty {
-                    guard self.hotspot.credentials.save(password.stringValue, peer: id, network: name) else {
-                        self.hotspotFailed()
-                        return
-                    }
-                }
-                guard automatic else { self.requestHotspot(peer: id, network: name); return }
-                self.hotspot.select(peer: id, network: name)
-                self.hotspot.update(peers: self.peers)
-                self.scheduleStateRefresh()
-            }
-        }
+        transport.sendDeviceControl("hotspot_toggle", value: hotspot.peerID == id ? "0" : "1", to: id)
     }
 
     @objc private func togglePairedDevicesOpenTabs() {
@@ -591,11 +573,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             submenu.addItem(entry)
         }
         if peer.platform == "Android" {
-            if peer.connected && phoneStatus[peer.id]?.hotspot == true {
+            if peer.connected && hotspot.peerID == peer.id && phoneStatus[peer.id]?.hotspot == true {
                 action(L10n.tr("hotspot_connect"), #selector(connectHotspot(_:)))
                 submenu.items.last?.image = NSImage(systemSymbolName: "personalhotspot", accessibilityDescription: nil)
             }
-            action(L10n.tr("hotspot_join"), #selector(toggleHotspot(_:)))
+            action(L10n.tr("hotspot_join"), #selector(toggleHotspot(_:)), enabled: peer.connected)
             submenu.items.last?.state = hotspot.peerID == peer.id ? .on : .off
         }
         submenu.addItem(.separator())

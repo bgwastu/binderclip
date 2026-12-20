@@ -170,8 +170,8 @@
     <string name="dashboard">Tableau de bord</string>
     <string name="about_app">À propos</string>
     <string name="welcome">Un presse-papiers pour votre Mac et Android.</string>
-    <string name="remote_hotspot">Autoriser le Mac à activer le partage de connexion</string>
-    <string name="remote_hotspot_hint">Utilise les données mobiles</string>
+    <string name="remote_hotspot">Connexion automatique au partage</string>
+    <string name="remote_hotspot_hint">Partage les identifiants avec le Mac jumelé et l’autorise à activer le partage. Données mobiles possibles.</string>
     <string name="enable_copy">Activer la copie automatique</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

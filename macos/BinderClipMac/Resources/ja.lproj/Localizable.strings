@@ -116,12 +116,9 @@
 "shared_text_ready" = "共有テキストをコピーできます";
 "clipboard_copy_shared" = "共有テキストをコピー";
 "hotspot_join" = "スマートフォンのテザリングに自動接続";
-"hotspot_enable" = "有効にする";
-"hotspot_help" = "保存済みのネットワークを選択します。Wi-Fi未接続時に接続します。通信料がかかる場合があります。";
 "about_app" = "このアプリについて";
 "share_error" = "テキストを送信待ちにできませんでした。";
 "hotspot_connect" = "テザリングを開始して接続";
-"hotspot_choose" = "スマホの保存済みWi-Fiを選択します。ネットワークが切り替わり、モバイルデータを使用する場合があります。";
 "hotspot_failed" = "接続できませんでした";
 "hotspot_connected" = "接続しました";
 "hotspot_starting" = "テザリング開始中…";
@@ -134,4 +131,4 @@
 "net_unknown" = "不明";
 "charging" = "充電中";
 "battery" = "バッテリー";
-"hotspot_password" = "パスワードをキーチェーンに保存（任意）";
+"hotspot_approval" = "先にAndroidのBinderClipで自動接続を有効にしてください";

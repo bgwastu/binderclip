@@ -116,12 +116,9 @@
 "shared_text_ready" = "Texte partagé prêt à être copié";
 "clipboard_copy_shared" = "Copier le texte partagé";
 "hotspot_join" = "Connexion automatique au partage de connexion";
-"hotspot_enable" = "Activer";
-"hotspot_help" = "Choisissez un réseau enregistré. Le Mac le rejoint si le Wi-Fi est libre. Des frais peuvent s’appliquer.";
 "about_app" = "À propos";
 "share_error" = "Impossible de mettre le texte en attente.";
 "hotspot_connect" = "Activer et rejoindre le partage de connexion";
-"hotspot_choose" = "Choisissez le Wi-Fi enregistré du téléphone. Le Mac peut changer de réseau et utiliser des données mobiles.";
 "hotspot_failed" = "Échec de connexion";
 "hotspot_connected" = "Partage de connexion établi";
 "hotspot_starting" = "Activation du partage…";
@@ -134,4 +131,4 @@
 "net_unknown" = "Inconnu";
 "charging" = "En charge";
 "battery" = "Batterie";
-"hotspot_password" = "Mot de passe dans le trousseau (facultatif)";
+"hotspot_approval" = "Activez d’abord la connexion automatique sur Android";

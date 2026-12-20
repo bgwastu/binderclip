@@ -116,12 +116,9 @@
 "shared_text_ready" = "Teks yang dibagikan siap disalin";
 "clipboard_copy_shared" = "Salin Teks yang Dibagikan";
 "hotspot_join" = "Otomatis sambungkan ke hotspot ponsel";
-"hotspot_enable" = "Aktifkan";
-"hotspot_help" = "Pilih hotspot tersimpan. Mac tersambung saat Wi-Fi menganggur. Biaya data dapat berlaku.";
 "about_app" = "Tentang";
 "share_error" = "Tidak dapat memasukkan teks ke antrean.";
 "hotspot_connect" = "Nyalakan & sambungkan hotspot";
-"hotspot_choose" = "Pilih Wi-Fi ponsel yang tersimpan. Jaringan dapat beralih dan memakai data seluler.";
 "hotspot_failed" = "Gagal tersambung ke hotspot";
 "hotspot_connected" = "Tersambung ke hotspot";
 "hotspot_starting" = "Menyalakan hotspot…";
@@ -134,4 +131,4 @@
 "net_unknown" = "Tidak diketahui";
 "charging" = "Mengisi daya";
 "battery" = "Baterai";
-"hotspot_password" = "Kata sandi · Simpan di Rantai Kunci (opsional)";
+"hotspot_approval" = "Aktifkan sambungan otomatis di BinderClip Android dahulu";

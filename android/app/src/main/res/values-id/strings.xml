@@ -170,8 +170,8 @@
     <string name="dashboard">Dasbor</string>
     <string name="about_app">Tentang</string>
     <string name="welcome">Satu papan klip untuk Mac dan Android Anda.</string>
-    <string name="remote_hotspot">Izinkan Mac menyalakan hotspot</string>
-    <string name="remote_hotspot_hint">Menggunakan data seluler</string>
+    <string name="remote_hotspot">Otomatis sambung ke hotspot</string>
+    <string name="remote_hotspot_hint">Bagikan akses hotspot ke Mac yang dipasangkan dan izinkan Mac menyalakannya. Bisa memakai data seluler.</string>
     <string name="enable_copy">Aktifkan salin otomatis</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

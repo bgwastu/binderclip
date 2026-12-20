@@ -25,12 +25,12 @@ Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and hu
 
 ### Phone hotspot
 
-Pair the devices and join the phone’s secured hotspot once in macOS Wi-Fi settings. Leave Wi-Fi on. Both options start off.
+Pair the devices and enable **Auto-join phone hotspot** in Android Settings on a rooted phone. This grants the paired Mac permission to start tethering and receive the secured hotspot’s name and password over the encrypted connection. Both devices start with auto-join off. The Mac stores the password in Keychain. No network picker or initial Wi-Fi connection is needed.
 
-- **Auto-join phone hotspot** in the Mac’s phone submenu selects one saved network. Enable tethering on the phone yourself. When Wi-Fi is idle the Mac tries after five seconds, then backs off to five minutes. It leaves an existing Wi-Fi connection alone.
-- **Let Mac start hotspot** in Android Settings appears with approved root access. This adds **Start & Join Hotspot** on the Mac. Select the saved network on first use. This action can switch networks and use mobile data. The request needs a working BinderClip link, including Bluetooth when offline.
+- The Mac’s **Auto-join phone hotspot** checkmark follows Android. Turning it off on the Mac pauses both sides. Turning it off on Android also revokes approval, so enable it on Android again to grant access. Changes made on the phone while disconnected sync on reconnection.
+- With Wi-Fi on and idle, the Mac tries to join the phone’s hotspot when available. It leaves an existing connection alone. **Start & Join Hotspot** explicitly switches networks and can use mobile data. This request requires a live BinderClip link, including Bluetooth when offline.
 
-BinderClip stores the selected network name locally until unpairing. If macOS fails to reuse its saved password, enter it once in the hotspot picker. BinderClip stores that optional password in the local Keychain for the selected phone and network and removes it on unpairing. The Mac must be awake. BinderClip respects system sleep and cannot wake a closed laptop remotely.
+BinderClip removes its saved credentials on disable or unpair. macOS may separately remember networks it has joined. The Mac must be awake.
 
 The paired devices exchange battery level, charging state, network type and hotspot permission over their encrypted link. To detect internet loss, the Mac checks Apple’s captive portal endpoint on status refresh. Blocking that endpoint can cause an offline indication.
 

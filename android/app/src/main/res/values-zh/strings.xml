@@ -170,8 +170,8 @@
     <string name="dashboard">主页</string>
     <string name="about_app">关于</string>
     <string name="welcome">在 Mac 和 Android 之间共享剪贴板。</string>
-    <string name="remote_hotspot">允许 Mac 开启热点</string>
-    <string name="remote_hotspot_hint">使用移动数据</string>
+    <string name="remote_hotspot">自动加入手机热点</string>
+    <string name="remote_hotspot_hint">与已配对的 Mac 共享热点凭据并允许其开启热点。可能会使用移动数据。</string>
     <string name="enable_copy">启用自动复制</string>
     <string name="wifi">无线局域网</string>
     <string name="wired">以太网</string>

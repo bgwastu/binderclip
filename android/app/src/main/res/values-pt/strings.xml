@@ -170,8 +170,8 @@
     <string name="dashboard">Painel</string>
     <string name="about_app">Sobre</string>
     <string name="welcome">Uma área de transferência para Mac e Android.</string>
-    <string name="remote_hotspot">Permitir que o Mac ative o hotspot</string>
-    <string name="remote_hotspot_hint">Usa dados móveis</string>
+    <string name="remote_hotspot">Conectar ao ponto de acesso automaticamente</string>
+    <string name="remote_hotspot_hint">Compartilha a senha com o Mac pareado e permite que ele ative o ponto de acesso. Pode usar dados móveis.</string>
     <string name="enable_copy">Ativar cópia automática</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">Ethernet</string>

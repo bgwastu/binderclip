@@ -170,8 +170,8 @@
     <string name="dashboard">ダッシュボード</string>
     <string name="about_app">このアプリについて</string>
     <string name="welcome">Mac と Android でクリップボードを共有。</string>
-    <string name="remote_hotspot">Mac からテザリングを開始</string>
-    <string name="remote_hotspot_hint">モバイルデータを使用</string>
+    <string name="remote_hotspot">テザリングに自動接続</string>
+    <string name="remote_hotspot_hint">ペアリング済みのMacに接続情報を共有し、テザリングの開始を許可します。モバイル通信を使用する場合があります。</string>
     <string name="enable_copy">自動コピーを有効にする</string>
     <string name="wifi">Wi-Fi</string>
     <string name="wired">有線LAN</string>

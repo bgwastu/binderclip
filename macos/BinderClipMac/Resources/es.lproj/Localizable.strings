@@ -116,12 +116,9 @@
 "shared_text_ready" = "Texto compartido listo para copiar";
 "clipboard_copy_shared" = "Copiar texto compartido";
 "hotspot_join" = "Conectarse automáticamente al punto de acceso";
-"hotspot_enable" = "Activar";
-"hotspot_help" = "Elige un punto guardado. El Mac se conecta cuando el Wi-Fi está libre. Puede haber cargos.";
 "about_app" = "Acerca de";
 "share_error" = "No se pudo poner el texto en cola.";
 "hotspot_connect" = "Activar y conectar al punto de acceso";
-"hotspot_choose" = "Elige la red guardada del teléfono. Puede cambiar de red y consumir datos móviles.";
 "hotspot_failed" = "Error al conectar";
 "hotspot_connected" = "Punto de acceso conectado";
 "hotspot_starting" = "Activando punto de acceso…";
@@ -134,4 +131,4 @@
 "net_unknown" = "Desconocido";
 "charging" = "Cargando";
 "battery" = "Batería";
-"hotspot_password" = "Guardar contraseña en el llavero (opcional)";
+"hotspot_approval" = "Activa primero la conexión automática en BinderClip para Android";

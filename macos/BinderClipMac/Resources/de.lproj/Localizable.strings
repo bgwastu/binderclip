@@ -116,12 +116,9 @@
 "shared_text_ready" = "Geteilter Text kann kopiert werden";
 "clipboard_copy_shared" = "Geteilten Text kopieren";
 "hotspot_join" = "Automatisch mit Handy-Hotspot verbinden";
-"hotspot_enable" = "Aktivieren";
-"hotspot_help" = "Gespeicherten Hotspot wählen. Der Mac verbindet sich bei freiem WLAN. Datenkosten möglich.";
 "about_app" = "Über";
 "share_error" = "Text konnte nicht vorgemerkt werden.";
 "hotspot_connect" = "Hotspot starten und verbinden";
-"hotspot_choose" = "Gespeichertes WLAN des Telefons wählen. Das Netz kann wechseln und mobile Daten nutzen.";
 "hotspot_failed" = "Verbindung fehlgeschlagen";
 "hotspot_connected" = "Mit Hotspot verbunden";
 "hotspot_starting" = "Hotspot startet…";
@@ -134,4 +131,4 @@
 "net_unknown" = "Unbekannt";
 "charging" = "Wird geladen";
 "battery" = "Batterie";
-"hotspot_password" = "Passwort im Schlüsselbund sichern (optional)";
+"hotspot_approval" = "Zuerst in BinderClip auf Android aktivieren";
