@@ -476,6 +476,7 @@ class BinderClipService : Service() {
 
             ACTION_SEND_SHARED -> {
                 runServiceWork {
+                    client.pumpFiles()
                     drainQueuedShares()
                     if (!client.isConnected() && !client.isConnecting()) {
                         client.forceReconnect()
@@ -725,6 +726,7 @@ class BinderClipService : Service() {
     /** The Mac answered with its own identity: the WebSocket link is authenticated end to end. */
     private fun onPeerIdentified(id: String, name: String) {
         commitPairingSwap(id)
+        client.pumpFiles()
         syncHotspotProfile()
         sendPhoneStatus(force = true)
         evaluateBluetooth()

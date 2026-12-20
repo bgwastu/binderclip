@@ -178,4 +178,25 @@
     <string name="online">В сети</string>
     <string name="battery">Батарея</string>
     <string name="charging">Зарядка</string>
+    <string name="share_error_delivery">Не удалось начать отправку. Откройте BinderClip и повторите попытку.</string>
+    <string name="transfer_kind_file">файл</string>
+    <string name="transfer_kind_image">изображение</string>
+    <string name="transfer_offering">Подготовка: %1$s…</string>
+    <string name="transfer_receiving">Получение %1$s…</string>
+    <string name="transfer_sending">Отправка %1$s (%2$d%%)</string>
+    <string name="transfer_sent">%1$s отправлен</string>
+    <string name="transfer_received">%1$s получен</string>
+    <string name="transfer_declined">Передача отклонена; проверьте принимающее устройство</string>
+    <string name="transfer_failed">Ошибка передачи; проверьте размер файла и свободное место</string>
+    <string name="transfer_invalid">Ошибка проверки целостности или порядка передачи</string>
+    <string name="transfer_integrity_failed">Файл не прошёл проверку</string>
+    <string name="transfer_storage_failed">Не удалось прочитать или сохранить файл</string>
+    <string name="transfer_receiver_full">На принимающем устройстве нет места для ещё одной передачи</string>
+    <string name="transfer_paused">Передача приостановлена; повторное подключение…</string>
+    <string name="share_preparing">Подготовка к отправке…</string>
+    <string name="transfer_queued">Ожидание Wi-Fi или mesh. Файлы будут отправлены, когда Mac подключится снова.</string>
+    <string name="transfer_kind_text">текст</string>
+    <string name="transfer_cancelled">Передача отменена</string>
+    <string name="share_error_too_many">Выберите до 128 файлов за один раз.</string>
+    <string name="transfers_verifying">Проверка доставки…</string>
 </resources>

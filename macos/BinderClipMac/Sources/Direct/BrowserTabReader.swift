@@ -15,7 +15,7 @@ struct BrowserTabTarget {
 /// lands in `cached`; the menu renders from the cache and refreshes it just after opening.
 final class BrowserTabReader {
     enum RemoteResult {
-        case page(URL)
+        case page(URL, title: String? = nil)
         case disabled
         case unavailable
         case permissionRequired
@@ -166,7 +166,19 @@ final class BrowserTabReader {
         }
         guard let url = url(fromAppleScriptResult: result.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue),
               url.absoluteString.utf8.count <= 8192 else { return .unavailable }
-        return .page(url)
+        // Both Chromium and Safari expose the active tab name as pnam.
+        // A missing title must never prevent opening a valid URL.
+        guard let titleTarget = tabURLSpecifier(isChromium: browser.isChromium, title: true) else { return .page(url) }
+        event.setParam(titleTarget, forKeyword: AEKeyword(keyDirectObject))
+        guard let titleRequest = event.aeDesc else { return .page(url) }
+        var titleReply = AEDesc()
+        guard AESendMessage(titleRequest, &titleReply, options, 30) == noErr else {
+            AEDisposeDesc(&titleReply)
+            return .page(url)
+        }
+        let descriptor = NSAppleEventDescriptor(aeDescNoCopy: &titleReply)
+        let title = descriptor.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue
+        return .page(url, title: title.map { String($0.prefix(200)) })
     }
 
     private static func automationDenied(_ error: Int) -> Bool {
@@ -212,7 +224,7 @@ final class BrowserTabReader {
         return index == elements.count ? page : nil
     }
 
-    private static func tabURLSpecifier(isChromium: Bool) -> NSAppleEventDescriptor? {
+    private static func tabURLSpecifier(isChromium: Bool, title: Bool = false) -> NSAppleEventDescriptor? {
         func specifier(_ want: OSType, _ form: OSType, _ key: NSAppleEventDescriptor,
                        in container: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
             let record = NSAppleEventDescriptor.record()
@@ -231,7 +243,7 @@ final class BrowserTabReader {
                                     NSAppleEventDescriptor(int32: 1), in: .null()),
               let tab = specifier(OSType(cProperty), OSType(formPropertyID),
                                   NSAppleEventDescriptor(typeCode: tabCode), in: front) else { return nil }
-        return specifier(OSType(cProperty), OSType(formPropertyID), NSAppleEventDescriptor(typeCode: urlCode), in: tab)
+        return specifier(OSType(cProperty), OSType(formPropertyID), NSAppleEventDescriptor(typeCode: title ? OSType(pName) : urlCode), in: tab)
     }
 
     /// Never blocks the caller. Call on the main queue.

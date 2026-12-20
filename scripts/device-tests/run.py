@@ -6,7 +6,7 @@ adb = os.environ.get('ADB', 'adb')
 serial = os.environ['ANDROID_SERIAL']
 package = 'net.wastu.binderclip.debug'
 env = os.environ.copy()
-env['BINDERCLIP_TEST_SERVICE_NAME'] = 'Send to Phones via BinderClip Debug'
+env['BINDERCLIP_TEST_SERVICE_NAME'] = 'Send to Phone via BinderClip Debug'
 
 def a(*args):
     return subprocess.run([adb, '-s', serial, *args], capture_output=True, text=True, timeout=30)

@@ -127,3 +127,21 @@
 "net_unknown" = "Tidak diketahui";
 "charging" = "Mengisi daya";
 "battery" = "Baterai";
+
+"transfer_kind_file" = "file";
+"transfer_kind_image" = "gambar";
+"transfer_offering" = "Menyiapkan %@…";
+"transfer_receiving" = "Menerima %@…";
+"transfer_sending" = "Mengirim %@ (%d%%)";
+"transfer_verifying" = "Memverifikasi %@…";
+"transfer_sent" = "%@ terkirim";
+"transfer_received" = "%@ diterima";
+"transfer_declined" = "Transfer ditolak; periksa perangkat penerima";
+"transfer_failed" = "Transfer gagal; periksa ukuran file dan ruang penyimpanan";
+"transfer_invalid" = "Validasi integritas atau urutan transfer gagal";
+"transfer_integrity_failed" = "Verifikasi file gagal";
+"transfer_storage_failed" = "File tidak dapat dibaca atau disimpan";
+"transfer_receiver_full" = "Perangkat penerima tidak memiliki ruang untuk transfer lain";
+"transfer_paused" = "Transfer dijeda; menghubungkan kembali…";
+"transfers_waiting" = "Menunggu koneksi";
+"transfers_cancelled" = "Dibatalkan";

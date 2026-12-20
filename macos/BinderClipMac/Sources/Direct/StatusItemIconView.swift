@@ -1,6 +1,40 @@
 import AppKit
 
 final class StatusItemIconView: NSImageView {
+    var onDrop: (([URL]) -> Void)? {
+        didSet { registerForDraggedTypes([.fileURL]) }
+    }
+    static func files(_ board: NSPasteboard) -> [URL]? {
+        guard let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !urls.isEmpty else { return nil }
+        return urls
+    }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard let urls = Self.files(sender.draggingPasteboard), urls.count <= TransferBatch.maximumFiles,
+              urls.allSatisfy({ (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }) else { return [] }
+        alphaValue = 0.6
+        return .copy
+    }
+    override func draggingExited(_ sender: NSDraggingInfo?) { alphaValue = 1 }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        alphaValue = 1
+        guard let urls = Self.files(sender.draggingPasteboard), let onDrop else { return false }
+        onDrop(urls)
+        return true
+    }
+    private let ring = CAShapeLayer()
+    func update(_ event: TransferProgress) {
+        ring.removeFromSuperlayer()
+        guard event.isActive else { return }
+        wantsLayer = true
+        ring.path = CGPath(ellipseIn: bounds.insetBy(dx: 1, dy: 1), transform: nil)
+        ring.strokeColor = NSColor.controlAccentColor.cgColor
+        ring.fillColor = nil
+        ring.lineWidth = 2
+        let batch = event.metadata.batch
+        ring.strokeEnd = (Double(batch?.index ?? 0) + event.fraction) / Double(batch?.count ?? 1)
+        layer?.addSublayer(ring)
+    }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func resetToIdle(disabled: Bool) {

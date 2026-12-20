@@ -54,6 +54,13 @@ internal class WebSocketClient(
     private val executor = Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "BinderClipWS").also { executorThread = it }
     }
+    private val fileExecutor = Executors.newSingleThreadScheduledExecutor()
+    private val files = FileTransferStore.forContext(store.app)
+    private val sessions = mutableMapOf<WebSocket, ChunkedTransferSession>()
+    fun pumpFiles() {
+        val socket = activeSocket ?: return
+        fileExecutor.execute { if (activeSocket === socket) sessions[socket]?.pump() }
+    }
     private val imageExecutor = Executors.newSingleThreadScheduledExecutor()
     private val imageSessions = HashMap<WebSocket, ClipboardImageSession>()
     @Volatile private var clipboardSync = false
@@ -255,6 +262,7 @@ internal class WebSocketClient(
                                 .put("proof", java.util.Base64.getEncoder().encodeToString(SecureChannel.proof(psk, serverNonce, clientNonce, "ws"))).toString())
                             sendSecureText(webSocket, JSONObject().put("type", "auth").put("deviceId", localId)
                                 .put("deviceName", localName).put("platform", "Android").put("version", SyncProtocol.VERSION)
+                                .put("fileBatches", 1)
                                 .put(ImageFrames.CAPABILITY, ImageFrames.VERSION)
                                 .put("sharing", 1).put("shareReceipts", 1)
                                 .put(ClipboardStamp.CAPABILITY, 1).put("clockProbe", android.os.SystemClock.elapsedRealtime())
@@ -365,6 +373,15 @@ internal class WebSocketClient(
                         },
                     )
                 }
+                if (json.optInt("fileBatches") == 1) fileExecutor.execute {
+                    if (activeSocket !== webSocket) return@execute
+                    sessions[webSocket] = ChunkedTransferSession(remoteId, files, fileExecutor,
+                        sendText = { activeSocket === webSocket && sendSecureText(webSocket, it.toString()) },
+                        sendBinary = { activeSocket === webSocket && sendSecureBinary(webSocket, it) },
+                        disconnect = { webSocket.cancel() }, onImage = {}, onFile = {},
+                        onStatus = { FileTransferStore.progress.value = it },
+                        publishFile = DownloadPublisher(store.app.contentResolver)::publish)
+                }
                 activeEndpoint = endpoint
                 lastConnectedMs = android.os.SystemClock.elapsedRealtime()
                 isConnecting.set(false)
@@ -470,6 +487,10 @@ internal class WebSocketClient(
                 applyRemoteUnpair()
             }
 
+            "file_offer", "file_ack", "file_done", "file_cancel" -> {
+                require(activeSocket === webSocket)
+                fileExecutor.execute { if (activeSocket === webSocket) sessions[webSocket]?.handle(json) }
+            }
             "transfer_offer", "transfer_ack", "transfer_done", "transfer_cancel" -> {
                 require(isConnected.get() && activeSocket === webSocket)
                 imageExecutor.execute { if (activeSocket === webSocket) imageSessions[webSocket]?.handle(json) }
@@ -499,6 +520,11 @@ internal class WebSocketClient(
     private fun handleBinaryMessage(webSocket: WebSocket, bytes: ByteString) {
         noteActivity()
         val plaintext = bytes.toByteArray()
+        if (FileTransferProtocol.isChunk(plaintext)) {
+            require(plaintext.size <= FileTransferProtocol.HEADER_BYTES + FileTransferProtocol.CHUNK_BYTES)
+            fileExecutor.execute { if (activeSocket === webSocket) sessions[webSocket]?.handleChunk(plaintext) }
+            return
+        }
         require(ImageFrames.isChunk(plaintext) && plaintext.size <= ImageFrames.HEADER_BYTES + ImageFrames.CHUNK_BYTES)
         imageExecutor.execute { if (activeSocket === webSocket) imageSessions[webSocket]?.handleChunk(plaintext) }
     }
@@ -515,6 +541,7 @@ internal class WebSocketClient(
         if (secureChannels.remove(webSocket) != null && webSocket != activeSocket && !isConnected.get()) {
             handshakeRejected.incrementAndGet()
         }
+        fileExecutor.execute { sessions.remove(webSocket)?.close() }
         imageExecutor.execute { imageSessions.remove(webSocket)?.close() }
         if (webSocket == activeSocket) {
             Log.w(TAG, "Active connection closed: $reason")
@@ -587,6 +614,7 @@ internal class WebSocketClient(
     }
 
     private fun closeImageSessions() {
+        fileExecutor.execute { sessions.values.forEach { it.close() }; sessions.clear() }
         imageExecutor.execute { imageSessions.values.forEach { it.close() }; imageSessions.clear() }
     }
 
@@ -649,6 +677,7 @@ internal class WebSocketClient(
 
     fun shutdown() {
         close()
+        fileExecutor.shutdown()
         imageExecutor.shutdownNow()
         executor.shutdownNow()
         httpClient.dispatcher.executorService.shutdown()

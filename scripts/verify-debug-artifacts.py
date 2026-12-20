@@ -41,5 +41,5 @@ if args.mac:
     assert info['NSBonjourServices'] == ['_binderclip-dbg._tcp']
     assert info['SUEnableAutomaticChecks'] is False and 'SUFeedURL' not in info
     assert all(service['NSPortName'] == 'BinderClip Debug' for service in info['NSServices'])
-    assert all(service['NSMenuItem']['default'] == 'Send to Phones via BinderClip Debug' for service in info['NSServices'])
+    assert all(service['NSMenuItem']['default'] == 'Send to Phone via BinderClip Debug' for service in info['NSServices'])
     print('Mac debug bundle, discovery, Services, and updater configuration verified')

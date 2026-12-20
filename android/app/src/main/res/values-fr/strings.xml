@@ -178,4 +178,25 @@
     <string name="online">En ligne</string>
     <string name="battery">Batterie</string>
     <string name="charging">En charge</string>
+    <string name="share_error_delivery">Impossible de démarrer l’envoi. Ouvrez BinderClip pour réessayer.</string>
+    <string name="transfer_kind_file">fichier</string>
+    <string name="transfer_kind_image">image</string>
+    <string name="transfer_offering">Préparation de %1$s…</string>
+    <string name="transfer_receiving">Réception de %1$s…</string>
+    <string name="transfer_sending">Envoi de %1$s (%2$d%%)</string>
+    <string name="transfer_sent">%1$s envoyé</string>
+    <string name="transfer_received">%1$s reçu</string>
+    <string name="transfer_declined">Transfert refusé ; vérifiez l’appareil destinataire</string>
+    <string name="transfer_failed">Échec du transfert ; vérifiez la taille et l’espace disponible</string>
+    <string name="transfer_invalid">Échec de la validation de l’intégrité ou de la séquence</string>
+    <string name="transfer_integrity_failed">La vérification du fichier a échoué</string>
+    <string name="transfer_storage_failed">Impossible de lire ou d’enregistrer le fichier</string>
+    <string name="transfer_receiver_full">L’appareil destinataire ne peut pas accueillir un autre transfert</string>
+    <string name="transfer_paused">Transfert en pause ; reconnexion…</string>
+    <string name="share_preparing">Préparation de l’envoi…</string>
+    <string name="transfer_queued">En attente du Wi-Fi ou du mesh. Les fichiers seront envoyés dès que votre Mac sera reconnecté.</string>
+    <string name="transfer_kind_text">texte</string>
+    <string name="transfer_cancelled">Transfert annulé</string>
+    <string name="share_error_too_many">Sélectionnez jusqu’à 128 fichiers à la fois.</string>
+    <string name="transfers_verifying">Vérification de la livraison…</string>
 </resources>

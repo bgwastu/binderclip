@@ -51,6 +51,7 @@ object DeviceNames {
 
 /** Durable state; the group key is encrypted by a non-exportable Android Keystore key. */
 class DeviceStore(context: Context) {
+    internal val app = context.applicationContext
     companion object {
         internal const val DEFAULT_AUTO_APPLY_CLIPBOARD = true
         private val shareLock = Any()
@@ -212,6 +213,7 @@ class DeviceStore(context: Context) {
 
     /** Everything that belongs to a pairing, apart from the key and the peer identity itself. */
     fun clearPairedData() {
+        FileTransferStore.forContext(app).clearPairing()
         hotspotApproved = false
         allowRemoteHotspot = false
         saveClipboardCheckpoint(null)

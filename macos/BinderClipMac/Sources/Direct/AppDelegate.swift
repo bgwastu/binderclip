@@ -124,6 +124,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         center.delegate = self
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
 
+        statusIconView.onDrop = { [weak self] urls in self?.transport.sendFiles(urls) }
+        transport.onTransferProgress = { [weak self] event in
+            self?.statusIconView.update(event)
+            if !event.isActive, event.phase != .paused,
+               event.failure != nil || event.metadata.batch.map({ $0.index + 1 == $0.count }) != false {
+                ToastHUD.shared.show(message: event.message, icon: event.icon)
+            }
+        }
         transport.onClipboard = { [weak self] text in self?.receiveClipboard(.text(text)) }
         transport.onImage = { [weak self] image in self?.receiveClipboard(.image(image)) }
         transport.onSharedText = { [weak self] text in self?.queueSharedText(text) ?? false }
@@ -842,6 +850,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     }
 
     @objc func sendToPhones(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>?) {
+        if let urls = StatusItemIconView.files(pboard) {
+            transport.sendFiles(urls)
+            return
+        }
         switch ClipboardClassifier.read(from: pboard) {
         case .text(let text) where text.utf8.count > SyncProtocol.maximumTextBytes:
             ToastHUD.shared.show(message: L10n.tr("text_too_large"), icon: "exclamationmark.circle")

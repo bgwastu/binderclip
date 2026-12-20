@@ -127,3 +127,21 @@
 "net_unknown" = "Unknown";
 "charging" = "Charging";
 "battery" = "Battery";
+
+"transfer_kind_file" = "file";
+"transfer_kind_image" = "image";
+"transfer_offering" = "Preparing %@…";
+"transfer_receiving" = "Receiving %@…";
+"transfer_sending" = "Sending %@ (%d%%)";
+"transfer_verifying" = "Verifying %@…";
+"transfer_sent" = "Sent %@";
+"transfer_received" = "Received %@";
+"transfer_declined" = "Transfer declined; check the receiving device";
+"transfer_failed" = "Transfer failed; check file size and available storage";
+"transfer_invalid" = "Transfer failed integrity or sequence validation";
+"transfer_integrity_failed" = "The file failed verification";
+"transfer_storage_failed" = "Could not read or save the file";
+"transfer_receiver_full" = "The receiving device has no room for another transfer";
+"transfer_paused" = "Transfer paused; reconnecting…";
+"transfers_waiting" = "Waiting for a connection";
+"transfers_cancelled" = "Cancelled";

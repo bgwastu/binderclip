@@ -178,4 +178,25 @@
     <string name="online">オンライン</string>
     <string name="battery">バッテリー</string>
     <string name="charging">充電中</string>
+    <string name="share_error_delivery">送信を開始できません。BinderClip を開いて再試行してください。</string>
+    <string name="transfer_kind_file">ファイル</string>
+    <string name="transfer_kind_image">画像</string>
+    <string name="transfer_offering">%1$sを準備中…</string>
+    <string name="transfer_receiving">%1$sを受信中…</string>
+    <string name="transfer_sending">%1$sを送信中（%2$d%%）</string>
+    <string name="transfer_sent">%1$sを送信しました</string>
+    <string name="transfer_received">%1$sを受信しました</string>
+    <string name="transfer_declined">転送が拒否されました。受信端末を確認してください</string>
+    <string name="transfer_failed">転送に失敗しました。サイズと空き容量を確認してください</string>
+    <string name="transfer_invalid">転送の整合性または順序の検証に失敗しました</string>
+    <string name="transfer_integrity_failed">ファイルの検証に失敗しました</string>
+    <string name="transfer_storage_failed">ファイルを読み込めないか保存できません</string>
+    <string name="transfer_receiver_full">受信側のデバイスに次の転送に必要な空き容量がありません</string>
+    <string name="transfer_paused">転送を一時停止しました。再接続中…</string>
+    <string name="share_preparing">送信を準備中…</string>
+    <string name="transfer_queued">Wi-Fi またはメッシュ接続を待っています。Mac が再接続するとファイルを送信します。</string>
+    <string name="transfer_kind_text">テキスト</string>
+    <string name="transfer_cancelled">転送をキャンセルしました</string>
+    <string name="share_error_too_many">一度に最大 128 件のファイルを選択できます。</string>
+    <string name="transfers_verifying">配信を確認中…</string>
 </resources>

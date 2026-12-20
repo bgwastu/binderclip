@@ -127,3 +127,21 @@
 "net_unknown" = "不明";
 "charging" = "充電中";
 "battery" = "バッテリー";
+
+"transfer_kind_file" = "ファイル";
+"transfer_kind_image" = "画像";
+"transfer_offering" = "%@を準備中…";
+"transfer_receiving" = "%@を受信中…";
+"transfer_sending" = "%@を送信中（%d%%）";
+"transfer_verifying" = "%@を検証中…";
+"transfer_sent" = "%@を送信しました";
+"transfer_received" = "%@を受信しました";
+"transfer_declined" = "転送が拒否されました。受信端末を確認してください";
+"transfer_failed" = "転送に失敗しました。サイズと空き容量を確認してください";
+"transfer_invalid" = "転送の整合性または順序の検証に失敗しました";
+"transfer_integrity_failed" = "ファイルの検証に失敗しました";
+"transfer_storage_failed" = "ファイルを読み込めないか保存できません";
+"transfer_receiver_full" = "受信側のデバイスに次の転送に必要な空き容量がありません";
+"transfer_paused" = "転送を一時停止しました。再接続中…";
+"transfers_waiting" = "接続を待機中";
+"transfers_cancelled" = "キャンセル済み";

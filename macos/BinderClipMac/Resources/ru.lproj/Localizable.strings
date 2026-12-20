@@ -127,3 +127,21 @@
 "net_unknown" = "Неизвестно";
 "charging" = "Заряжается";
 "battery" = "Аккумулятор";
+
+"transfer_kind_file" = "файл";
+"transfer_kind_image" = "изображение";
+"transfer_offering" = "Подготовка: %@…";
+"transfer_receiving" = "Получение %@…";
+"transfer_sending" = "Отправка %@ (%d%%)";
+"transfer_verifying" = "Проверка %@…";
+"transfer_sent" = "%@ отправлен";
+"transfer_received" = "%@ получен";
+"transfer_declined" = "Передача отклонена; проверьте принимающее устройство";
+"transfer_failed" = "Ошибка передачи; проверьте размер файла и свободное место";
+"transfer_invalid" = "Ошибка проверки целостности или порядка передачи";
+"transfer_integrity_failed" = "Файл не прошёл проверку";
+"transfer_storage_failed" = "Не удалось прочитать или сохранить файл";
+"transfer_receiver_full" = "На принимающем устройстве нет места для ещё одной передачи";
+"transfer_paused" = "Передача приостановлена; повторное подключение…";
+"transfers_waiting" = "Ожидание подключения";
+"transfers_cancelled" = "Отменено";

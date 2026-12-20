@@ -83,6 +83,12 @@ public final class WebSocketServer: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "net.wastu.binderclip.websocket.server", qos: .userInitiated)
+    var onTransferProgress: ((TransferProgress) -> Void)?
+    var onFile: ((URL) -> Void)?
+    private let fileQueue = DispatchQueue(label: "net.wastu.binderclip.files", qos: .utility)
+    private let preparation = DispatchQueue(label: "net.wastu.binderclip.import", qos: .utility)
+    private var fileSessions: [ObjectIdentifier: ChunkedTransferSession] = [:]
+    private let files: FileTransferStore
     private let imageQueue = DispatchQueue(label: "net.wastu.binderclip.images", qos: .utility)
     private var imageSessions: [ObjectIdentifier: ClipboardImageSession] = [:]
     private let rosterManager: RosterManager
@@ -138,6 +144,11 @@ public final class WebSocketServer: @unchecked Sendable {
     init(rosterManager: RosterManager, port: UInt16 = SyncProtocol.defaultPort, bluetoothEnabled: Bool = AppProfile.current.bluetoothEnabledByDefault,
          profile: AppProfile = .current) {
         self.rosterManager = rosterManager
+        let root = rosterManager.stateDirectory
+        let downloads = profile.isDebug || root != profile.stateDirectory ? root :
+            FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        files = FileTransferStore(root: root.appendingPathComponent("paired-files-v1"),
+                                  receivedDirectory: downloads.appendingPathComponent("BinderClip"))
         self.profile = profile
         self.sharedTextOutbox = SharedTextOutbox(directory: rosterManager.stateDirectory, key: rosterManager.groupKey,
                                                 peers: Set(rosterManager.peers.keys))
@@ -250,6 +261,10 @@ public final class WebSocketServer: @unchecked Sendable {
         imageQueue.async { [weak self] in
             self?.imageSessions.values.forEach { $0.close() }
             self?.imageSessions.removeAll()
+        }
+        fileQueue.async { [weak self] in
+            self?.fileSessions.values.forEach { $0.close() }
+            self?.fileSessions.removeAll()
         }
         activeSessions.removeAll()
         rosterManager.markAllDisconnected()
@@ -425,6 +440,11 @@ public final class WebSocketServer: @unchecked Sendable {
     private func shareError(_ status: String) { DispatchQueue.main.async { [weak self] in self?.onShareError?(status) } }
 
     private func clearPeerData(peerID: String) {
+        fileQueue.async { [weak self] in
+            self?.fileSessions.values.forEach { $0.close() }
+            self?.fileSessions.removeAll()
+            self?.files.clearPairing()
+        }
         do { try sharedTextOutbox.clear(peerID: peerID, key: rosterManager.groupKey) }
         catch { onLog?("Could not clear shared text outbox") }
         lastShareAttempt.removeValue(forKey: peerID)
@@ -444,6 +464,78 @@ public final class WebSocketServer: @unchecked Sendable {
                 imageQueue.async { [weak self] in
                     self?.imageSessions[id]?.send(image, stamp: clipboard)
                 }
+            }
+        }
+    }
+
+    private func attachFileSession(_ session: WebSocketSession, peerID: String) {
+        let id = ObjectIdentifier(session.connection)
+        fileQueue.async { [weak self, weak session] in
+            guard let self, let session else { return }
+            let engine = ChunkedTransferSession(peerID: peerID, store: self.files, queue: self.fileQueue,
+                sendText: { [weak self, weak session] object in
+                    self?.queue.async { [weak self, weak session] in
+                        guard let self, let session, self.activeSessions[id] === session else { return }
+                        session.sendText(object)
+                    }
+                }, sendBinary: { [weak self, weak session] data in
+                    self?.queue.async { [weak self, weak session] in
+                        guard let self, let session, self.activeSessions[id] === session else { return }
+                        session.sendBinary(data)
+                    }
+                }, disconnect: { [weak self, weak session] in
+                    self?.queue.async { [weak self, weak session] in
+                        guard let session else { return }
+                        self?.handleConnectionClosed(session: session)
+                    }
+                }, onImage: { _ in }, onFile: { [weak self] file in
+                    DispatchQueue.main.async { self?.onFile?(file.file) }
+                }, onStatus: { _ in }, onProgress: { [weak self] progress in
+                    DispatchQueue.main.async { self?.onTransferProgress?(progress) }
+                })
+            self.fileSessions[id] = engine
+            _ = engine.pump()
+        }
+    }
+
+    func sendFiles(_ urls: [URL]) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            guard let peer = self.rosterManager.peers.keys.first,
+                  (1...TransferBatch.maximumFiles).contains(urls.count) else {
+                self.shareError(L10n.tr("transfer_invalid")); return
+            }
+            let key = self.rosterManager.groupKey
+            let batchID = UUID().uuidString.lowercased()
+            self.preparation.async {
+                var failed = false
+                for (index, url) in urls.enumerated() {
+                    guard self.queue.sync(execute: { self.rosterManager.groupKey == key }) else { return }
+                    do {
+                        let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentTypeKey])
+                        guard url.isFileURL, info.isRegularFile == true, info.isSymbolicLink != true else { throw FileTransferError.invalidMetadata }
+                        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+                        guard fd >= 0 else { throw FileTransferError.storage }
+                        let input = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+                        defer { try? input.close() }
+                        let budget = try self.fileQueue.sync { try self.files.stagingBudget(batched: true) }
+                        let item = try self.files.prepare(peerID: peer, name: url.lastPathComponent,
+                            mimeType: info.contentType?.preferredMIMEType ?? "application/octet-stream",
+                            batch: TransferBatch(id: batchID, index: index, count: urls.count),
+                            id: UUID().uuidString.lowercased(), budget: budget) {
+                            try input.read(upToCount: 65536)
+                        }
+                        defer { self.files.discardPrepared(item) }
+                        try self.queue.sync {
+                            guard self.rosterManager.groupKey == key else { throw FileTransferError.invalidMetadata }
+                            try self.fileQueue.sync {
+                                _ = try self.files.commit(item)
+                                self.fileSessions.values.forEach { _ = $0.pump() }
+                            }
+                        }
+                    } catch { failed = true }
+                }
+                if failed { self.shareError(L10n.tr("transfer_failed")) }
             }
         }
     }
@@ -742,6 +834,7 @@ public final class WebSocketServer: @unchecked Sendable {
     private func handleConnectionClosed(session: WebSocketSession) {
         let id = ObjectIdentifier(session.connection)
         let wasActive = activeSessions.removeValue(forKey: id) != nil
+        fileQueue.async { [weak self] in self?.fileSessions.removeValue(forKey: id)?.close() }
         imageQueue.async { [weak self] in self?.imageSessions.removeValue(forKey: id)?.close() }
         session.close()
         guard wasActive else { return }
@@ -970,6 +1063,10 @@ public final class WebSocketServer: @unchecked Sendable {
             guard session.isAuthenticated else { return }
             applyPowerState(json["state"] as? String, session: session)
 
+        case "file_offer", "file_ack", "file_done", "file_cancel":
+            guard session.isAuthenticated else { return }
+            let id = ObjectIdentifier(session.connection)
+            fileQueue.async { [weak self] in self?.fileSessions[id]?.handle(json) }
         case "transfer_offer", "transfer_ack", "transfer_done", "transfer_cancel":
             guard session.isAuthenticated else { handleConnectionClosed(session: session); return }
             let id = ObjectIdentifier(session.connection)
@@ -993,7 +1090,9 @@ public final class WebSocketServer: @unchecked Sendable {
                     session.browserTabRequestInFlight = false
                     var reply: [String: Any] = ["type": "browser_tab_result", "id": id]
                     switch result {
-                    case .page(let url): reply["url"] = url.absoluteString
+                    case .page(let url, let title):
+                        reply["url"] = url.absoluteString
+                        reply["title"] = title
                     case .disabled: reply["error"] = "disabled"
                     case .unavailable: reply["error"] = "unavailable"
                     case .permissionRequired: reply["error"] = "permission"
@@ -1067,12 +1166,14 @@ public final class WebSocketServer: @unchecked Sendable {
             ClipboardStamp.capability: 1,
             "sharing": 1,
             "shareReceipts": 1,
+            "fileBatches": 1,
             "browserTab": onBrowserTabRequest == nil ? 0 : 1,
             "clockProbe": json["clockProbe"] as? Int64 ?? 0,
             "clockReceive": clockReceive,
             "clockNow": Int64(Date().timeIntervalSince1970 * 1000),
             "endpoints": advertisedEndpointList()
         ])
+        if json["fileBatches"] as? Int == 1 { attachFileSession(session, peerID: clientID) }
         attachImageSession(session, peerID: clientID)
         lastShareAttempt.removeValue(forKey: clientID)
         drainSharedText()
@@ -1088,6 +1189,11 @@ public final class WebSocketServer: @unchecked Sendable {
     private func handleBinaryMessage(_ data: Data, from session: WebSocketSession) {
         guard session.isAuthenticated else { return }
         session.lastHeard = SessionLiveness.now()
+        if FileTransferProtocol.isChunk(data), data.count <= FileTransferProtocol.headerBytes + FileTransferProtocol.chunkBytes {
+            let id = ObjectIdentifier(session.connection)
+            fileQueue.async { [weak self] in self?.fileSessions[id]?.handleChunk(data) }
+            return
+        }
         guard ImageFrames.isChunk(data),
               data.count <= ImageFrames.headerBytes + ImageFrames.chunkBytes else {
             handleConnectionClosed(session: session); return

@@ -19,7 +19,7 @@ case "service-text":
     defer { board.releaseGlobally() }
     board.setString(args[2], forType: .string)
     NSUpdateDynamicServices()
-    exit(NSPerformService("Send to Phones via BinderClip Debug", board) ? 0 : 1)
+    exit(NSPerformService("Send to Phone via BinderClip Debug", board) ? 0 : 1)
 case "match-text": exit(p.string(forType: .string) == args[2] ? 0 : 1)
 case "match-text-file": exit(p.string(forType: .string) == (try String(contentsOf: file, encoding: .utf8)) ? 0 : 1)
 case "set-text-file": p.clearContents(); p.setString(try String(contentsOf: file, encoding: .utf8), forType: .string)

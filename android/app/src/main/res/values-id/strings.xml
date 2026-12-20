@@ -178,4 +178,25 @@
     <string name="online">Daring</string>
     <string name="battery">Baterai</string>
     <string name="charging">Mengisi daya</string>
+    <string name="share_error_delivery">Tidak dapat memulai pengiriman. Buka BinderClip untuk mencoba lagi.</string>
+    <string name="transfer_kind_file">file</string>
+    <string name="transfer_kind_image">gambar</string>
+    <string name="transfer_offering">Menyiapkan %1$s…</string>
+    <string name="transfer_receiving">Menerima %1$s…</string>
+    <string name="transfer_sending">Mengirim %1$s (%2$d%%)</string>
+    <string name="transfer_sent">%1$s terkirim</string>
+    <string name="transfer_received">%1$s diterima</string>
+    <string name="transfer_declined">Transfer ditolak; periksa perangkat penerima</string>
+    <string name="transfer_failed">Transfer gagal; periksa ukuran file dan ruang penyimpanan</string>
+    <string name="transfer_invalid">Validasi integritas atau urutan transfer gagal</string>
+    <string name="transfer_integrity_failed">Verifikasi file gagal</string>
+    <string name="transfer_storage_failed">File tidak dapat dibaca atau disimpan</string>
+    <string name="transfer_receiver_full">Perangkat penerima tidak memiliki ruang untuk transfer lain</string>
+    <string name="transfer_paused">Transfer dijeda; menghubungkan kembali…</string>
+    <string name="share_preparing">Menyiapkan kiriman…</string>
+    <string name="transfer_queued">Menunggu Wi-Fi atau mesh. File akan dikirim saat Mac terhubung kembali.</string>
+    <string name="transfer_kind_text">teks</string>
+    <string name="transfer_cancelled">Kiriman dibatalkan</string>
+    <string name="share_error_too_many">Pilih hingga 128 file sekaligus.</string>
+    <string name="transfers_verifying">Memverifikasi pengiriman…</string>
 </resources>

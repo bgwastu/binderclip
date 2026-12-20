@@ -45,7 +45,7 @@ write_info_plist() {
       <key>NSMenuItem</key>
       <dict>
         <key>default</key>
-        <string>Send to Phones via $name</string>
+        <string>Send to Phone via $name</string>
       </dict>
       <key>NSMessage</key>
       <string>sendToPhones</string>
@@ -53,6 +53,7 @@ write_info_plist() {
       <string>$name</string>
       <key>NSSendTypes</key>
       <array>
+        <string>public.file-url</string>
         <string>NSStringPboardType</string>
         <string>public.url</string>
         <string>public.plain-text</string>

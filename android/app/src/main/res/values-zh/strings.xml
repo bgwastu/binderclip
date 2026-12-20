@@ -178,4 +178,25 @@
     <string name="online">在线</string>
     <string name="battery">电池</string>
     <string name="charging">正在充电</string>
+    <string name="share_error_delivery">无法开始发送。请打开 BinderClip 重试。</string>
+    <string name="transfer_kind_file">文件</string>
+    <string name="transfer_kind_image">图片</string>
+    <string name="transfer_offering">正在准备%1$s…</string>
+    <string name="transfer_receiving">正在接收%1$s…</string>
+    <string name="transfer_sending">正在发送%1$s（%2$d%%）</string>
+    <string name="transfer_sent">%1$s已发送</string>
+    <string name="transfer_received">%1$s已接收</string>
+    <string name="transfer_declined">传输被拒绝，请检查接收设备</string>
+    <string name="transfer_failed">传输失败，请检查文件大小和可用空间</string>
+    <string name="transfer_invalid">传输完整性或顺序验证失败</string>
+    <string name="transfer_integrity_failed">文件校验失败</string>
+    <string name="transfer_storage_failed">无法读取或保存文件</string>
+    <string name="transfer_receiver_full">接收设备没有空间处理另一项传输</string>
+    <string name="transfer_paused">传输已暂停，正在重新连接…</string>
+    <string name="share_preparing">正在准备发送…</string>
+    <string name="transfer_queued">正在等待 Wi-Fi 或 mesh 网络。Mac 重新连接后将发送文件。</string>
+    <string name="transfer_kind_text">文本</string>
+    <string name="transfer_cancelled">传输已取消</string>
+    <string name="share_error_too_many">每次最多选择 128 个文件。</string>
+    <string name="transfers_verifying">正在验证传输结果…</string>
 </resources>
