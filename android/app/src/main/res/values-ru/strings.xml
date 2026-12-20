@@ -160,7 +160,8 @@
     <string name="debug_clip_image">Частное изображение получено/готово</string>
     <string name="debug_clip_empty">Частный буфер обмена пуст</string>
     <string name="shared_text_ready">Полученный текст готов к копированию</string>
-    <string name="open_mac_tab">Открыть вкладку Mac</string>
+    <string name="open_mac_tab">Вкладки Mac</string>
+    <string name="refresh_tabs">Обновить</string>
     <string name="opening_mac_tab">Открываем вкладку Mac…</string>
     <string name="mac_tab_disabled">Включите общий доступ к вкладкам в BinderClip на Mac.</string>
     <string name="mac_tab_permission">Разрешите BinderClip управлять браузером в настройках автоматизации macOS.</string>

@@ -160,7 +160,8 @@
     <string name="debug_clip_image">Image privée reçue/prête</string>
     <string name="debug_clip_empty">Le presse-papiers privé est vide</string>
     <string name="shared_text_ready">Texte partagé prêt à être copié</string>
-    <string name="open_mac_tab">Ouvrir l’onglet du Mac</string>
+    <string name="open_mac_tab">Onglets du Mac</string>
+    <string name="refresh_tabs">Actualiser</string>
     <string name="opening_mac_tab">Ouverture de l’onglet du Mac…</string>
     <string name="mac_tab_disabled">Activez le partage d’onglets dans BinderClip sur le Mac.</string>
     <string name="mac_tab_permission">Autorisez BinderClip à contrôler le navigateur dans les réglages Automatisation de macOS.</string>

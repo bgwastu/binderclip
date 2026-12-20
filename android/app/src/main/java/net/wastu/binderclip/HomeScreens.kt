@@ -1,6 +1,9 @@
 package net.wastu.binderclip
 
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.geometry.*
@@ -204,16 +207,16 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
         "online" -> Icons.Rounded.Public
         else -> null
     }
-    Row(Modifier.padding(bottom = 18.dp).semantics(mergeDescendants = true) {},
+    Row(Modifier.padding(bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(route, stringResource(routeLabel), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+        StatusSymbol(route, stringResource(routeLabel))
         if (network != null) {
-            Icon(network, stringResource(when (mac?.network) {
+            StatusSymbol(network, stringResource(when (mac?.network) {
                 "offline" -> R.string.offline
                 "wired" -> R.string.wired
                 "wifi" -> R.string.wifi
                 else -> R.string.online
-            }), Modifier.size(21.dp))
+            }))
             if (mac?.network == "offline") Text(stringResource(R.string.offline), style = MaterialTheme.typography.labelLarge)
         }
         if (mac != null && mac.battery >= 0) {
@@ -225,7 +228,7 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
                     mac.battery < 80 -> Icons.Rounded.Battery4Bar
                     else -> Icons.Rounded.BatteryFull
                 }
-                Icon(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery), Modifier.size(20.dp))
+                StatusSymbol(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery))
                 Text(java.text.NumberFormat.getPercentInstance().format(mac.battery / 100.0),
                     style = MaterialTheme.typography.labelLarge)
             }
@@ -396,3 +399,19 @@ private fun SettingsAction(
     },
     supportingContent = summary?.let { { Text(stringResource(it)) } },
 ) { Text(stringResource(label)) }
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun StatusSymbol(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+    val state = androidx.compose.material3.rememberTooltipState()
+    val scope = rememberCoroutineScope()
+    androidx.compose.material3.TooltipBox(
+        positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = state,
+    ) {
+        Box(Modifier.size(48.dp).clickable { scope.launch { state.show() } }, contentAlignment = Alignment.Center) {
+            Icon(icon, label, Modifier.size(21.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}

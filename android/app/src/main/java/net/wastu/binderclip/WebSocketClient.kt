@@ -67,11 +67,13 @@ internal class WebSocketClient(
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
     @Volatile private var browserTabSupported = false
+    private var listSupported = false
     private data class BrowserTabRequest(
         val socket: WebSocket,
         val id: String,
         val timeout: ScheduledFuture<*>,
         val done: (Int, String?) -> Unit,
+        val tabs: org.json.JSONArray = org.json.JSONArray(),
     )
     private var browserTabRequest: BrowserTabRequest? = null
     private val candidateSockets = ConcurrentHashMap<String, WebSocket>()
@@ -358,6 +360,7 @@ internal class WebSocketClient(
                 clipboardSync = json.optInt(ClipboardStamp.CAPABILITY) == 1
                 sharing = json.optInt("sharing") == 1
                 shareReceipts = json.optInt("shareReceipts") == 1
+                listSupported = json.optInt("browserTabs") == 1
                 browserTabSupported = json.optInt("browserTab") == 1
                 imageExecutor.execute {
                     if (activeSocket !== webSocket) return@execute
@@ -505,6 +508,23 @@ internal class WebSocketClient(
             "browser_tab_result" -> {
                 val pending = browserTabRequest ?: return
                 if (activeSocket !== webSocket || pending.socket !== webSocket || json.optString("id") != pending.id) return
+                val tabs = json.optJSONArray("tabs")
+                if (tabs != null && listSupported) {
+                    if (tabs.length() > 20 || pending.tabs.length() + tabs.length() > 1024) {
+                        return finishBrowserTab(R.string.mac_tab_request_failed)
+                    }
+                    for (i in 0 until tabs.length()) {
+                        val tab = tabs.optJSONObject(i) ?: continue
+                        val address = tab.optString("url")
+                        if (address.length <= 8192 && WebLinks.isWebUrl(address)) {
+                            pending.tabs.put(JSONObject().put("url", address)
+                                .put("title", tab.optString("title").take(200))
+                                .put("browser", tab.optString("browser").take(64)))
+                        }
+                    }
+                    if (json.optBoolean("more")) return
+                    if (pending.tabs.length() > 0) return finishBrowserTab(0, pending.tabs.toString())
+                }
                 val url = (json.opt("url") as? String)?.takeIf { it.length <= 8192 && WebLinks.isWebUrl(it) }
                 val error = when (json.optString("error")) {
                     "disabled" -> R.string.mac_tab_disabled
@@ -589,7 +609,7 @@ internal class WebSocketClient(
             val id = java.util.UUID.randomUUID().toString()
             val timeout = executor.schedule({ finishBrowserTab(R.string.mac_tab_request_failed) }, 8, TimeUnit.SECONDS)
             browserTabRequest = BrowserTabRequest(socket, id, timeout, done)
-            val request = JSONObject().put("type", "browser_tab_request").put("id", id)
+            val request = JSONObject().put("type", "browser_tab_request").put("id", id).put("list", listSupported)
             if (!sendSecureText(socket, request.toString())) finishBrowserTab(R.string.mac_tab_request_failed)
         }
     }

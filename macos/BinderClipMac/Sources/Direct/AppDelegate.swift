@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         AppProfile.current.defaults.object(forKey: "auto-apply-clipboard") as? Bool ?? true
     }
     private var allowPairedDevicesToOpenTabs: Bool {
-        AppProfile.current.defaults.bool(forKey: "allow-paired-devices-to-open-tabs")
+        AppProfile.current.defaults.bool(forKey: "allow-phone-tab-list-v1")
     }
     private lazy var updaterController = SPUStandardUpdaterController(
         startingUpdater: !AppProfile.current.isDebug,
@@ -161,6 +161,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             self?.automationPermissionRequired = required
         }
         browserTabs.onRead = { [weak self] tab in self?.applyBrowserTab(tab) }
+        transport.onTabListRequest = { [weak self] done in
+            guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else { return done(.disabled) }
+            self.browserTabs.readTabs { [weak self] result in
+                guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else { return done(.disabled) }
+                done(result)
+            }
+        }
         transport.onBrowserTabRequest = { [weak self] done in
             guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else {
                 return done(.disabled)
@@ -390,6 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     for item in statusMenu.items where item.representedObject as? String == peer {
                         if let row = item.submenu?.items.first,
                            let device = peers.first(where: { $0.id == peer }) {
+                            configureBattery(item, device.name, state)
                             configureStatus(row, state)
                             row.isHidden = false
                             item.submenu?.items.dropFirst().first?.title = connectionStatus(for: device).text
@@ -408,7 +416,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func togglePairedDevicesOpenTabs() {
         let enabled = !allowPairedDevicesToOpenTabs
-        AppProfile.current.defaults.set(enabled, forKey: "allow-paired-devices-to-open-tabs")
+        AppProfile.current.defaults.set(enabled, forKey: "allow-phone-tab-list-v1")
         if enabled { runAfterMenuCloses { [weak self] in self?.browserTabs.refresh() } }
         scheduleStateRefresh()
     }
@@ -483,7 +491,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         item.attributedTitle = text
     }
 
-    /// One row per device; every action for it lives in its submenu.
+    private func configureBattery(_ item: NSMenuItem, _ name: String, _ status: DeviceStatus) {
+        item.attributedTitle = nil
+        item.title = name
+        guard let warning = status.warning else { return }
+        let tint: NSColor = warning == .charging ? .systemGreen : (warning == .critical ? .systemRed : .systemOrange)
+        let attachment = NSTextAttachment()
+        let symbol = status.charging ? "battery.100.bolt" : "battery.25"
+        attachment.image = NSImage(systemSymbolName: symbol, accessibilityDescription: L10n.tr(status.charging ? "charging" : "battery") + " " + (Double(status.battery) / 100).formatted(.percent))?
+            .withSymbolConfiguration(.init(paletteColors: [tint]))
+        attachment.bounds = NSRect(x: 0, y: -3, width: 24, height: 14)
+        let title = NSMutableAttributedString(attachment: attachment)
+        title.append(NSAttributedString(string: "  " + name))
+        item.attributedTitle = title
+    }
+
     private func deviceItem(for peer: Peer) -> NSMenuItem {
         let status = connectionStatus(for: peer)
         let item = NSMenuItem(title: peer.name, action: nil, keyEquivalent: "")
@@ -496,6 +518,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let indicators = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         indicators.isEnabled = false
         if let state = phoneStatus[peer.id], peer.connected {
+            configureBattery(item, peer.name, state)
             configureStatus(indicators, state)
         } else {
             indicators.isHidden = true

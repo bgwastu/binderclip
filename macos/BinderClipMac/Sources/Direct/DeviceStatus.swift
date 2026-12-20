@@ -7,6 +7,11 @@ struct DeviceStatus: Equatable {
     let battery: Int
     let charging: Bool
     let hotspot: Bool
+    enum Warning { case low, critical, charging }
+    var warning: Warning? {
+        guard (0..<20).contains(battery) else { return nil }
+        return charging ? .charging : (battery < 10 ? .critical : .low)
+    }
 
     init?(wire: String) {
         guard wire.utf8.count <= 32 else { return nil }

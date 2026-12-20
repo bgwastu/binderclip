@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -92,6 +93,7 @@ import net.wastu.binderclip.shizuku.ShizukuAccess
 
 class MainActivity : AppCompatActivity() {
     private var permissionRevision by mutableIntStateOf(0)
+    private var tabs by mutableStateOf(emptyList<MacPage>())
     private var macTabReceiver by mutableStateOf<ResultReceiver?>(null)
     /** A pairing link from outside the app (browser, chat) waiting for the user to confirm. */
     private var pendingInvite by mutableStateOf<Pair<String, PairingInfo>?>(null)
@@ -143,6 +145,15 @@ class MainActivity : AppCompatActivity() {
         setContent {
             BinderClipTheme {
                 val state by AppRuntime.state.collectAsState()
+                if (tabs.isNotEmpty()) {
+                    SettingsSheet(onDismiss = { tabs = emptyList(); macTabReceiver = null }) {
+                        TabList(tabs, macTabReceiver != null, ::openMacTab) { page ->
+                            tabs = emptyList()
+                            macTabReceiver = null
+                            openPage(page.url)
+                        }
+                    }
+                }
                 val revision = permissionRevision
                 val notificationsGranted =
                     Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -302,8 +313,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         macTabReceiver = null
+        tabs = emptyList()
         startService(BinderClipService.ACTION_UI_VISIBLE, visible = false)
         super.onPause()
+    }
+
+    private fun openPage(url: String) {
+        if (!WebLinks.isWebUrl(url)) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.mac_tab_no_browser, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openMacTab() {
@@ -313,16 +334,20 @@ class MainActivity : AppCompatActivity() {
                 if (macTabReceiver !== this) return
                 macTabReceiver = null
                 val url = resultData?.getString(BinderClipService.EXTRA_MAC_TAB_URL)
+                if (resultCode == 0 && url?.startsWith("[") == true) {
+                    val rows = org.json.JSONArray(url)
+                    tabs = List(rows.length()) { index ->
+                        val row = rows.getJSONObject(index)
+                        MacPage(row.getString("url"), row.getString("title"), row.getString("browser"))
+                    }
+                    return
+                }
                 if (resultCode != 0 || url == null || !WebLinks.isWebUrl(url)) {
                     val message = if (resultCode != 0) resultCode else R.string.mac_tab_unavailable
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                     return
                 }
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(this@MainActivity, R.string.mac_tab_no_browser, Toast.LENGTH_SHORT).show()
-                }
+                openPage(url)
             }
         }
         macTabReceiver = receiver
@@ -827,4 +852,47 @@ private fun PairingConfirmDialog(info: PairingInfo, replacing: String?, onConfir
         confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.pair_confirm_action)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+private data class MacPage(val url: String, val title: String, val browser: String) {
+    val domain = Uri.parse(url).host.orEmpty().removePrefix("www.")
+}
+
+@Composable
+private fun TabList(pages: List<MacPage>, loading: Boolean, refresh: () -> Unit, open: (MacPage) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query, pages) {
+        pages.filter { it.title.contains(query, true) || it.domain.contains(query, true) }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(stringResource(R.string.open_mac_tab) + " · " + filtered.size,
+                Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            TextButton(enabled = !loading, onClick = refresh) { Text(stringResource(R.string.refresh_tabs)) }
+        }
+        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (pages.size > 6) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+            placeholder = { Text(stringResource(R.string.search)) })
+        LazyColumn(Modifier.heightIn(max = 520.dp)) {
+            items(filtered.size) { index ->
+                val page = filtered[index]
+                Row(Modifier.fillMaxWidth().clickable { open(page) }.padding(vertical = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.material3.Surface(Modifier.size(40.dp), shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Text(page.domain.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                    Column {
+                        Text(page.title.ifBlank { page.domain }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall)
+                        Text(page.domain + " · " + page.browser, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
 }

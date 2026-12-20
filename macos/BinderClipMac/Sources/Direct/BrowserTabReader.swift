@@ -16,6 +16,7 @@ struct BrowserTabTarget {
 final class BrowserTabReader {
     enum RemoteResult {
         case page(URL, title: String? = nil)
+        case tabs([[String: String]])
         case disabled
         case unavailable
         case permissionRequired
@@ -107,6 +108,81 @@ final class BrowserTabReader {
 
     func noteBrowserActivation(_ bundleID: String) {
         lastActiveBrowser = bundleID
+    }
+
+    /// Read a single on-demand snapshot from already running Chromium processes.
+    /// Use window IDs, not positions, so closing a window cannot redirect a read
+    /// to a private window. Safari has no reliable private-mode flag.
+    func readTabs(_ done: @escaping (RemoteResult) -> Void) {
+        guard !remoteReadInFlight else { return done(.unavailable) }
+        let apps = NSWorkspace.shared.runningApplications
+        let active = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let candidates = Self.candidates(running: Set(apps.compactMap(\.bundleIdentifier)),
+            frontmost: active.flatMap { Self.isSupported(bundleId: $0) ? $0 : nil } ?? lastActiveBrowser, limit: 20)
+        let targets = candidates.compactMap { browser -> (Browser, pid_t)? in
+            guard ["com.brave.Browser", "com.google.Chrome", "com.google.Chrome.canary"].contains(browser.bundleId),
+                  let app = apps.first(where: { $0.bundleIdentifier == browser.bundleId }) else { return nil }
+            return (browser, app.processIdentifier)
+        }
+        remoteReadInFlight = true
+        remoteQueue.async {
+            let result = Self.snapshot(targets)
+            DispatchQueue.main.async {
+                self.remoteReadInFlight = false
+                done(result)
+            }
+        }
+    }
+
+    private static func snapshot(_ targets: [(Browser, pid_t)]) -> RemoteResult {
+        var pages = [[String: String]]()
+        var denied = false
+        let deadline = DispatchTime.now() + 5
+        for (browser, pid) in targets {
+            guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == browser.bundleId else { continue }
+            func read(_ property: OSType, of object: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
+                guard DispatchTime.now() < deadline, let target = specifier(OSType(cProperty), OSType(formPropertyID),
+                    NSAppleEventDescriptor(typeCode: property), in: object) else { return nil }
+                let event = NSAppleEventDescriptor(eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),
+                    targetDescriptor: NSAppleEventDescriptor(processIdentifier: pid),
+                    returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+                event.setParam(target, forKeyword: AEKeyword(keyDirectObject))
+                guard let request = event.aeDesc else { return nil }
+                var reply = AEDesc()
+                let status = AESendMessage(request, &reply,
+                    AESendMode(kAEWaitReply | kAENeverInteract | kAEDoNotPromptForUserConsent), 45)
+                guard status == noErr else { AEDisposeDesc(&reply); denied = denied || automationDenied(Int(status)); return nil }
+                let result = NSAppleEventDescriptor(aeDescNoCopy: &reply)
+                if let error = result.paramDescriptor(forKeyword: AEKeyword(keyErrorNumber))?.int32Value, error != 0 {
+                    denied = denied || automationDenied(Int(error))
+                    return nil
+                }
+                return result.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))
+            }
+            var ordinal = OSType(kAEAll)
+            let all = NSAppleEventDescriptor(descriptorType: DescType(typeAbsoluteOrdinal), bytes: &ordinal, length: 4)
+            guard let all, let windows = specifier(OSType(cWindow), OSType(formAbsolutePosition), all, in: .null()),
+                  let ids = read(OSType(pID), of: windows) else { continue }
+            for i in 0..<ids.numberOfItems {
+                guard let id = ids.atIndex(i + 1),
+                      let window = specifier(OSType(cWindow), OSType(formUniqueID), id, in: .null()),
+                      read(0x6d6f6465, of: window)?.stringValue == "normal",
+                      let tabs = specifier(0x43725462, OSType(formAbsolutePosition), all, in: window),
+                      let addresses = read(0x55524c20, of: tabs),
+                      let titles = read(OSType(pName), of: tabs),
+                      titles.numberOfItems == addresses.numberOfItems else { continue }
+                let active = Int(read(0x61635449, of: window)?.int32Value ?? 0)
+                let order = (0..<addresses.numberOfItems).map { $0 + 1 }
+                for index in order.filter({ $0 == active }) + order.filter({ $0 != active }) {
+                    guard let url = url(fromAppleScriptResult: addresses.atIndex(index)?.stringValue),
+                          url.absoluteString.utf8.count <= 8192, url.user == nil, url.password == nil else { continue }
+                    let title = String((titles.atIndex(index)?.stringValue ?? "").prefix(200))
+                    pages.append(["url": url.absoluteString, "title": title, "browser": browser.name])
+                    if pages.count == 1024 { return .tabs(pages) }
+                }
+            }
+        }
+        return pages.isEmpty ? (denied ? .permissionRequired : .unavailable) : .tabs(pages)
     }
 
     /// Called on the main queue. Remote requests can only use permissions already granted.
@@ -224,8 +300,7 @@ final class BrowserTabReader {
         return index == elements.count ? page : nil
     }
 
-    private static func tabURLSpecifier(isChromium: Bool, title: Bool = false) -> NSAppleEventDescriptor? {
-        func specifier(_ want: OSType, _ form: OSType, _ key: NSAppleEventDescriptor,
+    private static func specifier(_ want: OSType, _ form: OSType, _ key: NSAppleEventDescriptor,
                        in container: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
             let record = NSAppleEventDescriptor.record()
             record.setDescriptor(NSAppleEventDescriptor(typeCode: want), forKeyword: AEKeyword(keyAEDesiredClass))
@@ -235,8 +310,7 @@ final class BrowserTabReader {
             return record.coerce(toDescriptorType: DescType(typeObjectSpecifier))
         }
 
-        // Safari calls the window property 'cTab'; Chromium uses 'acTa'. The tab URL codes
-        // are 'pURL' and 'URL ' respectively.
+    private static func tabURLSpecifier(isChromium: Bool, title: Bool = false) -> NSAppleEventDescriptor? {
         let tabCode: OSType = isChromium ? 0x61635461 : 0x63546162
         let urlCode: OSType = isChromium ? 0x55524c20 : OSType(pURL)
         guard let front = specifier(OSType(cWindow), OSType(formAbsolutePosition),

@@ -43,6 +43,7 @@ public final class WebSocketServer: @unchecked Sendable {
     var onSharedText: ((String) -> Bool)?
     var onPrepareClipboardSync: (() -> Void)?
     public var onOpenURL: ((URL) -> Void)?
+    var onTabListRequest: ((@escaping (BrowserTabReader.RemoteResult) -> Void) -> Void)?
     var onBrowserTabRequest: ((@escaping (BrowserTabReader.RemoteResult) -> Void) -> Void)?
     public var onImage: ((ImagePayload) -> Void)?
     public var onShareError: ((String) -> Void)?
@@ -1028,7 +1029,7 @@ public final class WebSocketServer: @unchecked Sendable {
         case "browser_tab_request":
             guard session.isAuthenticated,
                   let requestID = json["id"] as? String, UUID(uuidString: requestID) != nil else { return }
-            handleBrowserTabRequest(session, id: requestID)
+            handleBrowserTabRequest(session, id: requestID, list: json["list"] as? Bool == true)
 
         case "rename":
             guard session.isAuthenticated else { return }
@@ -1077,8 +1078,8 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func handleBrowserTabRequest(_ session: WebSocketSession, id: String) {
-        guard !session.browserTabRequestInFlight, let read = onBrowserTabRequest else { return }
+    private func handleBrowserTabRequest(_ session: WebSocketSession, id: String, list: Bool) {
+        guard !session.browserTabRequestInFlight, let read = list ? onTabListRequest : onBrowserTabRequest else { return }
         session.browserTabRequestInFlight = true
         DispatchQueue.main.async { [weak self, weak session] in
             guard let self, let session else { return }
@@ -1090,6 +1091,14 @@ public final class WebSocketServer: @unchecked Sendable {
                     session.browserTabRequestInFlight = false
                     var reply: [String: Any] = ["type": "browser_tab_result", "id": id]
                     switch result {
+                    case .tabs(let pages):
+                        for start in stride(from: 0, to: pages.count, by: 20) {
+                            let end = min(start + 20, pages.count)
+                            reply["tabs"] = Array(pages[start..<end])
+                            reply["more"] = end < pages.count
+                            session.sendText(reply)
+                        }
+                        return
                     case .page(let url, let title):
                         reply["url"] = url.absoluteString
                         reply["title"] = title
@@ -1167,6 +1176,7 @@ public final class WebSocketServer: @unchecked Sendable {
             "sharing": 1,
             "shareReceipts": 1,
             "fileBatches": 1,
+            "browserTabs": onTabListRequest == nil ? 0 : 1,
             "browserTab": onBrowserTabRequest == nil ? 0 : 1,
             "clockProbe": json["clockProbe"] as? Int64 ?? 0,
             "clockReceive": clockReceive,

@@ -9,7 +9,7 @@
 "no_phones_yet" = "Устройства ещё не добавлены";
 "add_device" = "Добавить устройство";
 "send_browser_tab" = "Отправить открытую вкладку браузера";
-"allow_devices_to_open_tabs" = "Разрешить сопряжённым устройствам открывать вкладки браузера";
+"allow_devices_to_open_tabs" = "Разрешить просмотр вкладок Chrome и Brave на телефоне";
 "quit_binderclip" = "Завершить BinderClip";
 
 /* Permissions */

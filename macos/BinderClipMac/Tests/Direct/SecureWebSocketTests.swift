@@ -27,6 +27,9 @@ final class SecureWebSocketTests: XCTestCase {
         let (server, roster, directory, defaults, suite) = isolated()
         defer { server.stop(); defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: directory) }
         let page = try XCTUnwrap(URL(string: "https://example.com/test-tab"))
+        server.onTabListRequest = { reply in
+            reply(.tabs((0..<21).map { ["title": String($0), "url": page.absoluteString, "browser": "Brave"] }))
+        }
         var tabResponses: [BrowserTabReader.RemoteResult] = [.disabled, .safariAccessibilityRequired, .page(page, title: "Example")]
         server.onBrowserTabRequest = { done in done(tabResponses.removeFirst()) }
         let ready = expectation(description: "listener ready")
@@ -65,6 +68,17 @@ final class SecureWebSocketTests: XCTestCase {
             let data = try channel.open(packet, kind: 1)
             let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
             XCTAssertEqual(response, expected.merging(["type": "browser_tab_result", "id": id]) { value, _ in value })
+        }
+        let requestID = UUID().uuidString
+        try await socket.send(.string(encrypted(["type": "browser_tab_request", "id": requestID, "list": true])))
+        for count in [20, 1] {
+            let reply = try json(await socket.receive())
+            let packet = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(reply["data"] as? String)))
+            let data = try channel.open(packet, kind: 1)
+            let response = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(response["id"] as? String, requestID)
+            XCTAssertEqual(response["more"] as? Bool, count == 20)
+            XCTAssertEqual((response["tabs"] as? [[String: String]])?.count, count)
         }
         let received = expectation(description: "clipboard delivered")
         server.onClipboard = { value in XCTAssertEqual(value, "wire test"); received.fulfill() }
