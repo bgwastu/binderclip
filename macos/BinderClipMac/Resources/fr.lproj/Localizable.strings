@@ -119,7 +119,7 @@
 "about_app" = "À propos";
 "share_error" = "Impossible de mettre le texte en attente.";
 "hotspot_failed" = "Échec de connexion";
-"mac_offline" = "Mac · Pas d’Internet";
+"mac_offline" = "Le Mac est hors ligne";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";
 "net_cell" = "Données mobiles";

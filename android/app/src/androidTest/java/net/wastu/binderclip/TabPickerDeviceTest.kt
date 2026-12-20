@@ -37,7 +37,7 @@ class TabPickerDeviceTest {
                 capture("debug-home.png")
                 scenario.onActivity {
                     it.tabs = listOf(
-                        MacPage("https://github.com/bgwastu/binderclip", "BinderClip · GitHub", "Brave"),
+                        MacPage("https://github.com/bgwastu/binderclip", "BinderClip on GitHub", "Brave"),
                         MacPage("https://developer.android.com", "Android Developers", "Brave"),
                         MacPage("https://www.swift.org", "The Swift Programming Language", "Brave"),
                         MacPage("https://www.openstreetmap.org", "OpenStreetMap", "Brave"),

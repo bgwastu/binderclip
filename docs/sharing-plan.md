@@ -1,12 +1,12 @@
 # BinderClip sharing and device experience
 
-Proposed implementation plan · Baseline v1.24.0 · No runtime changes in this plan
+Original proposal for v1.24.0. The current design supports one Mac and one phone.
 
 ## Product decisions
 
 Treat selecting BinderClip as the send gesture. A trusted recipient saves regular files automatically. The sender sees one short-lived surface for the batch. There is no receiver approval queue, permanent Files section, transfer history, Finder mount, remote directory listing, all-files permission or automatic forwarding of copied files. Clipboard images continue to follow clipboard rules. Sharing an image as a file preserves the original bytes supplied by the provider.
 
-Pairing authorizes delivery to one device. Explain automatic saving in the existing pairing screen. For a Mac with more than one authorized phone, show a single destination choice for the whole batch. Never silently choose an arbitrary connected peer or broadcast. Before enabling automatic delivery for existing installations, verify that each endpoint authenticates the intended peer. If an older multi-phone roster shares a group key and cannot distinguish individual senders, require a single trusted pairing or migrate to individual device credentials before enabling automatic receipt there.
+Pairing authorizes delivery to one device. Explain automatic saving in the existing pairing screen. Unpair the current phone before pairing a new one. Never silently choose an arbitrary connected peer or broadcast. Before enabling automatic delivery for existing installations, verify that each endpoint authenticates the intended peer. If an older multi-phone roster shares a group key and cannot distinguish individual senders, require a single trusted pairing or migrate to individual device credentials before enabling automatic receipt there.
 
 ## What the repository supports
 
@@ -39,7 +39,7 @@ Pairing authorizes delivery to one device. Explain automatic saving in the exist
 - One live batch per destination. Queue further explicit shares in order. Clear the surface on success. No per-file prompts, sounds or permanent notification. Keep the Mac menu clear when idle.
 - Show a transient progress ring on the Mac. The menu can temporarily expose count, progress and Cancel. A completion affordance can reveal the destination folder. Never auto-open a received file.
 - Keep long-running Android transfer progress on a separate silent, badge-free channel. Respect system notification requirements and user preferences. Do not re-enable the hidden Clipboard Sync channel. User-initiated transfer jobs on Android 14+ require a notification and must meet launch eligibility. Use them for eligible user-started sends, not unsolicited background receives. Evaluate WorkManager and a correctly declared short-lived dataSync foreground service where appropriate on other paths. Keep the existing clipboard specialUse service independent. Handle Android 15 timeouts and user stops explicitly.
-- Use one summary for partial failure, such as “18 of 20 saved · Retry 2”. Retry failed items only. Preserve completed items when cancelling. Do not require the sender to restart the whole batch. Offline items say “Waiting for Air” only after durable staging.
+- Use one summary for partial failure, such as “18 of 20 saved. Retry 2”. Retry failed items only. Preserve completed items when cancelling. Do not require the sender to restart the whole batch. Offline items say “Waiting for Air” only after durable staging.
 - Proposed initial bounds are 128 files per share, one active stream per direction, four 512 KiB chunks in flight per direction, and a 24-hour expiry for pending items and partial files. Benchmark these before freezing them. Count actual bytes against available storage, reserve free space, enforce per-peer and total quotas, and cap concurrent imports. Never rely on declared size alone. Do not use the clipboard’s image limit for videos. Test a file larger than 4 GiB before claiming large-video support. Keep compact delivery receipts longer than the retry window, then expire them. No browsable history.
 
 ## Transport and storage invariants
@@ -54,7 +54,7 @@ Pairing authorizes delivery to one device. Explain automatic saving in the exist
 
 ### Browser tabs
 
-Replace Open Mac tab with Browse Mac tabs on capable connections. Request a snapshot only when tapped. Use the shared SettingsSheet layout with a title, count, refresh, search for longer lists, and rows showing a local site icon or letter fallback, title and domain. Put the active tab first, then maintain browser, window and tab order. Group by browser when necessary. Preserve duplicates. Use a bounded paginated response and stable snapshot IDs. Do not wake closed browsers, poll in the background or keep history.
+Replace Open Mac tab with Browse Mac tabs on capable connections. Request a snapshot only when tapped. Use the shared SettingsSheet layout with a title, refresh, search for longer lists, and rows showing a local site icon or letter fallback, title and domain. Put the active tab first, then maintain browser, window and tab order. Group by browser when necessary. Preserve duplicates. Use a bounded paginated response and stable snapshot IDs. Do not wake closed browsers, poll in the background or keep history.
 
 The existing Mac permission covers a single page. Ask once for expanded access to all eligible normal windows. Exclude incognito, private, internal, local file and non-HTTP(S) pages. Verify each browser’s scripting support and private-mode detection. Start with Brave and Chrome where these checks pass. Leave Safari bulk listing unavailable until reliable private-window filtering is proven. Retain explicit single-tab access when supported. If an extension becomes necessary, treat it as a separate product decision.
 

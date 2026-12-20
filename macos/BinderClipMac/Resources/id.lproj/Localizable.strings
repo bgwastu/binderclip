@@ -119,7 +119,7 @@
 "about_app" = "Tentang";
 "share_error" = "Tidak dapat memasukkan teks ke antrean.";
 "hotspot_failed" = "Gagal tersambung ke hotspot";
-"mac_offline" = "Mac · Tanpa internet";
+"mac_offline" = "Mac sedang offline";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";
 "net_cell" = "Data seluler";

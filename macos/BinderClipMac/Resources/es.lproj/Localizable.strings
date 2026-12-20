@@ -119,7 +119,7 @@
 "about_app" = "Acerca de";
 "share_error" = "No se pudo poner el texto en cola.";
 "hotspot_failed" = "Error al conectar";
-"mac_offline" = "Mac · Sin internet";
+"mac_offline" = "El Mac está sin conexión";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";
 "net_cell" = "Datos móviles";

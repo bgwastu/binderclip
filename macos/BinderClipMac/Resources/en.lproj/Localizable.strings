@@ -119,7 +119,7 @@
 "about_app" = "About";
 "share_error" = "Couldn’t queue shared text.";
 "hotspot_failed" = "Couldn’t join hotspot";
-"mac_offline" = "Mac · No internet";
+"mac_offline" = "Mac is offline";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";
 "net_cell" = "Mobile data";

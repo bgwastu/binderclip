@@ -867,16 +867,21 @@ private fun TabList(pages: List<MacPage>, loading: Boolean, refresh: () -> Unit,
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(stringResource(R.string.open_mac_tab) + " · " + filtered.size,
+            Text(stringResource(R.string.open_mac_tab),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(enabled = !loading, onClick = refresh) { Text(stringResource(R.string.refresh_tabs)) }
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (pages.size > 6) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
             placeholder = { Text(stringResource(R.string.search)) })
+        val multipleBrowsers = remember(pages) { pages.any { it.browser != pages.first().browser } }
         LazyColumn(Modifier.heightIn(max = 520.dp)) {
             items(filtered.size) { index ->
                 val page = filtered[index]
+                if (multipleBrowsers && filtered.getOrNull(index - 1)?.browser != page.browser) {
+                    Text(page.browser, style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
+                }
                 Row(Modifier.fillMaxWidth().clickable { open(page) }.padding(vertical = 12.dp),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -889,7 +894,7 @@ private fun TabList(pages: List<MacPage>, loading: Boolean, refresh: () -> Unit,
                     Column {
                         Text(page.title.ifBlank { page.domain }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall)
-                        Text(page.domain + " · " + page.browser, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(page.domain, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     }
                 }

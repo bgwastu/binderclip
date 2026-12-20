@@ -119,7 +119,7 @@
 "about_app" = "关于";
 "share_error" = "无法将文本加入发送队列。";
 "hotspot_failed" = "无法连接热点";
-"mac_offline" = "Mac · 无互联网";
+"mac_offline" = "Mac 已离线";
 "net_wifi" = "无线局域网";
 "net_wired" = "以太网";
 "net_cell" = "移动数据";
