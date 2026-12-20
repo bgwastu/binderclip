@@ -366,7 +366,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     for item in statusMenu.items where item.representedObject as? String == peer {
                         if let row = item.submenu?.items.first,
                            let device = peers.first(where: { $0.id == peer }) {
-                            configureStatus(row, state, connection: connectionStatus(for: device).text)
+                            configureStatus(row, state)
+                            row.isHidden = false
+                            item.submenu?.items.dropFirst().first?.title = connectionStatus(for: device).text
                         }
                     }
                 }
@@ -526,7 +528,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         statusMenu.item(withTag: 512)?.isHidden = connectivity.network != "offline"
     }
 
-    private func configureStatus(_ item: NSMenuItem, _ state: DeviceStatus, connection: String) {
+    private func configureStatus(_ item: NSMenuItem, _ state: DeviceStatus) {
         let names = ["cell": "cellularbars", "wifi": "wifi", "wired": "cable.connector",
                      "offline": "wifi.slash", "online": "globe", "unknown": "questionmark.circle"]
         let key = "net_" + state.network
@@ -545,7 +547,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
             text.append(NSAttributedString(string: " " + (Double(state.battery) / 100).formatted(.percent)))
         }
-        text.append(NSAttributedString(string: "  ·  " + connection))
         item.attributedTitle = text
     }
 
@@ -559,8 +560,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let submenu = NSMenu()
         submenu.autoenablesItems = false
 
+        let indicators = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        indicators.isEnabled = false
+        if let state = phoneStatus[peer.id], peer.connected {
+            configureStatus(indicators, state)
+        } else {
+            indicators.isHidden = true
+        }
+        submenu.addItem(indicators)
+
         let caption = NSMenuItem(title: status.text, action: nil, keyEquivalent: "")
-        if let state = phoneStatus[peer.id], peer.connected { configureStatus(caption, state, connection: status.text) }
         caption.isEnabled = false
         submenu.addItem(caption)
         submenu.addItem(.separator())
