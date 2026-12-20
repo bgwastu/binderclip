@@ -546,10 +546,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             menu.addItem(item)
             _ = command("add_device", #selector(showPairing), in: menu, shortcut: "n", suffix: "…")
         } else {
-            for peer in peers.filter(\.connected) + peers.filter({ !$0.connected }) {
+            if let peer = peers.first {
                 let device = deviceItem(for: peer)
                 menu.addItem(device)
-                if peers.count == 1, let submenu = device.submenu {
+                if let submenu = device.submenu {
                     for entry in submenu.items where entry.action == #selector(sendClipboardToPeer(_:)) ||
                         entry.action == #selector(sendBrowserTabToTarget(_:)) {
                         submenu.removeItem(entry)
@@ -573,9 +573,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             command("launch_at_login", #selector(toggleLaunchAtLogin), in: settings).state = SMAppService.mainApp.status == .enabled ? .on : .off
         }
 
-        if !peers.isEmpty {
-            _ = command("add_device", #selector(showPairing), in: settings, shortcut: "n", suffix: "…")
-        }
         let about = NSMenu()
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         about.addItem(NSMenuItem(title: AppProfile.current.displayName + " " + version, action: nil, keyEquivalent: ""))
@@ -644,7 +641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     @objc private func showPairing() {
         runAfterMenuCloses { [weak self] in
-            guard let self else { return }
+            guard let self, self.peers.isEmpty else { return }
             self.peerIdsBeforePairing = Set(self.peers.filter(\.connected).map(\.id))
             self.pairing.show(statusText: L10n.tr("pairing_waiting")) { [weak self] in self?.transport.createInvite() }
         }

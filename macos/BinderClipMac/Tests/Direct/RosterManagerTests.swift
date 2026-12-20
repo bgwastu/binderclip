@@ -10,6 +10,19 @@ final class RosterManagerTests: XCTestCase {
         return RosterManager(stateDirectory: directory, defaults: defaults)
     }
 
+    func testLegacySharedKeyIsRetired() throws {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: root) }
+        let key = RosterManager(stateDirectory: root, defaults: defaults).groupKey
+        let peers = ["a", "b"].map { Peer(id: $0, name: $0, endpoint: .init(host: "test", port: 1), connected: false) }
+        defaults.set(try JSONEncoder().encode(peers), forKey: "peers")
+        let migrated = RosterManager(stateDirectory: root, defaults: defaults)
+        XCTAssertTrue(migrated.peers.isEmpty)
+        XCTAssertFalse(migrated.groupKey == key)
+    }
+
     func testRemovePeerDoesNotBlockReAdd() {
         let manager = isolatedManager()
         manager.clearPairingState()
@@ -17,14 +30,16 @@ final class RosterManagerTests: XCTestCase {
         let peer2 = Peer(id: "device-bbb", name: "Galaxy S24", endpoint: DirectEndpoint(host: "192.168.1.101", port: 39421), connected: true, platform: "Android")
 
         XCTAssertTrue(manager.addOrUpdatePeer(peer1))
-        XCTAssertTrue(manager.addOrUpdatePeer(peer2))
-        XCTAssertEqual(manager.peers.count, 2)
+        XCTAssertFalse(manager.shouldAcceptPeer(peer2.id, isPairingScan: true))
+        XCTAssertFalse(manager.addOrUpdatePeer(peer2))
+        XCTAssertEqual(manager.peers.count, 1)
 
         manager.removePeer(id: "device-aaa")
         XCTAssertNil(manager.peers["device-aaa"])
+        XCTAssertTrue(manager.shouldAcceptPeer(peer1.id, isPairingScan: true))
         XCTAssertTrue(manager.addOrUpdatePeer(peer1))
         XCTAssertNotNil(manager.peers["device-aaa"])
-        XCTAssertNotNil(manager.peers["device-bbb"])
+        XCTAssertNil(manager.peers["device-bbb"])
     }
 
     func testForgetPeerRejectsReconnectUntilPairingScan() {

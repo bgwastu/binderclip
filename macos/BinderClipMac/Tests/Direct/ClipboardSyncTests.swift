@@ -52,7 +52,7 @@ final class ClipboardSyncTests: XCTestCase {
         assertString(try await client.control("clipboard"), "text", "local copy kept")
     }
 
-    func testDelayedConflictsAndOfflineCopiesConvergeAcrossTwoPeersAndReconnects() async throws {
+    func testDelayedConflictsAndOfflineCopiesConvergeAcrossReconnects() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let suite = "binderclip-catchup-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -60,42 +60,44 @@ final class ClipboardSyncTests: XCTestCase {
         let (server, roster, port) = try await start(root: root, defaults: defaults)
         defer { server.stop() }
         let a = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-a")
-        let b = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-b")
-        defer { a.close(); b.close() }
-        _ = try await a.control("clipboard_state"); _ = try await b.control("clipboard_state")
+        defer { a.close() }
+        _ = try await a.control("clipboard_state")
+        do {
+            let other = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-b")
+            other.close()
+            XCTFail("A second phone authenticated")
+        } catch { /* Rejected before auth_ok */ }
         var received: [String] = []
         server.onClipboard = { received.append($0) }
         let earlier = stamp("earlier", time: 100)
-        let later = stamp("later", time: 200, origin: "phone-b")
-        try await b.copy("later", stamp: later)
-        try assertStamp(try await b.control("clipboard_state"), later)
-        assertString(try await a.control("clipboard"), "text", "later")
+        let later = stamp("later", time: 200, origin: "phone-a")
+        try await a.copy("later", stamp: later)
+        try assertStamp(try await a.control("clipboard_state"), later)
         try await a.copy("earlier", stamp: earlier)
         try assertStamp(try await a.control("clipboard_state"), later)
         let applied = expectation(description: "delayed copy cannot overwrite newer copy")
         DispatchQueue.main.async { XCTAssertEqual(received, ["later"]); applied.fulfill() }
         await fulfillment(of: [applied], timeout: 2)
 
-        b.close()
         server.sendClipboard("Mac offline")
         let liveMac = try await a.control("clipboard")
         let macStamp = try XCTUnwrap(ClipboardStamp.parse(liveMac))
-        let unchanged = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-b")
+        a.close()
+        let unchanged = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-a")
         defer { unchanged.close() }
         try assertStamp(try await unchanged.control("clipboard_state"), macStamp)
         try await unchanged.state(later)
         assertString(try await unchanged.control("clipboard"), "text", "Mac offline")
         unchanged.close()
 
-        let offline = stamp("Phone offline", time: macStamp.time + 1_000, origin: "phone-b")
-        let newer = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-b")
+        let offline = stamp("Phone offline", time: macStamp.time + 1_000, origin: "phone-a")
+        let newer = try await ClipboardWireClient.connect(port: port, key: roster.groupKey, id: "phone-a")
         defer { newer.close() }
         _ = try await newer.control("clipboard_state")
         try await newer.state(offline)
         assertString(try await newer.control("clipboard_request"), "requestEvent", offline.event)
         try await newer.copy("Phone offline", stamp: offline)
         try assertStamp(try await newer.control("clipboard_state"), offline)
-        assertString(try await a.control("clipboard"), "text", "Phone offline")
     }
 
     func testEqualVersionRequestsMissingPayloadAfterHubRestart() async throws {

@@ -50,7 +50,6 @@ data class AppState(
     val pendingImage: Boolean = false,
     val pendingSharedText: Boolean = false,
     val autoApplyClipboard: Boolean = DeviceStore.DEFAULT_AUTO_APPLY_CLIPBOARD,
-    val members: List<RememberedPeer> = emptyList(),
     val macStatus: PeerStatus? = null,
     val allowRemoteHotspot: Boolean = false,
     val rootAvailable: Boolean = false,
@@ -320,7 +319,7 @@ class BinderClipService : Service() {
             onFailure = { failure -> runServiceWork { reportFailure(failureText(failure)) } },
             onDeviceControl = ::deviceControl,
             onPeerIdentity = { id, name -> runServiceWork { onPeerIdentified(id, name) } },
-            onRosterChanged = { runServiceWork { publishState() } },
+            onPeerChanged = { runServiceWork { publishState() } },
             onDisconnected = { runServiceWork { onWebSocketClosed() } },
             onRemoteSleep = { runServiceWork { peerSleeping() } },
             onProtocolFailure = { runServiceWork { reportFailure(getString(R.string.secure_connection_failed)) } },
@@ -554,9 +553,6 @@ class BinderClipService : Service() {
                     if (store.peer?.deviceId == id) {
                         stopNsdDiscovery()
                         unpair()
-                    } else {
-                        store.removeMember(id)
-                        publishState()
                     }
                 }
             }
@@ -1221,10 +1217,6 @@ class BinderClipService : Service() {
         val phase = if (liveConnected) ConnectionPhase.Connected
         else ConnectionStatus.phase(paired, liveConnected, client.isConnecting())
         val peer = store.peer?.copy(connected = liveConnected)
-        val members = store.members.map { member ->
-            if (peer != null && member.deviceId == peer.deviceId) member.copy(connected = liveConnected)
-            else member.copy(connected = false)
-        }
         val transportType = when {
             client.isConnected() -> {
                 val ep = client.connectedEndpoint() ?: store.peer?.host ?: ""
@@ -1248,7 +1240,6 @@ class BinderClipService : Service() {
             pendingText = store.pendingText != null,
             pendingImage = pendingImage != null,
             pendingSharedText = store.hasPendingSharedText(),
-            members = members,
             macStatus = macStatus,
             allowRemoteHotspot = rootAvailable && store.hotspotApproved && store.allowRemoteHotspot,
             rootAvailable = rootAvailable,

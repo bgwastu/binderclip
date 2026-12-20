@@ -26,7 +26,7 @@ internal class WebSocketClient(
     private val onStatus: (ClientStatus) -> Unit,
     private val onFailure: (ClientFailure) -> Unit,
     private val onPeerIdentity: (String, String) -> Unit,
-    private val onRosterChanged: (List<RememberedPeer>) -> Unit,
+    private val onPeerChanged: () -> Unit,
     private val onDisconnected: () -> Unit,
     private val onUnpaired: () -> Unit,
     private val onDeviceControl: (String, String) -> Unit = { _, _ -> },
@@ -337,6 +337,8 @@ internal class WebSocketClient(
                     webSocket.cancel()
                     return
                 }
+                val remoteId = json.optString("deviceId")
+                require(remoteId.isNotBlank() && store.peer?.deviceId == remoteId)
                 // Every protocol-3 Mac speaks chunked transfers; anything else is not a compatible peer.
                 require(json.optInt(ImageFrames.CAPABILITY) == ImageFrames.VERSION)
                 Log.i(TAG, "Authenticated successfully with $endpoint")
@@ -376,7 +378,6 @@ internal class WebSocketClient(
                 }
                 candidateSockets.clear()
 
-                val remoteId = json.optString("deviceId")
                 val remoteName = json.optString("deviceName", "Mac")
                 val parsed = SyncProtocol.parseEndpoint(endpoint)
                 val host = parsed?.first ?: "unknown"
@@ -391,7 +392,6 @@ internal class WebSocketClient(
                     connected = true
                 )
                 store.peer = updatedPeer
-                store.upsertMembers(listOf(updatedPeer))
                 store.lastGoodEndpoint = endpoint
                 applyRemoteEndpoints(SyncProtocol.endpointsFromJson(json))
 
@@ -399,7 +399,7 @@ internal class WebSocketClient(
                 // erase the readiness and clock calibration that the sync callback sets up.
                 onPeerIdentity(remoteId, remoteName)
                 onSyncConnected?.invoke(clipboardSync, clipboardClockSample(json, android.os.SystemClock.elapsedRealtime()))
-                onRosterChanged(store.members)
+                onPeerChanged()
                 onStatus(ClientStatus.Connected)
                 DiagnosticLog.info("Connected to $remoteName via $endpoint")
                 sendPowerLocked()
@@ -453,7 +453,7 @@ internal class WebSocketClient(
                 val name = json.optString("name")
                 if (id.isNotEmpty() && name.isNotBlank()) {
                     store.applyRename(id, SyncProtocol.sanitizeDeviceName(name))
-                    onRosterChanged(store.members)
+                    onPeerChanged()
                 }
             }
 
@@ -527,8 +527,7 @@ internal class WebSocketClient(
             isConnecting.set(false)
 
             store.peer = store.peer?.copy(connected = false)
-            store.updateMemberConnectionState(store.peer?.deviceId.orEmpty(), false)
-            onRosterChanged(store.members)
+            onPeerChanged()
             onDisconnected()
             onStatus(ClientStatus.Reconnecting)
             scheduleReconnectBackoff(reset = resetBackoff, immediate = resetBackoff)

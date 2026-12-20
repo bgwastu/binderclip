@@ -124,6 +124,9 @@ final class RosterManager: @unchecked Sendable {
 
         loadPeers()
         loadUnpairedIDs()
+        // Older installations shared one key across phones. No previous holder
+        // may impersonate the remaining phone after an upgrade.
+        if peers.count > 1 || !unpairedIDs.isEmpty { _ = rotateGroupKey() }
         markAllDisconnected()
         defaults.removeObject(forKey: "host-target")
     }
@@ -156,7 +159,7 @@ final class RosterManager: @unchecked Sendable {
     }
 
     func addOrUpdatePeer(_ peer: Peer) -> Bool {
-        guard peer.id != localID else { return false }
+        guard shouldAcceptPeer(peer.id, isPairingScan: false) else { return false }
         unpairedIDs.remove(peer.id)
         persistUnpairedIDs()
         peers[peer.id] = peer
@@ -165,6 +168,7 @@ final class RosterManager: @unchecked Sendable {
     }
 
     func shouldAcceptPeer(_ peerID: String, isPairingScan: Bool) -> Bool {
+        guard !peerID.isEmpty, peerID != localID, peers.isEmpty || peers[peerID] != nil else { return false }
         let allowed = PeerPresence.shouldAcceptReturningPeer(
             wasUnpaired: unpairedIDs.contains(peerID),
             isPairingScan: isPairingScan
@@ -233,7 +237,7 @@ final class RosterManager: @unchecked Sendable {
     private func loadPeers() {
         guard let data = defaults.data(forKey: "peers"),
               let saved = try? JSONDecoder().decode([Peer].self, from: data) else { return }
-        peers = Dictionary(uniqueKeysWithValues: saved.map { ($0.id, $0) })
+        peers = Dictionary(saved.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func persistPeers() {

@@ -201,49 +201,14 @@ class DeviceStore(context: Context) {
             if (trimmed.isNullOrBlank()) remove("last_good_endpoint")
             else putString("last_good_endpoint", trimmed)
         }.apply()
-    var members: List<RememberedPeer>
-        get() = runCatching {
-            val raw = prefs.getString("members", "[]") ?: "[]"
-            val array = JSONArray(raw)
-            buildList {
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    val id = item.optString("id")
-                    if (id.isBlank()) continue
-                    add(RememberedPeer(
-                        name = item.optString("name", "Device"), host = item.optString("host"),
-                        port = item.optInt("port", SyncProtocol.DEFAULT_PORT), deviceId = id,
-                        platform = item.optString("platform", "Android"), connected = false,
-                    ))
-                }
-            }
-        }.getOrDefault(emptyList())
-        set(value) = prefs.edit().putString("members", JSONArray().apply {
-            value.distinctBy { it.deviceId }.take(8).forEach { member -> put(JSONObject().apply {
-                put("id", member.deviceId); put("name", member.name); put("host", member.host)
-                put("port", member.port); put("platform", member.platform); put("connected", false)
-            }) }
-        }.toString()).apply()
-
-    fun upsertMembers(incoming: List<RememberedPeer>) {
-        val merged = (members.associateBy { it.deviceId } + incoming.associateBy { it.deviceId }).values.take(8)
-        members = merged
-    }
-    fun updateMemberConnectionState(deviceId: String, isConnected: Boolean) {
-        members = members.map {
-            if (it.deviceId == deviceId) it.copy(connected = isConnected) else it
-        }
-    }
+    init { prefs.edit().remove("members").apply() }
 
     fun applyRename(deviceId: String, name: String) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         if (deviceId == this.deviceId) customDeviceName = trimmed
         peer = peer?.let { if (it.deviceId == deviceId) it.copy(name = trimmed) else it }
-        members = members.map { if (it.deviceId == deviceId) it.copy(name = trimmed) else it }
     }
-    fun removeMember(deviceId: String) { members = members.filterNot { it.deviceId == deviceId } }
-
 
     /** Everything that belongs to a pairing, apart from the key and the peer identity itself. */
     fun clearPairedData() {
@@ -251,7 +216,6 @@ class DeviceStore(context: Context) {
         allowRemoteHotspot = false
         saveClipboardCheckpoint(null)
         clearQueuedShares()
-        members = emptyList()
         pendingText = null
         synchronized(shareLock) {
             prefs.edit().remove(SHARE_INBOX).remove(RECEIVED_SHARES).remove(LEGACY_INBOX).commit()
