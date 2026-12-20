@@ -115,7 +115,6 @@
 "clipboard_copy_received" = "Salin Item Papan Klip yang Diterima";
 "shared_text_ready" = "Teks yang dibagikan siap disalin";
 "clipboard_copy_shared" = "Salin Teks yang Dibagikan";
-"hotspot_join" = "Otomatis sambungkan ke hotspot ponsel";
 "about_app" = "Tentang";
 "share_error" = "Tidak dapat memasukkan teks ke antrean.";
 "hotspot_connect" = "Nyalakan & sambungkan hotspot";
@@ -131,4 +130,3 @@
 "net_unknown" = "Tidak diketahui";
 "charging" = "Mengisi daya";
 "battery" = "Baterai";
-"hotspot_approval" = "Aktifkan sambungan otomatis di BinderClip Android dahulu";

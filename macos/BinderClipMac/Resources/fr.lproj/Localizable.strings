@@ -115,7 +115,6 @@
 "clipboard_copy_received" = "Copier l’élément reçu";
 "shared_text_ready" = "Texte partagé prêt à être copié";
 "clipboard_copy_shared" = "Copier le texte partagé";
-"hotspot_join" = "Connexion automatique au partage de connexion";
 "about_app" = "À propos";
 "share_error" = "Impossible de mettre le texte en attente.";
 "hotspot_connect" = "Activer et rejoindre le partage de connexion";
@@ -131,4 +130,3 @@
 "net_unknown" = "Inconnu";
 "charging" = "En charge";
 "battery" = "Batterie";
-"hotspot_approval" = "Activez d’abord la connexion automatique sur Android";

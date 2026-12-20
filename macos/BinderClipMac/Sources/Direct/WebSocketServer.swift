@@ -1118,7 +1118,7 @@ public final class WebSocketServer: @unchecked Sendable {
     static func btFields(from object: [String: Any]) -> [(String, BtValue)]? {
         guard let type = object["type"] as? String else { return nil }
         switch type {
-        case "status_request", "hotspot_toggle", "hotspot_start", "device_status":
+        case "status_request", "hotspot_start", "device_status":
             return [("type", .text(type)), ("value", .text(object["value"] as? String ?? ""))]
         case "clipboard", "clipboard_state", "clipboard_request":
             var fields: [(String, BtValue)] = [("type", .text(type))]

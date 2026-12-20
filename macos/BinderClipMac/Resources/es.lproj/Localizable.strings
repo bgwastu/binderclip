@@ -115,7 +115,6 @@
 "clipboard_copy_received" = "Copiar elemento recibido";
 "shared_text_ready" = "Texto compartido listo para copiar";
 "clipboard_copy_shared" = "Copiar texto compartido";
-"hotspot_join" = "Conectarse automáticamente al punto de acceso";
 "about_app" = "Acerca de";
 "share_error" = "No se pudo poner el texto en cola.";
 "hotspot_connect" = "Activar y conectar al punto de acceso";
@@ -131,4 +130,3 @@
 "net_unknown" = "Desconocido";
 "charging" = "Cargando";
 "battery" = "Batería";
-"hotspot_approval" = "Activa primero la conexión automática en BinderClip para Android";

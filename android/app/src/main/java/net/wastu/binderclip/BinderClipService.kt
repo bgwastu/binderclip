@@ -209,14 +209,6 @@ class BinderClipService : Service() {
                 publishState(notify = false)
             }
             "status_request" -> sendPhoneStatus(force = true)
-            "hotspot_toggle" -> {
-                if (value !in listOf("0", "1")) return@runServiceWork
-                if (!rootAvailable || !store.hotspotApproved) {
-                    sendDeviceControl("hotspot_profile", "approval")
-                } else if (store.allowRemoteHotspot != (value == "1")) {
-                    setHotspotSync(value == "1")
-                } else syncHotspotProfile()
-            }
             "hotspot_start" -> {
                 if (!ImageFrames.validId(value)) return@runServiceWork
                 val now = android.os.SystemClock.elapsedRealtime()

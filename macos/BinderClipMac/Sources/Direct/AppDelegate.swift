@@ -353,10 +353,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     private func receiveHotspotProfile(_ value: String, peer: String) {
         guard peers.contains(where: { $0.id == peer && $0.platform == "Android" }) else { return }
-        if value == "approval" {
-            ToastHUD.shared.show(message: L10n.tr("hotspot_approval"), icon: "smartphone")
-            return
-        }
         if ["off", "locked", "failed"].contains(value) {
             if hotspot.peerID == peer { hotspot.disable() }
             if pendingHotspot?.peer == peer { pendingHotspot = nil }
@@ -366,13 +362,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         } else {
             guard let profile = HotspotProfile(value) else { return }
             guard hotspot.credentials.save(profile.password, peer: peer, network: profile.network) else {
-                transport.sendDeviceControl("hotspot_toggle", value: "0", to: peer)
+                if hotspot.peerID == peer { hotspot.disable() }
+                hotspot.credentials.remove(peer: peer)
+                scheduleStateRefresh()
                 hotspotFailed()
                 return
             }
             if hotspot.peerID != peer || hotspot.rememberedNetwork(for: peer) != profile.network {
                 if let old = hotspot.peerID, old != peer {
-                    transport.sendDeviceControl("hotspot_toggle", value: "0", to: old)
                     hotspot.credentials.remove(peer: old)
                 }
                 hotspot.select(peer: peer, network: profile.network)
@@ -448,11 +445,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         if let network = hotspot.rememberedNetwork(for: id) {
             requestHotspot(peer: id, network: network)
         } else { hotspotFailed() }
-    }
-
-    @objc private func toggleHotspot(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        transport.sendDeviceControl("hotspot_toggle", value: hotspot.peerID == id ? "0" : "1", to: id)
     }
 
     @objc private func togglePairedDevicesOpenTabs() {
@@ -572,13 +564,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             entry.toolTip = tab.url.absoluteString
             submenu.addItem(entry)
         }
-        if peer.platform == "Android" {
-            if peer.connected && hotspot.peerID == peer.id && phoneStatus[peer.id]?.hotspot == true {
-                action(L10n.tr("hotspot_connect"), #selector(connectHotspot(_:)))
-                submenu.items.last?.image = NSImage(systemSymbolName: "personalhotspot", accessibilityDescription: nil)
-            }
-            action(L10n.tr("hotspot_join"), #selector(toggleHotspot(_:)), enabled: peer.connected)
-            submenu.items.last?.state = hotspot.peerID == peer.id ? .on : .off
+        if peer.platform == "Android", peer.connected, hotspot.peerID == peer.id,
+           phoneStatus[peer.id]?.hotspot == true {
+            action(L10n.tr("hotspot_connect"), #selector(connectHotspot(_:)))
+            submenu.items.last?.image = NSImage(systemSymbolName: "personalhotspot", accessibilityDescription: nil)
         }
         submenu.addItem(.separator())
         action(L10n.tr("rename_device_menu"), #selector(renameDevice(_:)))

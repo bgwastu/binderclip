@@ -27,7 +27,7 @@ Based on [ClipRelay](https://github.com/geekflyer/cliprelay). AI-assisted and hu
 
 Pair the devices and enable **Auto-join phone hotspot** in Android Settings on a rooted phone. This grants the paired Mac permission to start tethering and receive the secured hotspot’s name and password over the encrypted connection. Both devices start with auto-join off. The Mac stores the password in Keychain. No network picker or initial Wi-Fi connection is needed.
 
-- The Mac’s **Auto-join phone hotspot** checkmark follows Android. Turning it off on the Mac pauses both sides. Turning it off on Android also revokes approval, so enable it on Android again to grant access. Changes made on the phone while disconnected sync on reconnection.
+- Android Settings is the only place to change auto-join. Turning it off revokes approval. Changes made while disconnected sync when the devices reconnect.
 - With Wi-Fi on and idle, the Mac tries to join the phone’s hotspot when available. It leaves an existing connection alone. **Start & Join Hotspot** explicitly switches networks and can use mobile data. This request requires a live BinderClip link, including Bluetooth when offline.
 
 BinderClip removes its saved credentials on disable or unpair. macOS may separately remember networks it has joined. The Mac must be awake.

@@ -115,7 +115,6 @@
 "clipboard_copy_received" = "受信したクリップボード項目をコピー";
 "shared_text_ready" = "共有テキストをコピーできます";
 "clipboard_copy_shared" = "共有テキストをコピー";
-"hotspot_join" = "スマートフォンのテザリングに自動接続";
 "about_app" = "このアプリについて";
 "share_error" = "テキストを送信待ちにできませんでした。";
 "hotspot_connect" = "テザリングを開始して接続";
@@ -131,4 +130,3 @@
 "net_unknown" = "不明";
 "charging" = "充電中";
 "battery" = "バッテリー";
-"hotspot_approval" = "先にAndroidのBinderClipで自動接続を有効にしてください";
