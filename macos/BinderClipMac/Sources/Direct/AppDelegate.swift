@@ -364,7 +364,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 scheduleStateRefresh()
                 if isStatusMenuOpen {
                     for item in statusMenu.items where item.representedObject as? String == peer {
-                        if let row = item.submenu?.items.first { configureStatus(row, state) }
+                        if let row = item.submenu?.items.first,
+                           let device = peers.first(where: { $0.id == peer }) {
+                            configureStatus(row, state, connection: connectionStatus(for: device).text)
+                        }
                     }
                 }
             }
@@ -523,7 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         statusMenu.item(withTag: 512)?.isHidden = connectivity.network != "offline"
     }
 
-    private func configureStatus(_ item: NSMenuItem, _ state: DeviceStatus) {
+    private func configureStatus(_ item: NSMenuItem, _ state: DeviceStatus, connection: String) {
         let names = ["cell": "cellularbars", "wifi": "wifi", "wired": "cable.connector",
                      "offline": "wifi.slash", "online": "globe", "unknown": "questionmark.circle"]
         let key = "net_" + state.network
@@ -542,6 +545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
             text.append(NSAttributedString(string: " " + (Double(state.battery) / 100).formatted(.percent)))
         }
+        text.append(NSAttributedString(string: "  ·  " + connection))
         item.attributedTitle = text
     }
 
@@ -550,20 +554,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let status = connectionStatus(for: peer)
         let item = NSMenuItem(title: peer.name, action: nil, keyEquivalent: "")
         item.representedObject = peer.id
-        let icon: String
-        switch transport.peerTransportType(peer.id) {
-        case .lan: icon = "network"
-        case .mesh: icon = "point.3.connected.trianglepath.dotted"
-        case .bluetooth: icon = "antenna.radiowaves.left.and.right"
-        case .none: icon = peerSymbolName(for: peer.platform)
-        }
-        item.image = NSImage(systemSymbolName: icon, accessibilityDescription: status.text)
+        item.image = NSImage(systemSymbolName: peerSymbolName(for: peer.platform), accessibilityDescription: peer.platform)
         item.toolTip = status.text
         let submenu = NSMenu()
         submenu.autoenablesItems = false
 
         let caption = NSMenuItem(title: status.text, action: nil, keyEquivalent: "")
-        if let state = phoneStatus[peer.id], peer.connected { configureStatus(caption, state) }
+        if let state = phoneStatus[peer.id], peer.connected { configureStatus(caption, state, connection: status.text) }
         caption.isEnabled = false
         submenu.addItem(caption)
         submenu.addItem(.separator())
