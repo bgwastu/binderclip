@@ -476,7 +476,7 @@ internal class WebSocketClient(
             }
 
 
-            "device_status", "status_request", "hotspot_start" -> {
+            "device_status", "status_request" -> {
                 if (activeSocket === webSocket && isConnected.get()) {
                     onDeviceControl(json.getString("type"), json.optString("value"))
                 }

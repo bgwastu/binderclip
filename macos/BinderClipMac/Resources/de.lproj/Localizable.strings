@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "Geteilten Text kopieren";
 "about_app" = "Über";
 "share_error" = "Text konnte nicht vorgemerkt werden.";
-"hotspot_connect" = "Hotspot starten und verbinden";
 "hotspot_failed" = "Verbindung fehlgeschlagen";
-"hotspot_connected" = "Mit Hotspot verbunden";
-"hotspot_starting" = "Hotspot startet…";
 "mac_offline" = "Mac · Kein Internet";
 "net_wifi" = "WLAN";
 "net_wired" = "Ethernet";

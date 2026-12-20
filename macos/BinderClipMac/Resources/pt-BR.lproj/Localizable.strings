@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "Copiar texto compartilhado";
 "about_app" = "Sobre";
 "share_error" = "Não foi possível colocar o texto na fila.";
-"hotspot_connect" = "Ativar e conectar ao ponto de acesso";
 "hotspot_failed" = "Falha ao conectar";
-"hotspot_connected" = "Ponto de acesso conectado";
-"hotspot_starting" = "Ativando ponto de acesso…";
 "mac_offline" = "Mac · Sem internet";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";

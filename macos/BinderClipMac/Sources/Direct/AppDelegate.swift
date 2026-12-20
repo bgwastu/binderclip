@@ -39,19 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private var peerIdsBeforePairing: Set<String>?
     private let connectivity = MacConnectivity()
     private var phoneStatus: [String: DeviceStatus] = [:]
-    private var pendingHotspot: (peer: String, id: String, network: String)?
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
     private var peers: [Peer] = [] {
         didSet {
             for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
-                hotspot.cancelManual()
                 hotspot.credentials.remove(peer: old.id)
             }
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
-            if let pendingHotspot, !peers.contains(where: { $0.id == pendingHotspot.peer }) {
-                self.pendingHotspot = nil
-                hotspot.cancelManual()
-            }
             clipboard.setSyncActive(!peers.isEmpty)
             clipboard.setConnected(peers.contains(where: \.connected))
             if !waitingForUserWake { hotspot.update(peers: peers) }
@@ -201,7 +195,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         workspaceObservers.append(workspaceNotifications.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.waitingForUserWake = true
-            self.pendingHotspot = nil
             self.connectivity.stop()
             self.hotspot.stop()
             self.clipboard.stop()
@@ -355,8 +348,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         guard peers.contains(where: { $0.id == peer && $0.platform == "Android" }) else { return }
         if ["off", "locked", "failed"].contains(value) {
             if hotspot.peerID == peer { hotspot.disable() }
-            if pendingHotspot?.peer == peer { pendingHotspot = nil }
-            hotspot.remember(nil, for: peer)
             hotspot.credentials.remove(peer: peer)
             if value == "failed" { hotspotFailed() }
         } else {
@@ -400,51 +391,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
             connectivity.refresh()
             transport.sendDeviceControl("device_status", value: DeviceStatus.macWire(network: connectivity.network), to: peer)
-        } else if type == "hotspot_result", let pending = pendingHotspot, pending.peer == peer {
-            if value == pending.id + ",1" { joinRequestedHotspot() }
-            else if value == pending.id + ",0" { hotspotFailed() }
         }
     }
 
     private func hotspotFailed() {
-        pendingHotspot = nil
         ToastHUD.shared.show(message: L10n.tr("hotspot_failed"), icon: "wifi.exclamationmark")
-    }
-
-    private func joinRequestedHotspot() {
-        guard let pending = pendingHotspot, !waitingForUserWake else { return }
-        pendingHotspot = nil
-        hotspot.joinNow(pending.network, peer: pending.peer) { [weak self] ok in
-            guard let self else { return }
-            if ok {
-                self.hotspot.remember(pending.network, for: pending.peer)
-                ToastHUD.shared.show(message: L10n.tr("hotspot_connected"), icon: "wifi")
-            } else {
-                self.hotspot.remember(nil, for: pending.peer)
-                self.hotspotFailed()
-            }
-        }
-    }
-
-    private func requestHotspot(peer: String, network: String) {
-        guard !waitingForUserWake, phoneStatus[peer]?.hotspot == true, pendingHotspot == nil else { return }
-        let id = UUID().uuidString.lowercased()
-        pendingHotspot = (peer, id, network)
-        ToastHUD.shared.show(message: L10n.tr("hotspot_starting"), icon: "personalhotspot")
-        transport.sendDeviceControl("hotspot_start", value: id, to: peer)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 18) { [weak self] in
-            guard let self, self.pendingHotspot?.id == id else { return }
-            // Enabling tethering can shut off the phone's Wi-Fi before it acknowledges.
-            if self.peers.contains(where: { $0.id == peer && !$0.connected }) { self.joinRequestedHotspot() }
-            else { self.hotspotFailed() }
-        }
-    }
-
-    @objc private func connectHotspot(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String else { return }
-        if let network = hotspot.rememberedNetwork(for: id) {
-            requestHotspot(peer: id, network: network)
-        } else { hotspotFailed() }
     }
 
     @objc private func togglePairedDevicesOpenTabs() {
@@ -563,11 +514,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             entry.isEnabled = peer.connected
             entry.toolTip = tab.url.absoluteString
             submenu.addItem(entry)
-        }
-        if peer.platform == "Android", peer.connected, hotspot.peerID == peer.id,
-           phoneStatus[peer.id]?.hotspot == true {
-            action(L10n.tr("hotspot_connect"), #selector(connectHotspot(_:)))
-            submenu.items.last?.image = NSImage(systemSymbolName: "personalhotspot", accessibilityDescription: nil)
         }
         submenu.addItem(.separator())
         action(L10n.tr("rename_device_menu"), #selector(renameDevice(_:)))

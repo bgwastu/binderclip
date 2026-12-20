@@ -24,18 +24,20 @@ final class HotspotJoinTests: XCTestCase {
         XCTAssertTrue(pipe.fileHandleForReading.readDataToEndOfFile() == value + Data([10]))
     }
 
-    func testOnlySavedEntriesPreservingSpaces() {
-        XCTAssertEqual(HotspotJoin.parseNetworks("Networks:\n\tPhone Wifi\n\t 家 \n"), ["Phone Wifi", " 家 "])
-        XCTAssertTrue(HotspotJoin.parseNetworks("Command failed").isEmpty)
-    }
-
-    func testRetryCeilingAndWiFiGuards() {
+    func testOfflineRecoveryRequiresVisibleHotspotAndGracePeriod() {
+        func allowed(_ since: Double?, powered: Bool = true, active: Bool = true,
+                     visible: Bool = true, joined: Bool = false) -> Bool {
+            HotspotJoin.canAttempt(offlineSince: since, now: 100, powered: powered,
+                                   active: active, visible: visible, alreadyJoined: joined)
+        }
+        XCTAssertFalse(allowed(nil))
+        XCTAssertFalse(allowed(85.1))
+        XCTAssertTrue(allowed(85))
+        XCTAssertFalse(allowed(80, visible: false))
+        XCTAssertFalse(allowed(80, powered: false))
+        XCTAssertFalse(allowed(80, active: false))
+        XCTAssertFalse(allowed(80, joined: true))
         XCTAssertEqual([15, 30, 60, 120, 240, 300].map(HotspotJoin.nextDelay), [30, 60, 120, 240, 300, 300])
-        XCTAssertTrue(HotspotJoin.canAttempt(powered: true, active: true, associated: false, saved: true))
-        XCTAssertFalse(HotspotJoin.canAttempt(powered: false, active: true, associated: false, saved: true))
-        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: true, associated: true, saved: true))
-        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: true, associated: false, saved: false))
-        XCTAssertFalse(HotspotJoin.canAttempt(powered: true, active: false, associated: false, saved: true))
     }
 
     func testDefaultOffAndUnpairClearsSelection() {

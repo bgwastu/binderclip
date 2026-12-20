@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "Скопировать полученный текст";
 "about_app" = "О приложении";
 "share_error" = "Не удалось добавить текст в очередь.";
-"hotspot_connect" = "Включить точку доступа и подключиться";
 "hotspot_failed" = "Ошибка подключения";
-"hotspot_connected" = "Точка доступа подключена";
-"hotspot_starting" = "Включение точки доступа…";
 "mac_offline" = "Mac · Нет интернета";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";

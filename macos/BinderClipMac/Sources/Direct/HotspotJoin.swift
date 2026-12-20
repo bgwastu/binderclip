@@ -12,89 +12,24 @@ final class HotspotJoin {
     private var process: Process?
     private var delay = 15
     private var checkID: UUID?
-    private var manualID: UUID?
-    private var manualProcess: Process?
-    private let rememberedKey = "manual-hotspot-networks"
+    private var probe: URLSessionDataTask?
+    private let session = URLSession(configuration: .ephemeral)
+    private var offlineSince: TimeInterval?
+    var onWiFiAvailable: (() -> Void)?
 
     func rememberedNetwork(for peer: String) -> String? {
-        if peer == peerID { return defaults.dictionary(forKey: key)?["network"] as? String }
-        return defaults.dictionary(forKey: rememberedKey)?[peer] as? String
+        guard peer == peerID else { return nil }
+        return defaults.dictionary(forKey: key)?["network"] as? String
     }
-
-    func remember(_ network: String?, for peer: String) {
-        var saved = defaults.dictionary(forKey: rememberedKey) as? [String: String] ?? [:]
-        saved[peer] = network
-        defaults.set(saved, forKey: rememberedKey)
-    }
-
-    // A user-initiated switch may leave the current network. Automatic retries never do.
-    func joinNow(_ network: String, peer: String, completion: @escaping (Bool) -> Void) {
-        cancelManual()
-        cancelAttempts()
-        if monitor?.currentPath.status == .unsatisfied { schedule(after: 15) }
-        let id = UUID()
-        manualID = id
-        func attempt(_ remaining: Int) {
-            guard manualID == id else { return }
-            DispatchQueue.global(qos: .utility).async { [weak self] in
-                let wifi = CWWiFiClient.shared().interface()
-                let device = wifi?.interfaceName
-                let password = self?.credentials.read(peer: peer, network: network)
-                let saved = password != nil || (device.map { Self.savedNetworks(device: $0).contains(network) } ?? false)
-                DispatchQueue.main.async {
-                    guard let self, self.manualID == id else { return }
-                    guard saved, let device, wifi?.powerOn() == true else {
-                        self.manualID = nil
-                        completion(false)
-                        return
-                    }
-                    let join = Self.joinCommand(device, network, password)
-                    self.manualProcess = join
-                    // networksetup reports some association failures on stdout with exit code zero.
-                    let output = Pipe()
-                    join.standardOutput = output
-                    join.terminationHandler = { [weak self] proc in
-                        let empty = output.fileHandleForReading.readDataToEndOfFile().isEmpty
-                        let ok = proc.terminationStatus == 0 && empty && wifi?.wlanChannel() != nil
-                        DispatchQueue.main.async {
-                            guard let self, self.manualID == id else { return }
-                            self.manualProcess = nil
-                            if !ok && remaining > 0 {
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { attempt(remaining - 1) }
-                            } else {
-                                self.manualID = nil
-                                if ok { self.onWiFiAvailable?() }
-                                completion(ok)
-                            }
-                        }
-                    }
-                    do { try join.run() } catch {
-                        self.manualID = nil
-                        self.manualProcess = nil
-                        completion(false)
-                        return
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak join] in
-                        if let join, join.isRunning { join.terminate() }
-                    }
-                }
-            }
-        }
-        attempt(3)
-    }
-
-    func cancelManual() {
-        manualID = nil
-        if let manualProcess, manualProcess.isRunning { manualProcess.terminate() }
-        manualProcess = nil
-    }
-    var onWiFiAvailable: (() -> Void)?
 
     static func nextDelay(_ seconds: Int) -> Int { min(300, seconds * 2) }
 
-    static func canAttempt(powered: Bool, active: Bool, associated: Bool, saved: Bool) -> Bool {
-        powered && active && !associated && saved
+    static func canAttempt(offlineSince: TimeInterval?, now: TimeInterval, powered: Bool,
+                           active: Bool, visible: Bool, alreadyJoined: Bool) -> Bool {
+        guard let offlineSince else { return false }
+        return now - offlineSince >= 15 && powered && active && visible && !alreadyJoined
     }
+
     var peerID: String? { defaults.dictionary(forKey: key)?["peer"] as? String }
 
     init(defaults: UserDefaults) { self.defaults = defaults }
@@ -110,33 +45,24 @@ final class HotspotJoin {
     }
 
     func update(peers: [Peer]) {
-        if let saved = defaults.dictionary(forKey: rememberedKey) {
-            for id in saved.keys where !peers.contains(where: { $0.id == id }) { remember(nil, for: id) }
-        }
         guard let peerID else { return }
         guard peers.contains(where: { $0.id == peerID && $0.platform == "Android" }) else {
             disable()
             return
         }
         guard monitor == nil else { return }
-        let watcher = NWPathMonitor(requiredInterfaceType: .wifi)
+        let watcher = NWPathMonitor()
         monitor = watcher
         watcher.pathUpdateHandler = { [weak self, weak watcher] path in
             guard let self, let watcher, self.monitor === watcher else { return }
-            if path.status == .unsatisfied {
-                if self.retry == nil { self.schedule(after: 5) }
-            } else {
-                if path.status == .satisfied && self.retry != nil {
-                    self.onWiFiAvailable?()
-                }
-                self.cancelAttempts()
-            }
+            self.cancelAttempts()
+            if path.status == .satisfied { self.onWiFiAvailable?() }
+            self.evaluate()
         }
         watcher.start(queue: .main)
     }
 
     func stop() {
-        cancelManual()
         monitor?.cancel()
         monitor = nil
         cancelAttempts()
@@ -146,48 +72,86 @@ final class HotspotJoin {
         retry?.cancel()
         retry = nil
         checkID = nil
+        probe?.cancel()
+        probe = nil
+        offlineSince = nil
         delay = 15
         if let process, process.isRunning { process.terminate() }
         process = nil
     }
 
     private func schedule(after seconds: Int) {
-        let work = DispatchWorkItem { [weak self] in self?.attempt() }
+        retry?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.evaluate() }
         retry = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds), execute: work)
     }
 
-    private func attempt() {
-        guard monitor?.currentPath.status == .unsatisfied else { cancelAttempts(); return }
-        schedule(after: delay)
-        delay = Self.nextDelay(delay)
-        guard manualID == nil else { return }
-        if let process, process.isRunning { process.terminate(); return }
-        guard checkID == nil, let owner = peerID, let target = defaults.dictionary(forKey: key)?["network"] as? String else { return }
+    private func evaluate() {
+        guard let monitor else { return }
         let id = UUID()
         checkID = id
-        DispatchQueue.global(qos: .utility).async { [weak self, weak watcher = monitor] in
-            let password = self?.credentials.read(peer: owner, network: target)
-            let device = Self.idleInterface(for: target, provisioned: password != nil)
-            DispatchQueue.main.async {
-                guard let self, self.checkID == id else { return }
-                self.checkID = nil
-                guard let device, let watcher, watcher === self.monitor,
-                      watcher.currentPath.status == .unsatisfied, self.process?.isRunning != true else { return }
-                let join = Self.joinCommand(device, target, password)
-                self.process = join
-                try? join.run()
-                EnergyCounters.add("hotspotAttempts")
-            }
+        if monitor.currentPath.status == .unsatisfied {
+            offline(id)
+        } else {
+            checkInternet(id, fallback: false)
         }
     }
 
-    private static func idleInterface(for target: String, provisioned: Bool) -> String? {
-        guard let wifi = CWWiFiClient.shared().interface(), let device = wifi.interfaceName,
-              wifi.powerOn(), wifi.wlanChannel() == nil else { return nil }
-        let saved = provisioned || savedNetworks(device: device).contains(target)
-        return canAttempt(powered: wifi.powerOn(), active: wifi.serviceActive(),
-                          associated: wifi.wlanChannel() != nil, saved: saved) ? device : nil
+    // A single blocked connectivity endpoint must not cause a Wi-Fi switch.
+    private func checkInternet(_ id: UUID, fallback: Bool) {
+        let endpoint = fallback ? "https://connectivitycheck.gstatic.com/generate_204" :
+            "https://captive.apple.com/hotspot-detect.html"
+        let request = URLRequest(url: URL(string: endpoint)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
+        probe = session.dataTask(with: request) { [weak self] data, response, _ in
+            let code = (response as? HTTPURLResponse)?.statusCode
+            let online = fallback ? code == 204 : code == 200 && String(decoding: data ?? Data(), as: UTF8.self).contains("Success")
+            DispatchQueue.main.async {
+                guard let self, self.checkID == id else { return }
+                self.probe = nil
+                if online {
+                    self.offlineSince = nil
+                    self.delay = 15
+                    self.schedule(after: 60)
+                } else if !fallback {
+                    self.checkInternet(id, fallback: true)
+                } else {
+                    self.offline(id)
+                }
+            }
+        }
+        probe?.resume()
+    }
+
+    private func offline(_ id: UUID) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let since = offlineSince else {
+            offlineSince = now
+            schedule(after: 15)
+            return
+        }
+        guard let owner = peerID, let target = rememberedNetwork(for: owner) else { return }
+        schedule(after: delay)
+        delay = Self.nextDelay(delay)
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let wifi = CWWiFiClient.shared().interface(), let device = wifi.interfaceName,
+                  wifi.powerOn(), wifi.serviceActive(), wifi.ssid() != target,
+                  let password = self?.credentials.read(peer: owner, network: target),
+                  let matches = try? wifi.scanForNetworks(withSSID: Data(target.utf8)),
+                  Self.canAttempt(offlineSince: since, now: now, powered: wifi.powerOn(),
+                                  active: wifi.serviceActive(), visible: !matches.isEmpty,
+                                  alreadyJoined: wifi.ssid() == target) else { return }
+            DispatchQueue.main.async {
+                guard let self, self.checkID == id, self.monitor != nil, self.process?.isRunning != true else { return }
+                let join = Self.joinCommand(device, target, password)
+                self.process = join
+                do { try join.run() } catch { return }
+                EnergyCounters.add("hotspotAttempts")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak join] in
+                    if let join, join.isRunning { join.terminate() }
+                }
+            }
+        }
     }
 
     static func joinCommand(_ device: String, _ network: String, _ password: Data?) -> Process {
@@ -211,24 +175,5 @@ final class HotspotJoin {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         return process
-    }
-
-    static func savedNetworks(device: String? = CWWiFiClient.shared().interface()?.interfaceName) -> [String] {
-        guard let device else { return [] }
-        let list = command(["-listpreferredwirelessnetworks", device])
-        let output = Pipe()
-        list.standardOutput = output
-        do { try list.run() } catch { return [] }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        list.waitUntilExit()
-        guard list.terminationStatus == 0 else { return [] }
-        return parseNetworks(String(decoding: data, as: UTF8.self))
-    }
-
-    static func parseNetworks(_ output: String) -> [String] {
-        output.split(separator: "\n").dropFirst().compactMap { line in
-            guard line.first == "\t", line.count > 1 else { return nil }
-            return String(line.dropFirst())
-        }
     }
 }

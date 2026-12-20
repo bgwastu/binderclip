@@ -869,7 +869,7 @@ class BluetoothLink(
                 val name = text("name").orEmpty()
                 if (id.isNotEmpty() && name.isNotBlank()) callbacks.onRename(id, name)
             }
-            "device_status", "status_request", "hotspot_start" -> if (connected.get()) {
+            "device_status", "status_request" -> if (connected.get()) {
                 callbacks.onDeviceControl(type, text("value").orEmpty())
             }
             "ping" -> sendFrame(listOf("type" to "pong", "t" to (uint("t") ?: 0L)))

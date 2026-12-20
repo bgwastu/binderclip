@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "共有テキストをコピー";
 "about_app" = "このアプリについて";
 "share_error" = "テキストを送信待ちにできませんでした。";
-"hotspot_connect" = "テザリングを開始して接続";
 "hotspot_failed" = "接続できませんでした";
-"hotspot_connected" = "接続しました";
-"hotspot_starting" = "テザリング開始中…";
 "mac_offline" = "Mac · インターネットなし";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "有線LAN";

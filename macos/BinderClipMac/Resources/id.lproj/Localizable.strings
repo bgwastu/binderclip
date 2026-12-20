@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "Salin Teks yang Dibagikan";
 "about_app" = "Tentang";
 "share_error" = "Tidak dapat memasukkan teks ke antrean.";
-"hotspot_connect" = "Nyalakan & sambungkan hotspot";
 "hotspot_failed" = "Gagal tersambung ke hotspot";
-"hotspot_connected" = "Tersambung ke hotspot";
-"hotspot_starting" = "Menyalakan hotspot…";
 "mac_offline" = "Mac · Tanpa internet";
 "net_wifi" = "Wi-Fi";
 "net_wired" = "Ethernet";

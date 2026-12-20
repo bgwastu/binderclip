@@ -70,14 +70,6 @@ object RootClipboardBridge {
         }
     }
 
-    fun startHotspot(context: Context): Boolean {
-        if (AppProfile.current.isDebug || !isAvailable()) return false
-        val su = workingSu ?: return false
-        val apk = shellQuote(context.applicationInfo.sourceDir)
-        val command = "CLASSPATH=$apk app_process /system/bin net.wastu.binderclip.TetherCommand start"
-        return RootCommandRunner.succeeds(listOf(su, "1000", "-c", command), 16_000)
-    }
-
     fun enableBackgroundAccess(context: Context): Boolean {
         if (AppProfile.current.isDebug) return true
         val pkg = shellQuote(context.packageName)

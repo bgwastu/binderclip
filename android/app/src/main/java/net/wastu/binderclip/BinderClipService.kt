@@ -156,7 +156,6 @@ class BinderClipService : Service() {
     private var uiVisible = false
     private var macStatus: PeerStatus? = null
     private var lastStatus: PeerStatus? = null
-    private var lastHotspotAt = -30_000L
     private val hotspotWorker = Executors.newSingleThreadExecutor()
 
     private fun sendDeviceControl(type: String, value: String) {
@@ -209,30 +208,6 @@ class BinderClipService : Service() {
                 publishState(notify = false)
             }
             "status_request" -> sendPhoneStatus(force = true)
-            "hotspot_start" -> {
-                if (!ImageFrames.validId(value)) return@runServiceWork
-                val now = android.os.SystemClock.elapsedRealtime()
-                val peer = store.peer?.deviceId ?: return@runServiceWork
-                if (!rootAvailable || !store.hotspotApproved || !store.allowRemoteHotspot || now - lastHotspotAt < 30_000) {
-                    sendDeviceControl("hotspot_result", "$value,0")
-                    return@runServiceWork
-                }
-                lastHotspotAt = now
-                hotspotWorker.execute {
-                    val ok = !stopping && store.allowRemoteHotspot && store.peer?.deviceId == peer &&
-                        RootClipboardBridge.startHotspot(this)
-                    runServiceWork {
-                        if (store.peer?.deviceId == peer) {
-                            sendDeviceControl("hotspot_result", value + if (ok) ",1" else ",0")
-                            if (!ok) {
-                                rootAvailable = RootClipboardBridge.isAvailable()
-                                sendPhoneStatus()
-                                publishState()
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
     private lateinit var clipboardOrdering: ClipboardOrdering

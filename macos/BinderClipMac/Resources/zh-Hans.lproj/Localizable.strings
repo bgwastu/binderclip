@@ -117,10 +117,7 @@
 "clipboard_copy_shared" = "复制共享的文本";
 "about_app" = "关于";
 "share_error" = "无法将文本加入发送队列。";
-"hotspot_connect" = "开启并连接热点";
 "hotspot_failed" = "无法连接热点";
-"hotspot_connected" = "已连接热点";
-"hotspot_starting" = "正在开启热点…";
 "mac_offline" = "Mac · 无互联网";
 "net_wifi" = "无线局域网";
 "net_wired" = "以太网";
