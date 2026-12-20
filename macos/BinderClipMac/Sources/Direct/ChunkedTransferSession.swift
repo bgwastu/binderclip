@@ -56,6 +56,14 @@ final class ChunkedTransferSession {
         progress(next.metadata, .preparing, bytes: 0, direction: .sending)
         return next.metadata.id
     }
+    func cancelBatch(_ batch: String) {
+        let current = outgoing.flatMap { $0.metadata.batch?.id == batch ? $0.metadata : nil }
+        store.updateBatch(batch, peerID: peerID, retry: false, except: current?.id)
+        guard let current, offered || expectedOffset < current.size else { return }
+        sendText(["type": "file_cancel", "id": current.id, "reason": TransferFailure.cancelled.rawValue])
+        handle(["type": "file_cancel", "id": current.id, "reason": TransferFailure.cancelled.rawValue])
+    }
+
     func handle(_ json: [String: Any]) {
         guard !closed else { return }
         guard let id = json["id"] as? String, FileTransferProtocol.validID(id) else { disconnect(); return }

@@ -57,6 +57,21 @@ internal class WebSocketClient(
     private val fileExecutor = Executors.newSingleThreadScheduledExecutor()
     private val files = FileTransferStore.forContext(store.app)
     private val sessions = mutableMapOf<WebSocket, ChunkedTransferSession>()
+    fun updateBatch(batch: String, retry: Boolean) {
+        val peer = store.peer?.deviceId ?: return
+        fileExecutor.execute {
+            val session = sessions[activeSocket]
+            // Cancel the queued tail first, so advancing the active session
+            // cannot start the next file in a cancelled batch.
+            val entries = files.shareFiles(peer, batch).sortedByDescending { it.batch.index }
+            for (entry in entries) {
+                if (retry) files.retryShare(peer, entry.id)
+                else if (session?.cancel(entry.id) != true) files.cancelOutgoing(peer, entry.id)
+            }
+            if (retry) session?.pump()
+        }
+    }
+
     fun pumpFiles() {
         val socket = activeSocket ?: return
         fileExecutor.execute { if (activeSocket === socket) sessions[socket]?.pump() }

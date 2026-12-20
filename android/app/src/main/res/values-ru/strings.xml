@@ -130,7 +130,7 @@
     <string name="setup_step_start">Запустить Shizuku</string>
     <string name="setup_step_allow">Разрешить BinderClip</string>
     <string name="pair_confirm_title">Создать пару с %1$s?</string>
-    <string name="pair_confirm_message">Продолжайте, только если вы открыли эту ссылку со своего Mac. Содержимое буфера обмена будет синхронизироваться с этим компьютером.</string>
+    <string name="pair_confirm_message">Продолжайте, только если вы открыли эту ссылку со своего Mac. Содержимое буфера обмена будет синхронизироваться с этим компьютером. Общие файлы сохраняются автоматически.</string>
     <string name="pair_confirm_replace">Это заменит текущую пару с %1$s.</string>
     <string name="pair_confirm_action">Создать пару</string>
     <string name="pair_invalid_code">Это недействительный код сопряжения BinderClip.</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">Передача отменена</string>
     <string name="share_error_too_many">Выберите до 128 файлов за один раз.</string>
     <string name="transfers_verifying">Проверка доставки…</string>
+    <string name="retry_batch">Повторить</string>
 </resources>

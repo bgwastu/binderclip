@@ -275,6 +275,11 @@ final class FileTransferStore: @unchecked Sendable {
         return try commit(prepared)
     }
 
+    private func freeBytes() -> Int64 {
+        let info = try? manager.attributesOfFileSystem(forPath: root.path)
+        return ((info?[.systemFreeSize] as? NSNumber)?.int64Value ?? 0) - 64 * 1024 * 1024
+    }
+
     func stagingBudget(batched: Bool) throws -> Int64 {
         cleanup()
         return try availableStagingBudget(batched: batched)
@@ -284,7 +289,8 @@ final class FileTransferStore: @unchecked Sendable {
     private func availableStagingBudget(batched: Bool) throws -> Int64 {
         let queued = children(outgoing)
         let used = queued.reduce(Int64(0)) { $0 + max(0, fileSize($1.appendingPathComponent("body"))) }
-        let available = 12 * 1024 * 1024 * 1024 - used
+        try makeDirectory(root)
+        let available = min(12 * 1024 * 1024 * 1024 - used, freeBytes())
         guard queued.count < (batched ? TransferBatch.maximumFiles : 8), available > 0 else { throw FileTransferError.queueFull }
         return available
     }
@@ -349,6 +355,16 @@ final class FileTransferStore: @unchecked Sendable {
             return OutgoingTransfer(peerID: peerID, metadata: meta, file: directory.appendingPathComponent("body"))
         }.first
     }
+    func updateBatch(_ batch: String, peerID: String, retry: Bool, except active: String? = nil) {
+        for directory in children(outgoing) {
+            guard let json = try? readJSON(directory.appendingPathComponent("metadata")),
+                  json["peerId"] as? String == peerID, let meta = try? TransferMetadata.parse(json),
+                  meta.batch?.id == batch, meta.id != active else { continue }
+            if retry { _ = retryOutgoing(peerID: peerID, id: meta.id) }
+            else { removeOutgoing(meta.id) }
+        }
+    }
+
     func removeOutgoing(_ id: String) { if FileTransferProtocol.validID(id) { try? manager.removeItem(at: outgoing.appendingPathComponent(id)) } }
     func rejectOutgoing(_ transfer: OutgoingTransfer) {
         guard transfer.metadata.batch != nil else { removeOutgoing(transfer.metadata.id); return }
@@ -392,6 +408,8 @@ final class FileTransferStore: @unchecked Sendable {
                 }
             }
         } else {
+            try makeDirectory(root)
+            guard meta.size <= freeBytes() else { throw FileTransferError.queueFull }
             guard children(incoming).filter({ (try? readJSON($0.appendingPathComponent("metadata"))["completed"] as? Bool) != true }).count < 4 else { throw FileTransferError.queueFull }
             try makeDirectory(directory)
             try writeJSON(meta.json, to: manifest)
@@ -506,7 +524,11 @@ final class FileTransferStore: @unchecked Sendable {
     }
     private func cleanup() {
         for base in [outgoing, incoming, batches] {
-            for directory in children(base) where modification(directory) < Date().addingTimeInterval(-maximumAge) { try? manager.removeItem(at: directory) }
+            for directory in children(base) where modification(directory) < Date().addingTimeInterval(-maximumAge) {
+                if base == incoming, modification(directory) > Date().addingTimeInterval(-7 * maximumAge),
+                   (try? readJSON(directory.appendingPathComponent("metadata"))["completed"] as? Bool) == true { continue }
+                try? manager.removeItem(at: directory)
+            }
         }
     }
     private func children(_ url: URL) -> [URL] { (try? manager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? [] }

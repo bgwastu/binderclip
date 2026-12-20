@@ -45,6 +45,12 @@ import kotlin.coroutines.coroutineContext
 class ShareReceiverActivity : ComponentActivity() {
     private val importer by viewModels<ShareImport>()
 
+    private fun updateBatch(id: String, retry: Boolean) {
+        if (!retry) importer.cancel()
+        ContextCompat.startForegroundService(this, Intent(this, BinderClipService::class.java)
+            .setAction(BinderClipService.ACTION_FILE_BATCH).putExtra("batch", id).putExtra("retry", retry))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDimAmount(0.32f)
@@ -71,8 +77,9 @@ class ShareReceiverActivity : ComponentActivity() {
                     }
                 }
                 val sent = entries.count { it.state == ShareFileState.SENT }
+                val retry = entries.any { it.state == ShareFileState.REJECTED }
                 val pending = entries.any { it.state == ShareFileState.QUEUED }
-                val complete = entries.isNotEmpty() && sent == entries.size
+                val complete = !preparing && entries.isNotEmpty() && sent == entries.size
                 androidx.compose.runtime.LaunchedEffect(state, complete) {
                     if (complete || state.textId != null) {
                         android.widget.Toast.makeText(applicationContext, if (complete) getString(R.string.transfer_sent, getString(R.string.transfer_kind_file)) else getString(state.message), android.widget.Toast.LENGTH_SHORT).show()
@@ -85,7 +92,7 @@ class ShareReceiverActivity : ComponentActivity() {
                     title = { Text(DeviceStore(applicationContext).peer?.name ?: "BinderClip") },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val active = progress?.takeIf { p -> entries.any { it.id == p.transferId } && pending }
+                            val active = progress?.takeIf { p -> p.isBusy && entries.any { it.id == p.transferId } && pending }
                             Text(when {
                                 active != null -> active.message(applicationContext)
                                 entries.isNotEmpty() && !pending && !complete -> stringResource(R.string.transfer_failed)
@@ -94,13 +101,20 @@ class ShareReceiverActivity : ComponentActivity() {
                             if (preparing) LinearWavyProgressIndicator()
                             if (entries.isNotEmpty()) {
                                 Text("$sent / "+entries.size)
-                                androidx.compose.material3.LinearProgressIndicator(progress = { sent.toFloat() / entries.size })
+                                androidx.compose.material3.LinearProgressIndicator(progress = { (sent + (active?.percent ?: 0) / 100f) / entries.size })
                             }
                         }
                     },
-                    confirmButton = { TextButton(onClick = { finish() }) {
-                        Text(stringResource(if (preparing) R.string.cancel else R.string.close))
-                    } }
+                    dismissButton = {
+                        if (preparing || pending) TextButton(onClick = { updateBatch(batchId, false); finish() }) {
+                            Text(stringResource(R.string.cancel))
+                        } else if (retry) TextButton(onClick = { updateBatch(batchId, true) }) {
+                            Text(stringResource(R.string.retry_batch))
+                        }
+                    },
+                    confirmButton = {
+                        if (!preparing) TextButton(onClick = { finish() }) { Text(stringResource(R.string.close)) }
+                    }
                 )
             }
         }
@@ -124,13 +138,16 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
     var batchId: String? = null
         private set
 
+    private var task: kotlinx.coroutines.Job? = null
+    fun cancel() { task?.cancel() }
+
     fun start(intent: Intent, id: String, startDelivery: () -> Unit) {
         if (batchId != null) return
         batchId = id
-        viewModelScope.launch {
+        task = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 try {
-                    import(intent, id)
+                    import(intent, id, startDelivery)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -149,7 +166,7 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
         }
     }
 
-    private suspend fun import(intent: Intent, id: String): State {
+    private suspend fun import(intent: Intent, id: String, startDelivery: () -> Unit): State {
         val devices = DeviceStore(app)
         val peerId = devices.peer?.deviceId?.takeIf(String::isNotBlank)
         val key = devices.groupKey
@@ -183,6 +200,7 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
         }
         try {
             transfers.beginShare(peerId, TransferBatch(id, 0, streams.size), ::checkPairing)
+            var started = false
             for ((index, uri) in streams.withIndex()) {
                 jobContext.ensureActive()
                 val batch = TransferBatch(id, index, streams.size)
@@ -212,6 +230,9 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
                     ShareFileState.UNREADABLE
                 } catch (_: Exception) {
                     ShareFileState.STORAGE
+                }
+                if (failure == null && !started) {
+                    started = runCatching { startDelivery() }.isSuccess
                 }
                 if (failure != null) {
                     // A full disk can prevent even a history update. The batch plan still records a missing item.

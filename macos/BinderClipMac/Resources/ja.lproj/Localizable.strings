@@ -6,7 +6,7 @@
 "waiting_for_devices" = "デバイスを待機中";
 "status_connected" = "接続済み";
 "status_waiting_for_device" = "デバイスを待機中";
-"no_phones_yet" = "接続された端末はありません";
+"no_phones_yet" = "未ペアリング";
 "add_device" = "デバイスを追加";
 "send_browser_tab" = "現在のブラウザタブを送信";
 "allow_devices_to_open_tabs" = "スマートフォンで Chrome と Brave のタブを表示";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "残り時間: %@";
 "pairing_step_1" = "スマートフォンで BinderClip を開く";
 "pairing_step_2" = "「QRをスキャン」をタップ";
-"pairing_step_3" = "カメラをこの画面に向ける";
+"pairing_step_3" = "共有ファイルは自動保存されます。";
+"retry_batch" = "再試行";
 "log_search_placeholder" = "ログを検索…";
 "log_filter_all" = "すべて";
 "log_filter_errors" = "エラー";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d 件のイベント";
 "toast_click_to_reveal" = "クリックして Finder で表示";
 "send_clipboard" = "クリップボードを送信";
-"sent_clipboard_to_phones" = "接続中のスマートフォンに送信しました";
-"sent_url_to_phones" = "接続中のスマートフォンにリンクを送信しました";
-"sent_image_to_phones" = "接続中のスマートフォンに画像を送信しました";
+"sent_clipboard_to_phones" = "スマートフォンに送信しました";
+"sent_url_to_phones" = "スマートフォンに送信しました";
+"sent_image_to_phones" = "スマートフォンに送信しました";
 "text_too_large" = "テキストが大きすぎて送信できません（最大 1 MB）";
 "log_no_matching" = "$ 一致するイベントはありません。";
 "debug_clip_menu" = "デバッグ用プライベートクリップボード…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "転送を一時停止しました。再接続中…";
 "transfers_waiting" = "接続を待機中";
 "transfers_cancelled" = "キャンセル済み";
+"cancel_batch" = "ファイル送信をキャンセル";

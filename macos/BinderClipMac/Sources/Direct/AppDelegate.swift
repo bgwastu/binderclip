@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         case text(String)
         case image(ImagePayload)
     }
+    private var sendingBatch: String?
+    private var failedBatch: String?
     private var pendingClipboard: ClipboardItem? { didSet { scheduleStateRefresh() } }
     private var pendingSharedTexts = [String]() { didSet { scheduleStateRefresh() } }
     private var autoApplyClipboard: Bool {
@@ -44,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         didSet {
             for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
                 hotspot.credentials.remove(peer: old.id)
+                sendingBatch = nil
+                failedBatch = nil
+                AppProfile.current.defaults.removeObject(forKey: "allow-phone-tab-list-v1")
             }
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
             clipboard.setSyncActive(!peers.isEmpty)
@@ -127,6 +132,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         statusIconView.onDrop = { [weak self] urls in self?.transport.sendFiles(urls) }
         transport.onTransferProgress = { [weak self] event in
             self?.statusIconView.update(event)
+            if event.direction == .sending, let batch = event.metadata.batch {
+                if event.failure != nil && event.phase != .cancelled { self?.failedBatch = batch.id }
+                let next = event.isActive || event.phase == .paused ? batch.id : nil
+                if self?.sendingBatch != next {
+                    self?.sendingBatch = next
+                    self?.scheduleStateRefresh()
+                }
+            }
             if !event.isActive, event.phase != .paused,
                event.failure != nil || event.metadata.batch.map({ $0.index + 1 == $0.count }) != false {
                 ToastHUD.shared.show(message: event.message, icon: event.icon)
@@ -553,6 +566,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         return item
     }
 
+    @objc private func cancelBatch() {
+        guard let batch = sendingBatch else { return }
+        transport.changeBatch(batch, retry: false)
+        sendingBatch = nil
+        scheduleStateRefresh()
+    }
+
+    @objc private func retryBatch() {
+        guard let batch = failedBatch else { return }
+        transport.changeBatch(batch, retry: true)
+        failedBatch = nil
+        scheduleStateRefresh()
+    }
+
     private func renderMenu() {
         let menu = statusMenu
         menu.removeAllItems()
@@ -591,6 +618,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
 
         menu.addItem(.separator())
+        if sendingBatch != nil {
+            _ = command("cancel_batch", #selector(cancelBatch), in: menu)
+        }
+        if failedBatch != nil {
+            _ = command("retry_batch", #selector(retryBatch), in: menu)
+        }
         if pendingClipboard != nil { _ = command("clipboard_copy_received", #selector(copyReceivedClipboard), in: menu) }
         if !pendingSharedTexts.isEmpty { _ = command("clipboard_copy_shared", #selector(copySharedText), in: menu) }
 

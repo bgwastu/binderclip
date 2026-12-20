@@ -6,7 +6,7 @@
 "waiting_for_devices" = "Ожидание устройств";
 "status_connected" = "Подключено";
 "status_waiting_for_device" = "Ожидание устройства";
-"no_phones_yet" = "Устройства ещё не добавлены";
+"no_phones_yet" = "Телефон не подключён";
 "add_device" = "Добавить устройство";
 "send_browser_tab" = "Отправить открытую вкладку браузера";
 "allow_devices_to_open_tabs" = "Разрешить просмотр вкладок Chrome и Brave на телефоне";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "Истекает через %@";
 "pairing_step_1" = "Откройте BinderClip на телефоне";
 "pairing_step_2" = "Нажмите «Сканировать QR»";
-"pairing_step_3" = "Наведите камеру на этот экран";
+"pairing_step_3" = "Общие файлы сохраняются автоматически.";
+"retry_batch" = "Повторить";
 "log_search_placeholder" = "Поиск по журналу…";
 "log_filter_all" = "Все";
 "log_filter_errors" = "Ошибки";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d событий";
 "toast_click_to_reveal" = "Нажмите, чтобы показать в Finder";
 "send_clipboard" = "Отправить буфер обмена";
-"sent_clipboard_to_phones" = "Отправлено на подключённые телефоны";
-"sent_url_to_phones" = "Ссылка отправлена на подключённые телефоны";
-"sent_image_to_phones" = "Изображение отправлено на подключённые телефоны";
+"sent_clipboard_to_phones" = "Отправлено на телефон";
+"sent_url_to_phones" = "Отправлено на телефон";
+"sent_image_to_phones" = "Отправлено на телефон";
 "text_too_large" = "Текст слишком большой для отправки (макс. 1 МБ)";
 "log_no_matching" = "$ Нет подходящих событий.";
 "debug_clip_menu" = "Частный отладочный буфер обмена…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "Передача приостановлена; повторное подключение…";
 "transfers_waiting" = "Ожидание подключения";
 "transfers_cancelled" = "Отменено";
+"cancel_batch" = "Отменить отправку файлов";

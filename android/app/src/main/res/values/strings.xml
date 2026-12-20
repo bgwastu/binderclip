@@ -128,7 +128,7 @@
     <string name="setup_step_start">Start Shizuku</string>
     <string name="setup_step_allow">Allow BinderClip</string>
     <string name="pair_confirm_title">Pair with %1$s?</string>
-    <string name="pair_confirm_message">Only continue if you opened this link from your own Mac. Clipboard content will sync with this computer.</string>
+    <string name="pair_confirm_message">Only continue if you opened this link from your own Mac. Clipboard content will sync with this computer. Shared files save automatically.</string>
     <string name="pair_confirm_replace">This replaces your current pairing with %1$s.</string>
     <string name="pair_confirm_action">Pair</string>
     <string name="pair_invalid_code">This isn\'t a valid BinderClip pairing code.</string>
@@ -199,4 +199,5 @@
     <string name="transfer_cancelled">Transfer cancelled</string>
     <string name="share_error_too_many">Select up to 128 files at a time.</string>
     <string name="transfers_verifying">Verifying delivery…</string>
+    <string name="retry_batch">Retry</string>
 </resources>

@@ -499,6 +499,27 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
+    private var cancelledImports = Set<String>()
+    func changeBatch(_ batch: String, retry: Bool) {
+        queue.async {
+            guard let peer = self.rosterManager.peers.keys.first else { return }
+            if !retry {
+                self.cancelledImports.insert(batch)
+                self.preparation.async {
+                    self.queue.async { self.cancelledImports.remove(batch) }
+                }
+            }
+            self.fileQueue.async {
+                if !retry, let engine = self.fileSessions.values.first {
+                    engine.cancelBatch(batch)
+                } else {
+                    self.files.updateBatch(batch, peerID: peer, retry: retry)
+                    self.fileSessions.values.forEach { _ = $0.pump() }
+                }
+            }
+        }
+    }
+
     func sendFiles(_ urls: [URL]) {
         queue.async { [weak self] in
             guard let self else { return }
@@ -511,7 +532,7 @@ public final class WebSocketServer: @unchecked Sendable {
             self.preparation.async {
                 var failed = false
                 for (index, url) in urls.enumerated() {
-                    guard self.queue.sync(execute: { self.rosterManager.groupKey == key }) else { return }
+                    guard self.queue.sync(execute: { self.rosterManager.groupKey == key && !self.cancelledImports.contains(batchID) }) else { return }
                     do {
                         let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentTypeKey])
                         guard url.isFileURL, info.isRegularFile == true, info.isSymbolicLink != true else { throw FileTransferError.invalidMetadata }
@@ -528,6 +549,7 @@ public final class WebSocketServer: @unchecked Sendable {
                         }
                         defer { self.files.discardPrepared(item) }
                         try self.queue.sync {
+                            guard !self.cancelledImports.contains(batchID) else { return }
                             guard self.rosterManager.groupKey == key else { throw FileTransferError.invalidMetadata }
                             try self.fileQueue.sync {
                                 _ = try self.files.commit(item)

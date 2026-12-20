@@ -130,7 +130,7 @@
     <string name="setup_step_start">Shizuku を起動</string>
     <string name="setup_step_allow">BinderClip を許可</string>
     <string name="pair_confirm_title">%1$s とペアリングしますか？</string>
-    <string name="pair_confirm_message">このリンクを自分の Mac から開いた場合のみ続行してください。クリップボードの内容がこのコンピュータと同期されます。</string>
+    <string name="pair_confirm_message">このリンクを自分の Mac から開いた場合のみ続行してください。クリップボードの内容がこのコンピュータと同期されます。 共有ファイルは自動保存されます。</string>
     <string name="pair_confirm_replace">現在の %1$s とのペアリングは置き換えられます。</string>
     <string name="pair_confirm_action">ペアリング</string>
     <string name="pair_invalid_code">有効な BinderClip のペアリングコードではありません。</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">転送をキャンセルしました</string>
     <string name="share_error_too_many">一度に最大 128 件のファイルを選択できます。</string>
     <string name="transfers_verifying">配信を確認中…</string>
+    <string name="retry_batch">再試行</string>
 </resources>

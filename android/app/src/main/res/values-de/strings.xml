@@ -130,7 +130,7 @@
     <string name="setup_step_start">Shizuku starten</string>
     <string name="setup_step_allow">BinderClip erlauben</string>
     <string name="pair_confirm_title">Mit %1$s koppeln?</string>
-    <string name="pair_confirm_message">Fahre nur fort, wenn du diesen Link von deinem eigenen Mac geöffnet hast. Zwischenablage-Inhalte werden mit diesem Computer synchronisiert.</string>
+    <string name="pair_confirm_message">Fahre nur fort, wenn du diesen Link von deinem eigenen Mac geöffnet hast. Zwischenablage-Inhalte werden mit diesem Computer synchronisiert. Geteilte Dateien werden automatisch gespeichert.</string>
     <string name="pair_confirm_replace">Dies ersetzt deine aktuelle Kopplung mit %1$s.</string>
     <string name="pair_confirm_action">Koppeln</string>
     <string name="pair_invalid_code">Das ist kein gültiger BinderClip-Kopplungscode.</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">Übertragung abgebrochen</string>
     <string name="share_error_too_many">Wähle bis zu 128 Dateien auf einmal aus.</string>
     <string name="transfers_verifying">Zustellung wird geprüft…</string>
+    <string name="retry_batch">Erneut versuchen</string>
 </resources>

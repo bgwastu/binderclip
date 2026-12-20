@@ -273,7 +273,7 @@ internal class FileTransferStore(private val root: File) {
             cleanup()
             if (File(target, "metadata").isFile || directory in preparing) return
             val queued = outgoing.listFiles().orEmpty().filter { File(it, "body").isFile }
-            val budget = minOf(FileTransferProtocol.MAXIMUM_FILE_BYTES,
+            val budget = minOf(FileTransferProtocol.MAXIMUM_FILE_BYTES, root.usableSpace - 64L * 1024 * 1024,
                 MAX_SPOOL_BYTES - queued.sumOf { File(it, "body").length() } - preparing.values.sum())
             if (queued.size + preparing.size >= TransferBatch.MAX_FILES || budget < 0) throw ShareQueueFull()
             preparing[directory] = budget
@@ -526,6 +526,8 @@ internal class FileTransferStore(private val root: File) {
                 }.getOrDefault(false)
             } >= MAX_PARTIAL) throw ShareQueueFull()
             if (meta.kind == "file") {
+                check(root.mkdirs() || root.isDirectory)
+                if (root.usableSpace - 64L * 1024 * 1024 < meta.size * (if (publishDownload) 2 else 1)) throw ShareQueueFull()
                 val files = receivedFiles()
                 if (files.size >= MAX_RECEIVED_FILES || files.sumOf { it.metadata.size } + meta.size > MAX_RECEIVED_BYTES) throw ShareQueueFull()
             }
@@ -620,6 +622,7 @@ internal class FileTransferStore(private val root: File) {
     }
     fun clearPairing() = synchronized(lock) {
         pairingGeneration++
+        progress.value = null
         outgoing.deleteRecursively()
         batches.deleteRecursively()
         remoteBatches.deleteRecursively()

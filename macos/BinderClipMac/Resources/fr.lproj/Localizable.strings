@@ -6,7 +6,7 @@
 "waiting_for_devices" = "En attente d’appareils";
 "status_connected" = "Connecté";
 "status_waiting_for_device" = "En attente de l’appareil";
-"no_phones_yet" = "Aucun téléphone";
+"no_phones_yet" = "Aucun téléphone associé";
 "add_device" = "Ajouter un appareil";
 "send_browser_tab" = "Envoyer l’onglet actif du navigateur";
 "allow_devices_to_open_tabs" = "Afficher les onglets Chrome et Brave sur le téléphone";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "Expire dans %@";
 "pairing_step_1" = "Ouvrez BinderClip sur votre téléphone";
 "pairing_step_2" = "Touchez Numériser QR";
-"pairing_step_3" = "Pointez l'appareil photo vers cet écran";
+"pairing_step_3" = "Les fichiers partagés sont enregistrés automatiquement.";
+"retry_batch" = "Réessayer";
 "log_search_placeholder" = "Rechercher dans les journaux…";
 "log_filter_all" = "Tous";
 "log_filter_errors" = "Erreurs";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d événements";
 "toast_click_to_reveal" = "Cliquer pour afficher dans le Finder";
 "send_clipboard" = "Envoyer le presse-papiers";
-"sent_clipboard_to_phones" = "Envoyé aux téléphones connectés";
-"sent_url_to_phones" = "Lien envoyé aux téléphones connectés";
-"sent_image_to_phones" = "Image envoyée aux téléphones connectés";
+"sent_clipboard_to_phones" = "Envoyé au téléphone";
+"sent_url_to_phones" = "Envoyé au téléphone";
+"sent_image_to_phones" = "Envoyé au téléphone";
 "text_too_large" = "Le texte est trop volumineux pour être envoyé (1 Mo max.)";
 "log_no_matching" = "$ Aucun événement correspondant.";
 "debug_clip_menu" = "Presse-papiers de débogage privé…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "Transfert en pause ; reconnexion…";
 "transfers_waiting" = "En attente d’une connexion";
 "transfers_cancelled" = "Annulé";
+"cancel_batch" = "Annuler l’envoi de fichiers";

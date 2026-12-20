@@ -130,7 +130,7 @@
     <string name="setup_step_start">Mulai Shizuku</string>
     <string name="setup_step_allow">Izinkan BinderClip</string>
     <string name="pair_confirm_title">Pasangkan dengan %1$s?</string>
-    <string name="pair_confirm_message">Lanjutkan hanya jika Anda membuka tautan ini dari Mac Anda sendiri. Isi papan klip akan disinkronkan dengan komputer ini.</string>
+    <string name="pair_confirm_message">Lanjutkan hanya jika Anda membuka tautan ini dari Mac Anda sendiri. Isi papan klip akan disinkronkan dengan komputer ini. File yang dibagikan otomatis disimpan.</string>
     <string name="pair_confirm_replace">Ini menggantikan pemasangan Anda saat ini dengan %1$s.</string>
     <string name="pair_confirm_action">Pasangkan</string>
     <string name="pair_invalid_code">Ini bukan kode pemasangan BinderClip yang valid.</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">Kiriman dibatalkan</string>
     <string name="share_error_too_many">Pilih hingga 128 file sekaligus.</string>
     <string name="transfers_verifying">Memverifikasi pengiriman…</string>
+    <string name="retry_batch">Coba lagi</string>
 </resources>

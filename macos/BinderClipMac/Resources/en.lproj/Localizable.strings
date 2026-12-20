@@ -6,7 +6,7 @@
 "waiting_for_devices" = "Waiting for devices";
 "status_connected" = "Connected";
 "status_waiting_for_device" = "Waiting for device";
-"no_phones_yet" = "No phones yet";
+"no_phones_yet" = "No phone paired";
 "add_device" = "Add Device";
 "send_browser_tab" = "Send Current Browser Tab";
 "allow_devices_to_open_tabs" = "Let Phone Browse Chrome and Brave Tabs";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "Expires in %@";
 "pairing_step_1" = "Open BinderClip on your phone";
 "pairing_step_2" = "Tap Scan QR";
-"pairing_step_3" = "Point camera at this screen";
+"pairing_step_3" = "Shared files save automatically.";
+"retry_batch" = "Retry";
 "log_search_placeholder" = "Search logs…";
 "log_filter_all" = "All";
 "log_filter_errors" = "Errors";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d events";
 "toast_click_to_reveal" = "Click to reveal in Finder";
 "send_clipboard" = "Send Clipboard";
-"sent_clipboard_to_phones" = "Sent to connected phones";
-"sent_url_to_phones" = "Sent link to connected phones";
-"sent_image_to_phones" = "Sent image to connected phones";
+"sent_clipboard_to_phones" = "Sent to phone";
+"sent_url_to_phones" = "Sent to phone";
+"sent_image_to_phones" = "Sent to phone";
 "text_too_large" = "Text is too large to send (1 MB max)";
 "log_no_matching" = "$ No matching events.";
 "debug_clip_menu" = "Private Debug Clipboard…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "Transfer paused; reconnecting…";
 "transfers_waiting" = "Waiting for a connection";
 "transfers_cancelled" = "Cancelled";
+"cancel_batch" = "Cancel File Send";

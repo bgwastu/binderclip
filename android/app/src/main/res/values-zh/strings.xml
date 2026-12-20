@@ -130,7 +130,7 @@
     <string name="setup_step_start">启动 Shizuku</string>
     <string name="setup_step_allow">允许 BinderClip</string>
     <string name="pair_confirm_title">要与 %1$s 配对吗？</string>
-    <string name="pair_confirm_message">仅当此链接来自你自己的 Mac 时才继续。剪贴板内容将与这台电脑同步。</string>
+    <string name="pair_confirm_message">仅当此链接来自你自己的 Mac 时才继续。剪贴板内容将与这台电脑同步。 共享文件将自动保存。</string>
     <string name="pair_confirm_replace">这将替换你当前与 %1$s 的配对。</string>
     <string name="pair_confirm_action">配对</string>
     <string name="pair_invalid_code">这不是有效的 BinderClip 配对码。</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">传输已取消</string>
     <string name="share_error_too_many">每次最多选择 128 个文件。</string>
     <string name="transfers_verifying">正在验证传输结果…</string>
+    <string name="retry_batch">重试</string>
 </resources>

@@ -92,6 +92,7 @@ class BinderClipService : Service() {
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
         val ACTION_REMOVE_MEMBER = "${BuildConfig.APPLICATION_ID}.REMOVE_MEMBER"
         val ACTION_UPDATE_DEVICE_NAME = "${BuildConfig.APPLICATION_ID}.UPDATE_DEVICE_NAME"
+        val ACTION_FILE_BATCH = "\${BuildConfig.APPLICATION_ID}.FILE_BATCH"
         val ACTION_SEND_SHARED = "${BuildConfig.APPLICATION_ID}.SEND_SHARED"
         val ACTION_SEARCH_RECONNECT = "${BuildConfig.APPLICATION_ID}.SEARCH_RECONNECT"
         const val EXTRA_MEMBER_ID = "member_id"
@@ -474,6 +475,10 @@ class BinderClipService : Service() {
 
             ACTION_SEARCH_RECONNECT -> resetReconnectBackoffAndTrigger("user_reconnect")
 
+            ACTION_FILE_BATCH -> {
+                val batch = intent?.getStringExtra("batch") ?: return START_STICKY
+                if (FileTransferProtocol.validId(batch)) client.updateBatch(batch, intent.getBooleanExtra("retry", false))
+            }
             ACTION_SEND_SHARED -> {
                 runServiceWork {
                     client.pumpFiles()
@@ -679,7 +684,7 @@ class BinderClipService : Service() {
         when (pairingSwap.authenticated(deviceId)) {
             PairingSwap.Result.Ignored -> return
             PairingSwap.Result.CommittedSameMac -> {
-                DiagnosticLog.info("Re-paired with the same Mac; kept its roster")
+                FileTransferStore.forContext(applicationContext).clearPairing()
             }
             PairingSwap.Result.CommittedNewMac -> {
                 DiagnosticLog.info("Paired with a new Mac; cleared the previous group's state")

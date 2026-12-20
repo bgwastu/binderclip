@@ -130,7 +130,7 @@
     <string name="setup_step_start">Iniciar o Shizuku</string>
     <string name="setup_step_allow">Permitir o BinderClip</string>
     <string name="pair_confirm_title">Parear com %1$s?</string>
-    <string name="pair_confirm_message">Continue apenas se você abriu este link no seu próprio Mac. O conteúdo da área de transferência será sincronizado com este computador.</string>
+    <string name="pair_confirm_message">Continue apenas se você abriu este link no seu próprio Mac. O conteúdo da área de transferência será sincronizado com este computador. Arquivos compartilhados são salvos automaticamente.</string>
     <string name="pair_confirm_replace">Isso substitui seu pareamento atual com %1$s.</string>
     <string name="pair_confirm_action">Parear</string>
     <string name="pair_invalid_code">Este não é um código de pareamento do BinderClip válido.</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">Envio cancelado</string>
     <string name="share_error_too_many">Selecione até 128 arquivos de uma vez.</string>
     <string name="transfers_verifying">Verificando a entrega…</string>
+    <string name="retry_batch">Tentar novamente</string>
 </resources>

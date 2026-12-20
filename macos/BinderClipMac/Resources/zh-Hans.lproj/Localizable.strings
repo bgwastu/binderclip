@@ -6,7 +6,7 @@
 "waiting_for_devices" = "正在等待设备";
 "status_connected" = "已连接";
 "status_waiting_for_device" = "正在等待设备";
-"no_phones_yet" = "暂无手机";
+"no_phones_yet" = "未配对手机";
 "add_device" = "添加设备";
 "send_browser_tab" = "发送当前浏览器标签页";
 "allow_devices_to_open_tabs" = "允许手机浏览 Chrome 和 Brave 标签页";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "%@ 后过期";
 "pairing_step_1" = "在手机上打开 BinderClip";
 "pairing_step_2" = "点击扫描二维码";
-"pairing_step_3" = "将摄像头对准此屏幕";
+"pairing_step_3" = "共享文件将自动保存。";
+"retry_batch" = "重试";
 "log_search_placeholder" = "搜索日志…";
 "log_filter_all" = "全部";
 "log_filter_errors" = "错误";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d 条事件";
 "toast_click_to_reveal" = "点按以在“访达”中显示";
 "send_clipboard" = "发送剪贴板";
-"sent_clipboard_to_phones" = "已发送到已连接的手机";
-"sent_url_to_phones" = "已将链接发送到已连接的手机";
-"sent_image_to_phones" = "已将图片发送到已连接的手机";
+"sent_clipboard_to_phones" = "已发送到手机";
+"sent_url_to_phones" = "已发送到手机";
+"sent_image_to_phones" = "已发送到手机";
 "text_too_large" = "文本过大，无法发送（最大 1 MB）";
 "log_no_matching" = "$ 没有匹配的事件。";
 "debug_clip_menu" = "私有调试剪贴板…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "传输已暂停，正在重新连接…";
 "transfers_waiting" = "正在等待连接";
 "transfers_cancelled" = "已取消";
+"cancel_batch" = "取消发送文件";

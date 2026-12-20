@@ -86,7 +86,8 @@
 "pairing_expires_in" = "Kedaluwarsa dalam %@";
 "pairing_step_1" = "Buka BinderClip di ponsel Anda";
 "pairing_step_2" = "Ketuk Pindai QR";
-"pairing_step_3" = "Arahkan kamera ke layar ini";
+"pairing_step_3" = "File yang dibagikan otomatis disimpan.";
+"retry_batch" = "Coba lagi";
 "log_search_placeholder" = "Cari log…";
 "log_filter_all" = "Semua";
 "log_filter_errors" = "Kesalahan";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d peristiwa";
 "toast_click_to_reveal" = "Klik untuk membuka di Finder";
 "send_clipboard" = "Kirim Papan Klip";
-"sent_clipboard_to_phones" = "Terkirim ke ponsel yang terhubung";
-"sent_url_to_phones" = "Tautan terkirim ke ponsel yang terhubung";
-"sent_image_to_phones" = "Gambar terkirim ke ponsel yang terhubung";
+"sent_clipboard_to_phones" = "Dikirim ke ponsel";
+"sent_url_to_phones" = "Dikirim ke ponsel";
+"sent_image_to_phones" = "Dikirim ke ponsel";
 "text_too_large" = "Teks terlalu besar untuk dikirim (maks. 1 MB)";
 "log_no_matching" = "$ Tidak ada peristiwa yang cocok.";
 "debug_clip_menu" = "Papan Klip Debug Privat…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "Transfer dijeda; menghubungkan kembali…";
 "transfers_waiting" = "Menunggu koneksi";
 "transfers_cancelled" = "Dibatalkan";
+"cancel_batch" = "Batalkan Pengiriman File";

@@ -130,7 +130,7 @@
     <string name="setup_step_start">Iniciar Shizuku</string>
     <string name="setup_step_allow">Permitir BinderClip</string>
     <string name="pair_confirm_title">¿Vincular con %1$s?</string>
-    <string name="pair_confirm_message">Continúa solo si abriste este enlace desde tu propio Mac. El contenido del portapapeles se sincronizará con este ordenador.</string>
+    <string name="pair_confirm_message">Continúa solo si abriste este enlace desde tu propio Mac. El contenido del portapapeles se sincronizará con este ordenador. Los archivos compartidos se guardan automáticamente.</string>
     <string name="pair_confirm_replace">Esto reemplaza tu vinculación actual con %1$s.</string>
     <string name="pair_confirm_action">Vincular</string>
     <string name="pair_invalid_code">Este no es un código de vinculación de BinderClip válido.</string>
@@ -200,4 +200,5 @@
     <string name="transfer_cancelled">Envío cancelado</string>
     <string name="share_error_too_many">Selecciona hasta 128 archivos a la vez.</string>
     <string name="transfers_verifying">Verificando la entrega…</string>
+    <string name="retry_batch">Reintentar</string>
 </resources>

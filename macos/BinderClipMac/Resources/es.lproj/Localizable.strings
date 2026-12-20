@@ -6,7 +6,7 @@
 "waiting_for_devices" = "Esperando dispositivos";
 "status_connected" = "Conectado";
 "status_waiting_for_device" = "Esperando dispositivo";
-"no_phones_yet" = "Sin teléfonos aún";
+"no_phones_yet" = "Sin teléfono enlazado";
 "add_device" = "Añadir dispositivo";
 "send_browser_tab" = "Enviar pestaña actual del navegador";
 "allow_devices_to_open_tabs" = "Ver pestañas de Chrome y Brave en el teléfono";
@@ -86,7 +86,8 @@
 "pairing_expires_in" = "Caduca en %@";
 "pairing_step_1" = "Abre BinderClip en tu teléfono";
 "pairing_step_2" = "Toca Escanear QR";
-"pairing_step_3" = "Apunta la cámara a esta pantalla";
+"pairing_step_3" = "Los archivos compartidos se guardan automáticamente.";
+"retry_batch" = "Reintentar";
 "log_search_placeholder" = "Buscar registros…";
 "log_filter_all" = "Todos";
 "log_filter_errors" = "Errores";
@@ -96,9 +97,9 @@
 "log_events_count" = "%d eventos";
 "toast_click_to_reveal" = "Haz clic para ver en Finder";
 "send_clipboard" = "Enviar portapapeles";
-"sent_clipboard_to_phones" = "Enviado a los teléfonos conectados";
-"sent_url_to_phones" = "Enlace enviado a los teléfonos conectados";
-"sent_image_to_phones" = "Imagen enviada a los teléfonos conectados";
+"sent_clipboard_to_phones" = "Enviado al teléfono";
+"sent_url_to_phones" = "Enviado al teléfono";
+"sent_image_to_phones" = "Enviado al teléfono";
 "text_too_large" = "El texto es demasiado grande para enviarlo (máx. 1 MB)";
 "log_no_matching" = "$ No hay eventos coincidentes.";
 "debug_clip_menu" = "Portapapeles privado de depuración…";
@@ -145,3 +146,4 @@
 "transfer_paused" = "Transferencia pausada; reconectando…";
 "transfers_waiting" = "Esperando una conexión";
 "transfers_cancelled" = "Cancelado";
+"cancel_batch" = "Cancelar envío de archivos";
