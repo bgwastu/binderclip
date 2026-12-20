@@ -4,9 +4,9 @@
 
 Copy on your Mac. Paste on Android. Or go the other way.
 
-[Download for Mac](https://github.com/bgwastu/binderclip/releases/download/v1.25.0/BinderClip-1.25.0.dmg) | [Download for Android](https://github.com/bgwastu/binderclip/releases/download/v1.25.0/BinderClip-1.25.0.apk) | [All releases](https://github.com/bgwastu/binderclip/releases/latest)
+[Download for Mac and Android](https://github.com/bgwastu/binderclip/releases/latest)
 
-**Stable v1.25.0** runs on Apple Silicon Macs with macOS 13+ and phones with Android 12+.
+BinderClip runs on Apple Silicon Macs with macOS 13+ and phones with Android 12+.
 
 - Sync text, links and images directly over an encrypted Wi-Fi or mesh connection.
 - Keep copying text and links over Bluetooth when Wi-Fi drops.
