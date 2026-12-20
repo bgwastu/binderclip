@@ -9,6 +9,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.compose.material.icons.rounded.Wifi
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -125,6 +126,11 @@ class MainActivity : AppCompatActivity() {
     }
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { permissionRevision += 1 }
+    private val requestWifiName =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            permissionRevision += 1
+            startService(BinderClipService.ACTION_UI_VISIBLE, visible = true)
+        }
     private val requestBluetooth =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
             permissionRevision += 1
@@ -169,6 +175,9 @@ class MainActivity : AppCompatActivity() {
                     notificationsGranted = notificationsGranted,
                     bluetoothGranted = bluetoothGranted,
                     permissionRevision = revision,
+                    onRequestWifiName = {
+                        requestWifiName.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                    },
                     onScan = ::scan,
                     onRequestNotifications = { if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
@@ -381,6 +390,7 @@ internal fun BinderClipScreen(
     notificationsGranted: Boolean,
     bluetoothGranted: Boolean,
     permissionRevision: Int,
+    onRequestWifiName: () -> Unit = {},
     onScan: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSend: () -> Unit,
@@ -407,6 +417,10 @@ internal fun BinderClipScreen(
     permissionRevision.hashCode()
 
     val missingPermissions = buildList {
+        if (state.peer != null && context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            add(PermissionNeed(R.string.share_wifi_name, R.string.wifi_name_permission,
+                Icons.Rounded.Wifi, onRequestWifiName))
+        }
         if (!notificationsGranted) add(
             PermissionNeed(
                 R.string.perm_notifications,

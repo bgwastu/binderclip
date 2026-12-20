@@ -147,3 +147,4 @@
 "transfers_waiting" = "Esperando una conexión";
 "transfers_cancelled" = "Cancelado";
 "cancel_batch" = "Cancelar envío de archivos";
+"share_wifi_name" = "Compartir nombre de Wi-Fi";

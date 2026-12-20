@@ -211,12 +211,16 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatusSymbol(route, stringResource(routeLabel))
         if (network != null) {
-            StatusSymbol(network, stringResource(when (mac?.network) {
+            StatusSymbol(network, mac?.ssid ?: stringResource(when (mac?.network) {
                 "offline" -> R.string.offline
                 "wired" -> R.string.wired
                 "wifi" -> R.string.wifi
                 else -> R.string.online
             }))
+            mac?.ssid?.let {
+                Text(it, Modifier.weight(1f, fill = false), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+            }
             if (mac?.network == "offline") Text(stringResource(R.string.offline), style = MaterialTheme.typography.labelLarge)
         }
         if (mac != null && mac.battery >= 0) {

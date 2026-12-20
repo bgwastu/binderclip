@@ -202,4 +202,6 @@
     <string name="transfers_verifying">正在验证传输结果…</string>
     <string name="retry_batch">重试</string>
     <string name="file_progress_channel">文件传输进度</string>
+    <string name="share_wifi_name">共享 Wi-Fi 名称</string>
+    <string name="wifi_name_permission">Android 需要精确位置权限才能在 Mac 上显示手机的 Wi-Fi 名称。</string>
 </resources>

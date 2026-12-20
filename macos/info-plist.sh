@@ -31,6 +31,8 @@ write_info_plist() {
   <key>CFBundleVersion</key><string>$build</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>NSLocationUsageDescription</key><string>Show this Mac’s Wi-Fi name on your paired phone.</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Show this Mac’s Wi-Fi name on your paired phone.</string>
   <key>NSLocalNetworkUsageDescription</key><string>BinderClip uses direct local-network or mesh-VPN connections to transfer clipboard text and images.</string>
   <key>NSAppleEventsUsageDescription</key><string>BinderClip reads the active tab URL from your web browser when sharing browser tabs.</string>
   <key>NSBluetoothAlwaysUsageDescription</key>

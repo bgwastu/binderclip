@@ -202,4 +202,6 @@
     <string name="transfers_verifying">配信を確認中…</string>
     <string name="retry_batch">再試行</string>
     <string name="file_progress_channel">ファイル転送の進行状況</string>
+    <string name="share_wifi_name">Wi-Fi 名を共有</string>
+    <string name="wifi_name_permission">スマートフォンの Wi-Fi 名を Mac に表示するには、Android の正確な位置情報の許可が必要です。</string>
 </resources>

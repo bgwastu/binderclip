@@ -202,4 +202,6 @@
     <string name="transfers_verifying">Проверка доставки…</string>
     <string name="retry_batch">Повторить</string>
     <string name="file_progress_channel">Ход передачи файлов</string>
+    <string name="share_wifi_name">Передавать имя сети Wi-Fi</string>
+    <string name="wifi_name_permission">Android требует доступ к точному местоположению для отображения имени сети телефона на Mac.</string>
 </resources>

@@ -4,6 +4,7 @@ import Network
 
 struct DeviceStatus: Equatable {
     let network: String
+    let ssid: String?
     let battery: Int
     let charging: Bool
     let hotspot: Bool
@@ -13,19 +14,30 @@ struct DeviceStatus: Equatable {
         return charging ? .charging : (battery < 10 ? .critical : .low)
     }
 
+    private static func validName(_ name: String) -> Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.utf8.count <= 32 &&
+        name.lowercased() != "<unknown ssid>" &&
+        !name.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }
+    }
+
     init?(wire: String) {
-        guard wire.utf8.count <= 32 else { return nil }
+        guard wire.utf8.count <= 64 else { return nil }
         let fields = wire.split(separator: ",", omittingEmptySubsequences: false)
-        guard fields.count == 4, ["wifi", "wired", "cell", "offline", "online", "unknown"].contains(fields[0]),
+        guard (4...5).contains(fields.count), ["wifi", "wired", "cell", "offline", "online", "unknown"].contains(fields[0]),
               let percent = Int(fields[1]), (-1...100).contains(percent),
               ["0", "1"].contains(fields[2]), ["0", "1"].contains(fields[3]) else { return nil }
+        if fields.count == 5 {
+            guard fields[0] == "wifi", let data = Data(base64Encoded: String(fields[4])),
+                  let name = String(data: data, encoding: .utf8), Self.validName(name) else { return nil }
+            ssid = name
+        } else { ssid = nil }
         network = String(fields[0])
         battery = percent
         charging = fields[2] == "1"
         hotspot = fields[3] == "1"
     }
 
-    static func macWire(network: String) -> String {
+    static func macWire(network: String, ssid: String? = nil) -> String {
         var level = -1
         var charging = false
         if let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
@@ -40,7 +52,9 @@ struct DeviceStatus: Equatable {
                 break
             }
         }
-        return [network, String(level), charging ? "1" : "0", "0"].joined(separator: ",")
+        var fields = [network, String(level), charging ? "1" : "0", "0"]
+        if network == "wifi", let ssid, validName(ssid) { fields.append(Data(ssid.utf8).base64EncodedString()) }
+        return fields.joined(separator: ",")
     }
 }
 
@@ -62,7 +76,9 @@ final class MacConnectivity {
             self.check?.cancel()
             self.check = nil
             self.lastCheck = .distantPast
-            self.set(path.status == .satisfied ? self.route(path) : "offline")
+            let route = path.status == .satisfied ? self.route(path) : "offline"
+            if route == "wifi", self.network == route { self.changed?() }
+            else { self.set(route) }
         }
         watcher.start(queue: .main)
     }

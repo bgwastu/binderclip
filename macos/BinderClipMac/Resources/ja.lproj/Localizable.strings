@@ -147,3 +147,4 @@
 "transfers_waiting" = "接続を待機中";
 "transfers_cancelled" = "キャンセル済み";
 "cancel_batch" = "ファイル送信をキャンセル";
+"share_wifi_name" = "Wi-Fi 名を共有";

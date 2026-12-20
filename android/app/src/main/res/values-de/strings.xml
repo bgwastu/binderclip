@@ -202,4 +202,6 @@
     <string name="transfers_verifying">Zustellung wird geprüft…</string>
     <string name="retry_batch">Erneut versuchen</string>
     <string name="file_progress_channel">Dateifortschritt</string>
+    <string name="share_wifi_name">WLAN-Namen teilen</string>
+    <string name="wifi_name_permission">Android benötigt den genauen Standort, um den WLAN-Namen des Telefons auf dem Mac anzuzeigen.</string>
 </resources>

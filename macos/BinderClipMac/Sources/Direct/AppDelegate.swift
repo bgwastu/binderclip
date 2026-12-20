@@ -1,4 +1,6 @@
 import AppKit
+import CoreLocation
+import CoreWLAN
 import ApplicationServices
 import ServiceManagement
 import Sparkle
@@ -40,6 +42,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     )
     private var peerIdsBeforePairing: Set<String>?
     private let connectivity = MacConnectivity()
+    private lazy var locationAccess: CLLocationManager = {
+        let manager = CLLocationManager()
+        manager.delegate = self
+        return manager
+    }()
+
+    @objc private func allowWiFiName() {
+        runAfterMenuCloses { [weak self] in
+            guard let self else { return }
+            if self.locationAccess.authorizationStatus == .notDetermined {
+                self.locationAccess.requestWhenInUseAuthorization()
+            } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+
     private var phoneStatus: [String: DeviceStatus] = [:]
     private let hotspot = HotspotJoin(defaults: AppProfile.current.defaults)
     private var peers: [Peer] = [] {
@@ -212,7 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             guard let self, !self.waitingForUserWake else { return }
             self.updateOfflineRow()
             if self.peers.contains(where: \.connected) {
-                self.transport.sendDeviceControl("device_status", value: DeviceStatus.macWire(network: self.connectivity.network))
+                self.sendMacStatus()
             }
         }
         connectivity.start()
@@ -419,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 }
             }
             connectivity.refresh()
-            transport.sendDeviceControl("device_status", value: DeviceStatus.macWire(network: connectivity.network), to: peer)
+            sendMacStatus(to: peer)
         }
     }
 
@@ -486,7 +505,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let names = ["cell": "cellularbars", "wifi": "wifi", "wired": "cable.connector",
                      "offline": "wifi.slash", "online": "globe", "unknown": "questionmark.circle"]
         let key = "net_" + state.network
-        let label = L10n.tr(key)
+        let label = state.ssid ?? L10n.tr(key)
         item.image = NSImage(systemSymbolName: names[state.network] ?? "network", accessibilityDescription: label)
         let text = NSMutableAttributedString(string: label)
         if state.battery >= 0 {
@@ -629,6 +648,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
         let settings = NSMenu()
         settings.autoenablesItems = false
+        if !peers.isEmpty && locationAccess.authorizationStatus != .authorizedAlways {
+            _ = command("share_wifi_name", #selector(allowWiFiName), in: settings, suffix: "…")
+        }
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
         if safariAccessNeeded || browserTabs.useSafariAccessibility {
             command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
@@ -933,4 +955,27 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
+}
+
+extension AppDelegate: CLLocationManagerDelegate {
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        scheduleStateRefresh()
+        sendMacStatus()
+    }
+
+    private func sendMacStatus(to peer: String? = nil) {
+        guard !waitingForUserWake, let phone = peers.first, phone.connected,
+              peer == nil || phone.id == peer else { return }
+        let network = connectivity.network
+        let authorized = locationAccess.authorizationStatus == .authorizedAlways
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let name = network == "wifi" && authorized ? CWWiFiClient.shared().interface()?.ssid() : nil
+            let value = DeviceStatus.macWire(network: network, ssid: name)
+            DispatchQueue.main.async {
+                guard let self, !self.waitingForUserWake, self.connectivity.network == network,
+                      self.peers.first?.id == phone.id else { return }
+                self.transport.sendDeviceControl("device_status", value: value, to: phone.id)
+            }
+        }
+    }
 }

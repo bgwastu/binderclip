@@ -147,3 +147,4 @@
 "transfers_waiting" = "正在等待连接";
 "transfers_cancelled" = "已取消";
 "cancel_batch" = "取消发送文件";
+"share_wifi_name" = "共享 Wi-Fi 名称";
