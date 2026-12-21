@@ -203,4 +203,12 @@
     <string name="transfers_verifying">正在验证传输结果…</string>
     <string name="retry_batch">重试</string>
     <string name="file_progress_channel">文件传输进度</string>
+    <string name="phone_ringing">手机正在响铃</string>
+    <string name="stop_ring">停止响铃</string>
+    <string name="lock_mac">锁定 Mac</string>
+    <string name="mac_locked">Mac 已锁定</string>
+    <string name="mac_locking">正在锁定 Mac…</string>
+    <string name="allow_lock_mac">请在 Mac 的 BinderClip 中允许锁定</string>
+    <string name="lock_unavailable">无法锁定 Mac</string>
+    <string name="lock_failed">无法确认 Mac 是否已锁定。</string>
 </resources>

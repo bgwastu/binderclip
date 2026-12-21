@@ -22,3 +22,11 @@ The usual encrypted connection resumes through a reachable saved address or Bonj
 BinderClip automatically shows the paired device’s Wi-Fi name when available. macOS asks for Location Services access. Android requires precise location access and may hide the name while BinderClip is in the background.
 
 The Mac shows the phone’s network when you hover over the phone in the menu. Android shows the Mac’s network beside the Wi-Fi icon. If permission is unavailable, you’ll see Wi-Fi without the name. Displaying a name never joins a network or enables tethering.
+
+## Ring Phone and Lock Mac
+
+Update both apps and connect the paired devices over Wi-Fi, mesh or Bluetooth. These actions work without root or Shizuku.
+
+**Ring Phone.** In the Mac menu bar, choose your phone, then **Ring Phone…** and **Ring**. The phone plays its default alarm at increasing volume up to your alarm volume for at most one minute. Do Not Disturb and audio routing can affect what you hear. Choose **Stop** on the Mac, or **Stop ringing** on Android Home or in the notification. Allow BinderClip notifications to see the notification action. If the connection drops, you can still stop the sound on Android.
+
+**Lock Mac.** On the Mac, turn on **Settings → Allow Phone to Lock Mac** in BinderClip. Allow BinderClip in **System Settings → Privacy & Security → Accessibility** so it can select Lock Screen from the Apple menu. On Android Home, tap **Lock Mac**. The button stays disabled while the Mac is locked, unreachable, or unable to confirm that locking is available. Unlock locally on the Mac. You can turn off remote locking at any time in BinderClip on the Mac.

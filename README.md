@@ -11,6 +11,7 @@ BinderClip runs on Apple Silicon Macs with macOS 13+ and phones with Android 12+
 - Sync text, links and images directly over an encrypted Wi-Fi or mesh connection.
 - Keep copying text and links over Bluetooth when Wi-Fi drops.
 - Send one file or a batch from Android Share or Mac Services. Files save automatically in the BinderClip downloads folder.
+- [Ring your phone or lock your Mac](docs/settings.md#ring-phone-and-lock-mac) over the paired connection.
 - Browse regular Chrome and Brave tabs on Android and tap a title to open it.
 
 Pair one phone with one Mac. Choose **Add Device** in the Mac menu bar and scan the QR code in BinderClip on Android. Automatic copying from Android requires root or [Shizuku](https://shizuku.rikka.app/). Manual sharing works without either.

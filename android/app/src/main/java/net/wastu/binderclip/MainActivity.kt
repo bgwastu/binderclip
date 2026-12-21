@@ -187,6 +187,11 @@ class MainActivity : AppCompatActivity() {
                     onScan = ::scan,
                     onRequestNotifications = { if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
+                    onLockMac = { startService(BinderClipService.ACTION_LOCK_MAC) },
+                    onStopRing = { id ->
+                        startService(Intent(this, BinderClipService::class.java)
+                            .setAction(BinderClipService.ACTION_STOP_RING).setIdentifier(id))
+                    },
                     onOpenMacTab = ::openMacTab,
                     openingMacTab = macTabReceiver != null,
                     onCopyShared = { startService(BinderClipService.ACTION_COPY_SHARED_TEXT) },
@@ -399,6 +404,8 @@ internal fun BinderClipScreen(
     onScan: () -> Unit,
     onRequestNotifications: () -> Unit,
     onSend: () -> Unit,
+    onLockMac: () -> Unit = {},
+    onStopRing: (String) -> Unit = {},
     onOpenMacTab: () -> Unit = {},
     openingMacTab: Boolean = false,
     onCopy: () -> Unit,
@@ -502,6 +509,8 @@ internal fun BinderClipScreen(
                             state = state,
                             onScan = onScan,
                             onSend = onSend,
+                            onLockMac = onLockMac,
+                            onStopRing = onStopRing,
                             onOpenMacTab = onOpenMacTab,
                             openingMacTab = openingMacTab,
                             onCopy = onCopy,

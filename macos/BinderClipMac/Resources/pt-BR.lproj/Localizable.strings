@@ -147,3 +147,14 @@
 "transfers_waiting" = "Aguardando conexão";
 "transfers_cancelled" = "Cancelado";
 "cancel_batch" = "Cancelar envio de arquivos";
+
+"ring_phone" = "Tocar telefone…";
+"ring_confirm" = "Fazer %@ tocar por até um minuto no volume do alarme?";
+"ring_begin" = "Tocar";
+"ring_connecting" = "Conectando ao telefone…";
+"ring_active" = "Tocando…";
+"ring_stop" = "Parar";
+"ring_stopping" = "Parando…";
+"ring_uncertain" = "O telefone ainda pode estar tocando. Tente parar novamente.";
+"ring_failed" = "Não foi possível tocar. Verifique o volume do alarme.";
+"allow_phone_lock" = "Permitir que o telefone bloqueie o Mac";

@@ -203,4 +203,12 @@
     <string name="transfers_verifying">Verificando a entrega…</string>
     <string name="retry_batch">Tentar novamente</string>
     <string name="file_progress_channel">Progresso dos arquivos</string>
+    <string name="phone_ringing">Telefone tocando</string>
+    <string name="stop_ring">Parar de tocar</string>
+    <string name="lock_mac">Bloquear Mac</string>
+    <string name="mac_locked">Mac bloqueado</string>
+    <string name="mac_locking">Bloqueando Mac…</string>
+    <string name="allow_lock_mac">Permita o bloqueio no BinderClip do Mac</string>
+    <string name="lock_unavailable">Bloqueio do Mac indisponível</string>
+    <string name="lock_failed">Não foi possível confirmar o bloqueio do Mac.</string>
 </resources>

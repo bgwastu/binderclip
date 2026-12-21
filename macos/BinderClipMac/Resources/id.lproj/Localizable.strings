@@ -147,3 +147,14 @@
 "transfers_waiting" = "Menunggu koneksi";
 "transfers_cancelled" = "Dibatalkan";
 "cancel_batch" = "Batalkan Pengiriman File";
+
+"ring_phone" = "Bunyikan Ponsel…";
+"ring_confirm" = "Bunyikan %@ hingga satu menit dengan volume alarmnya?";
+"ring_begin" = "Bunyikan";
+"ring_connecting" = "Menghubungi ponsel…";
+"ring_active" = "Berdering…";
+"ring_stop" = "Hentikan";
+"ring_stopping" = "Menghentikan…";
+"ring_uncertain" = "Ponsel mungkin masih berdering. Coba hentikan lagi.";
+"ring_failed" = "Ponsel gagal berdering. Periksa volume alarm.";
+"allow_phone_lock" = "Izinkan Ponsel Mengunci Mac";

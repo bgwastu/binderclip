@@ -203,4 +203,12 @@
     <string name="transfers_verifying">配信を確認中…</string>
     <string name="retry_batch">再試行</string>
     <string name="file_progress_channel">ファイル転送の進行状況</string>
+    <string name="phone_ringing">スマートフォンが鳴っています</string>
+    <string name="stop_ring">音を止める</string>
+    <string name="lock_mac">Macをロック</string>
+    <string name="mac_locked">Macはロック済み</string>
+    <string name="mac_locking">Macをロック中…</string>
+    <string name="allow_lock_mac">MacのBinderClipでロックを許可してください</string>
+    <string name="lock_unavailable">Macのロックは利用できません</string>
+    <string name="lock_failed">Macのロックを確認できませんでした。</string>
 </resources>

@@ -15,6 +15,9 @@ import UserNotifications
 */
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdaterDelegate {
     private let transport = WebSocketServer()
+    private let macLock = MacLock()
+    private var ringPhone: RingPhone?
+    private var ringSupported = Set<String>()
     private let clipboard = ClipboardBridge()
     private let pairing = PairingWindow()
     private let logWindow = LogWindowController()
@@ -56,10 +59,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         didSet {
             for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
                 hotspot.credentials.remove(peer: old.id)
+                if macLock.allowedPeer == old.id { macLock.allowedPeer = nil }
+                if ringPhone?.peer == old.id { ringPhone?.dismiss() }
                 sendingBatch = nil
                 failedBatch = nil
                 AppProfile.current.defaults.removeObject(forKey: "allow-phone-tab-list-v1")
             }
+            ringSupported.formIntersection(peers.filter(\.connected).map(\.id))
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
             clipboard.setSyncActive(!peers.isEmpty)
             clipboard.setConnected(peers.contains(where: \.connected))
@@ -215,6 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         clipboard.onLocalEmpty = { [weak transport] bootstrap in transport?.observeEmptyClipboard(bootstrap: bootstrap) }
 
+        macLock.changed = { [weak self] in self?.lockChanged() }
         transport.onDeviceControl = { [weak self] peer, type, value in
             self?.receiveControl(peer: peer, type: type, value: value)
         }
@@ -410,7 +417,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
     private func receiveControl(peer: String, type: String, value: String) {
         guard !waitingForUserWake else { return }
-        if type == "hotspot_profile" {
+        if type == "ring_state" {
+            if value == "ready" {
+                if ringSupported.insert(peer).inserted { scheduleStateRefresh() }
+            } else if ringPhone?.peer == peer { ringPhone?.receive(value) }
+        } else if type == "lock_query" || type == "lock_request" {
+            guard peers.contains(where: { $0.id == peer && $0.connected }) else { return }
+            macLock.handle(peer: peer, id: value, request: type == "lock_request") { [weak self] result in
+                self?.transport.sendDeviceControl("lock_state", value: result, to: peer)
+            }
+        } else if type == "hotspot_profile" {
             receiveHotspotProfile(value, peer: peer)
         } else if type == "device_status", let state = DeviceStatus(wire: value) {
             let previous = phoneStatus.updateValue(state, forKey: peer)
@@ -529,6 +545,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         item.attributedTitle = title
     }
 
+    private func lockChanged() {
+        guard !waitingForUserWake, let phone = peers.first, phone.connected else { return }
+        transport.sendDeviceControl("lock_changed", to: phone.id)
+    }
+
+    @objc private func togglePhoneLock() {
+        guard let phone = peers.first else { return }
+        let enabling = macLock.allowedPeer != phone.id
+        macLock.allowedPeer = enabling ? phone.id : nil
+        if enabling {
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+            _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+        }
+        lockChanged()
+        scheduleStateRefresh()
+    }
+
+    @objc private func ringSelectedPhone(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        runAfterMenuCloses { [weak self] in
+            guard let self, self.ringSupported.contains(id),
+                  let phone = self.peers.first(where: { $0.id == id && $0.connected }) else { return }
+            if let existing = self.ringPhone { existing.show(); return }
+            let dialog = RingPhone(peer: id, name: phone.name) { [weak self] type, value in
+                guard let self, !self.waitingForUserWake,
+                      self.peers.contains(where: { $0.id == id && $0.connected }) else { return }
+                self.transport.sendDeviceControl(type, value: value, to: id)
+            }
+            dialog.dismissed = { [weak self] in self?.ringPhone = nil }
+            self.ringPhone = dialog
+            dialog.show()
+        }
+    }
+
     private func deviceItem(for peer: Peer) -> NSMenuItem {
         let status = connectionStatus(for: peer)
         let item = NSMenuItem(title: peer.name, action: nil, keyEquivalent: "")
@@ -560,6 +610,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             entry.isEnabled = enabled
             submenu.addItem(entry)
         }
+        action(L10n.tr("ring_phone"), #selector(ringSelectedPhone(_:)), enabled: peer.connected && ringSupported.contains(peer.id))
         action(L10n.tr("send_clipboard"), #selector(sendClipboardToPeer(_:)), enabled: peer.connected)
         if let tab = cachedActiveTab {
             let entry = NSMenuItem(title: L10n.tr("send_browser_tab"), action: #selector(sendBrowserTabToTarget(_:)), keyEquivalent: "")
@@ -639,6 +690,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
         let settings = NSMenu()
         settings.autoenablesItems = false
+        if let phone = peers.first {
+            command("allow_phone_lock", #selector(togglePhoneLock), in: settings).state = macLock.allowedPeer == phone.id ? .on : .off
+        }
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
         if safariAccessNeeded || browserTabs.useSafariAccessibility {
             command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off

@@ -147,3 +147,14 @@
 "transfers_waiting" = "正在等待连接";
 "transfers_cancelled" = "已取消";
 "cancel_batch" = "取消发送文件";
+
+"ring_phone" = "让手机响铃…";
+"ring_confirm" = "让 %@ 以闹钟音量响铃最多一分钟？";
+"ring_begin" = "响铃";
+"ring_connecting" = "正在联系手机…";
+"ring_active" = "正在响铃…";
+"ring_stop" = "停止";
+"ring_stopping" = "正在停止…";
+"ring_uncertain" = "手机可能仍在响铃。请再次尝试停止。";
+"ring_failed" = "无法让手机响铃。请检查闹钟音量。";
+"allow_phone_lock" = "允许手机锁定 Mac";

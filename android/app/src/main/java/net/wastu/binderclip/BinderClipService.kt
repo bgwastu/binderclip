@@ -50,6 +50,8 @@ data class AppState(
     val pendingImage: Boolean = false,
     val pendingSharedText: Boolean = false,
     val autoApplyClipboard: Boolean = DeviceStore.DEFAULT_AUTO_APPLY_CLIPBOARD,
+    val macLock: MacLockState = MacLockState.UNKNOWN,
+    val ringId: String? = null,
     val macStatus: PeerStatus? = null,
     val phoneOnWifi: Boolean = false,
     val allowRemoteHotspot: Boolean = false,
@@ -80,6 +82,8 @@ class BinderClipService : Service() {
         val ACTION_PAIR = "${BuildConfig.APPLICATION_ID}.PAIR"
         val ACTION_UNPAIR = "${BuildConfig.APPLICATION_ID}.UNPAIR"
         val ACTION_SEND_CURRENT = "${BuildConfig.APPLICATION_ID}.SEND_CURRENT"
+        val ACTION_LOCK_MAC = "${BuildConfig.APPLICATION_ID}.LOCK_MAC"
+        val ACTION_STOP_RING = "${BuildConfig.APPLICATION_ID}.STOP_RING"
         val ACTION_OPEN_MAC_TAB = "${BuildConfig.APPLICATION_ID}.OPEN_MAC_TAB"
         const val EXTRA_MAC_TAB_RECEIVER = "macTabReceiver"
         const val EXTRA_MAC_TAB_URL = "macTabUrl"
@@ -160,13 +164,53 @@ class BinderClipService : Service() {
     private var lastStatus: PeerStatus? = null
     private val hotspotWorker = Executors.newSingleThreadExecutor()
 
-    private fun sendDeviceControl(type: String, value: String) {
-        if (!client.sendDeviceControl(type, value)) bluetoothLink?.sendDeviceControl(type, value)
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val lockControl = LockControl()
+    private var lockRefresh: ScheduledFuture<*>? = null
+    private var ringId: String? = null
+    private var lastRingResult: String? = null
+    private val phoneRing by lazy {
+        PhoneRing(this) { active, response ->
+            runServiceWork {
+                ringId = active
+                if (response != null) {
+                    if (active == null || response == "$active,ringing") lastRingResult = response
+                    sendDeviceControl("ring_state", response)
+                }
+                publishState()
+            }
+        }
+    }
+
+    private fun sendDeviceControl(type: String, value: String): Boolean =
+        client.sendDeviceControl(type, value) || bluetoothLink?.sendDeviceControl(type, value) == true
+
+    private fun refreshLock(lock: Boolean = false, periodic: Boolean = false) {
+        if (!uiVisible || store.groupKey == null || (!client.isConnected() && bluetoothLink?.isConnected() != true)) return
+        val id = lockControl.begin(lock, android.os.SystemClock.elapsedRealtime(), periodic) ?: return
+        val sent = sendDeviceControl(if (lock) "lock_request" else "lock_query", id)
+        if (!sent) lockControl.reset()
+        publishState()
+        if (!sent && lock) toast(getString(R.string.lock_failed))
+        if (sent) reconnectExecutor.schedule({ runServiceWork {
+            if (lockControl.pending == id) {
+                lockControl.reset()
+                if (lock) toast(getString(R.string.lock_failed))
+                publishState()
+            }
+        } }, 5, TimeUnit.SECONDS)
+    }
+
+    private fun controlsConnected() {
+        lockControl.reset()
+        refreshLock()
+        lastRingResult?.let { sendDeviceControl("ring_state", it) }
     }
 
     private fun sendPhoneStatus(force: Boolean = false) {
         if (!client.isConnected() && bluetoothLink?.isConnected() != true) return
         val value = PeerStatus.local(this, rootAvailable && store.hotspotApproved && store.allowRemoteHotspot)
+        if (force) sendDeviceControl("ring_state", "ready")
         if (force || value != lastStatus) sendDeviceControl("device_status", value.encode())
         val wifiChanged = (lastStatus?.network == "wifi") != (value.network == "wifi")
         lastStatus = value
@@ -208,6 +252,19 @@ class BinderClipService : Service() {
     private fun deviceControl(type: String, value: String, isCurrent: () -> Boolean) = runServiceWork {
         if (!isCurrent() || store.groupKey == null || value.length > 64) return@runServiceWork
         when (type) {
+            "ring_start", "ring_stop" -> main.post {
+                if (!stopping && isCurrent()) {
+                    if (type == "ring_start") phoneRing.start(value) else phoneRing.stop(value)
+                }
+            }
+            "lock_changed" -> if (value.isEmpty()) refreshLock()
+            "lock_state" -> {
+                val locking = lockControl.state == MacLockState.LOCKING
+                if (lockControl.receive(value, android.os.SystemClock.elapsedRealtime())) {
+                    if (locking && lockControl.state != MacLockState.LOCKED) toast(getString(R.string.lock_failed))
+                    publishState()
+                }
+            }
             "device_status" -> {
                 macStatus = PeerStatus.parse(value) ?: return@runServiceWork
                 publishState()
@@ -358,6 +415,7 @@ class BinderClipService : Service() {
 
             override fun onAuthenticated(remoteId: String, remoteName: String) = runServiceWork {
                 commitPairingSwap(remoteId)
+                controlsConnected()
                 syncHotspotProfile()
                 sendPhoneStatus(force = true)
                 if (automaticClipboardEnabled && interactive) startBackgroundPolling()
@@ -471,6 +529,8 @@ class BinderClipService : Service() {
 
             ACTION_SEND_CURRENT -> runServiceWork { sendCurrentClipboard(userInitiated = true) }
 
+            ACTION_LOCK_MAC -> runServiceWork { refreshLock(lock = true) }
+            ACTION_STOP_RING -> intent?.identifier?.let { phoneRing.stop(it) }
             ACTION_OPEN_MAC_TAB -> {
                 val receiver = intent?.let {
                     androidx.core.content.IntentCompat.getParcelableExtra(it, EXTRA_MAC_TAB_RECEIVER, android.os.ResultReceiver::class.java)
@@ -522,7 +582,16 @@ class BinderClipService : Service() {
             ACTION_UI_VISIBLE -> runServiceWork {
                 uiVisible = intent?.getBooleanExtra("visible", false) ?: false
                 if (interactive && automaticClipboardEnabled) startBackgroundPolling()
-                if (uiVisible) sendPhoneStatus(force = true)
+                lockRefresh?.cancel(false)
+                lockControl.reset()
+                publishState()
+                if (uiVisible) {
+                    sendPhoneStatus(force = true)
+                    refreshLock()
+                    lockRefresh = reconnectExecutor.scheduleWithFixedDelay({
+                        runServiceWork { refreshLock(periodic = true) }
+                    }, 20, 20, TimeUnit.SECONDS)
+                }
                 if (uiVisible && !client.isConnected() && store.groupKey != null) {
                     requestConnectResettingBackoff("ui_visible")
                 }
@@ -596,6 +665,8 @@ class BinderClipService : Service() {
             shizukuPausedNotice?.cancel(false)
             shizukuRebind?.cancel(false)
         }
+        phoneRing.clear()
+        ringId = null
         ShizukuAccess.removeListener(shizukuStatusListener)
         shizukuCapture?.stop()
         clipboardListener?.let { if (::clipboard.isInitialized) clipboard.removePrimaryClipChangedListener(it) }
@@ -739,6 +810,7 @@ class BinderClipService : Service() {
     /** The Mac answered with its own identity: the WebSocket link is authenticated end to end. */
     private fun onPeerIdentified(id: String, name: String) {
         commitPairingSwap(id)
+        controlsConnected()
         client.pumpFiles()
         syncHotspotProfile()
         sendPhoneStatus(force = true)
@@ -790,6 +862,9 @@ class BinderClipService : Service() {
 
     /** Root boot keep-alive and Shizuku capture both follow the pairing. */
     private fun pairingChanged() {
+        lastRingResult = null
+        main.post { phoneRing.clear() }
+        lockControl.reset()
         // Also syncs the root keep-alive and grants or revokes root clipboard access.
         applyClipboardAutomation()
         publishState()
@@ -1024,6 +1099,8 @@ class BinderClipService : Service() {
     private fun debugBoardMirrorsRemote(): Boolean = AppProfile.current.isDebug && shizukuCapture?.active == true
 
     private fun peerSleeping() {
+        lockControl.reset()
+        publishState()
         remoteSleepUntilMs = android.os.SystemClock.elapsedRealtime() + PowerPolicy.REMOTE_SLEEP_MS
         client.setReconnectSuppressed(false)
         client.deferReconnect(PowerPolicy.REMOTE_SLEEP_MS)
@@ -1228,7 +1305,7 @@ class BinderClipService : Service() {
         val liveConnected = client.isConnected() || bluetoothLink?.isConnected() == true
         // If any transport is live, we are connected — never let a still-racing WebSocket
         // downgrade the phase to "Connecting" when Bluetooth already carries the session.
-        if (!liveConnected) { macStatus = null; lastStatus = null }
+        if (!liveConnected || finalState) { macStatus = null; lastStatus = null; lockControl.reset() }
         val phase = if (liveConnected) ConnectionPhase.Connected
         else ConnectionStatus.phase(paired, liveConnected, client.isConnecting())
         val peer = store.peer?.copy(connected = liveConnected)
@@ -1255,6 +1332,8 @@ class BinderClipService : Service() {
             pendingText = store.pendingText != null,
             pendingImage = pendingImage != null,
             pendingSharedText = store.hasPendingSharedText(),
+            macLock = lockControl.state,
+            ringId = ringId,
             macStatus = macStatus,
             phoneOnWifi = lastStatus?.network == "wifi",
             allowRemoteHotspot = rootAvailable && store.hotspotApproved && store.allowRemoteHotspot,

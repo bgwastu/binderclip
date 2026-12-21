@@ -203,4 +203,12 @@
     <string name="transfers_verifying">Проверка доставки…</string>
     <string name="retry_batch">Повторить</string>
     <string name="file_progress_channel">Ход передачи файлов</string>
+    <string name="phone_ringing">Телефон звонит</string>
+    <string name="stop_ring">Остановить звонок</string>
+    <string name="lock_mac">Заблокировать Mac</string>
+    <string name="mac_locked">Mac заблокирован</string>
+    <string name="mac_locking">Блокировка Mac…</string>
+    <string name="allow_lock_mac">Разрешите блокировку в BinderClip на Mac</string>
+    <string name="lock_unavailable">Блокировка Mac недоступна</string>
+    <string name="lock_failed">Не удалось подтвердить блокировку Mac.</string>
 </resources>

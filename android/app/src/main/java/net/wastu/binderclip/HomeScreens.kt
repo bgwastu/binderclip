@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.LaptopMac
@@ -103,6 +104,8 @@ internal fun HomeScreen(
     state: AppState,
     onScan: () -> Unit,
     onSend: () -> Unit,
+    onLockMac: () -> Unit,
+    onStopRing: (String) -> Unit,
     onOpenMacTab: () -> Unit,
     openingMacTab: Boolean,
     onCopy: () -> Unit,
@@ -130,6 +133,11 @@ internal fun HomeScreen(
             contentPadding = screenPadding,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            state.ringId?.let { id ->
+                item { Button(onClick = { onStopRing(id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                    Text(stringResource(R.string.stop_ring))
+                } }
+            }
             item { DeviceIllustration(connected) }
             item {
                 Text(device?.name ?: AppProfile.current.displayName, style = MaterialTheme.typography.headlineMedium,
@@ -162,6 +170,19 @@ internal fun HomeScreen(
                     FilledTonalButton(onClick = onReconnect, enabled = state.connectionPhase != ConnectionPhase.Connecting,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                         ActionLabel(Icons.Rounded.Refresh, R.string.reconnect)
+                    }
+                }
+                item {
+                    val label = when (state.macLock) {
+                        MacLockState.LOCKED -> R.string.mac_locked
+                        MacLockState.LOCKING -> R.string.mac_locking
+                        MacLockState.DENIED -> R.string.allow_lock_mac
+                        MacLockState.UNKNOWN -> R.string.lock_unavailable
+                        MacLockState.UNLOCKED -> R.string.lock_mac
+                    }
+                    FilledTonalButton(onClick = onLockMac, enabled = connected && state.macLock == MacLockState.UNLOCKED,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                        ActionLabel(Icons.Rounded.Lock, label)
                     }
                 }
                 if (state.pendingSharedText) item { CopyRow(R.string.shared_text_ready, 0, 1, onCopyShared) }

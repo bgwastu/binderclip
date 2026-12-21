@@ -147,3 +147,14 @@
 "transfers_waiting" = "接続を待機中";
 "transfers_cancelled" = "キャンセル済み";
 "cancel_batch" = "ファイル送信をキャンセル";
+
+"ring_phone" = "スマートフォンを鳴らす…";
+"ring_confirm" = "%@ をアラーム音量で最大1分間鳴らしますか？";
+"ring_begin" = "鳴らす";
+"ring_connecting" = "スマートフォンに接続中…";
+"ring_active" = "呼び出し中…";
+"ring_stop" = "停止";
+"ring_stopping" = "停止中…";
+"ring_uncertain" = "まだ鳴っている可能性があります。もう一度停止してください。";
+"ring_failed" = "鳴らせませんでした。アラーム音量を確認してください。";
+"allow_phone_lock" = "スマートフォンからのMacのロックを許可";

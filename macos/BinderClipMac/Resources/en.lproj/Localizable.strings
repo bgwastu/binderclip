@@ -147,3 +147,14 @@
 "transfers_waiting" = "Waiting for a connection";
 "transfers_cancelled" = "Cancelled";
 "cancel_batch" = "Cancel File Send";
+
+"ring_phone" = "Ring Phone…";
+"ring_confirm" = "Ring %@ for up to one minute at its alarm volume?";
+"ring_begin" = "Ring";
+"ring_connecting" = "Contacting phone…";
+"ring_active" = "Ringing…";
+"ring_stop" = "Stop";
+"ring_stopping" = "Stopping…";
+"ring_uncertain" = "The phone may still be ringing. Try Stop again.";
+"ring_failed" = "Couldn’t ring the phone. Check its alarm volume.";
+"allow_phone_lock" = "Allow Phone to Lock Mac";
