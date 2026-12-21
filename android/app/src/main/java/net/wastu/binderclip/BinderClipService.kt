@@ -522,6 +522,7 @@ class BinderClipService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_UI_VISIBLE) phoneRing.setAppVisible(intent.getBooleanExtra("visible", false))
         when (intent?.action ?: ACTION_START) {
             ACTION_PAIR -> intent?.getStringExtra(EXTRA_URI)?.let { uri -> runServiceWork { pair(uri) } }
 

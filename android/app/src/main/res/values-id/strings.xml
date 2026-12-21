@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Izinkan penguncian di BinderClip pada Mac</string>
     <string name="lock_unavailable">Kunci Mac tidak tersedia</string>
     <string name="lock_failed">Tidak dapat memastikan Mac terkunci.</string>
+    <string name="ring_overlay">Tombol berhenti mengambang</string>
+    <string name="ring_overlay_desc">Tampilkan Hentikan dering di atas aplikasi lain saat Mac membunyikan ponsel ini.</string>
 </resources>

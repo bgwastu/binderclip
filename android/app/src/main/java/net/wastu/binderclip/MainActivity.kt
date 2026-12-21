@@ -188,10 +188,6 @@ class MainActivity : AppCompatActivity() {
                     onRequestNotifications = { if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     onSend = { startService(BinderClipService.ACTION_SEND_CURRENT) },
                     onLockMac = { startService(BinderClipService.ACTION_LOCK_MAC) },
-                    onStopRing = { id ->
-                        startService(Intent(this, BinderClipService::class.java)
-                            .setAction(BinderClipService.ACTION_STOP_RING).setIdentifier(id))
-                    },
                     onOpenMacTab = ::openMacTab,
                     openingMacTab = macTabReceiver != null,
                     onCopyShared = { startService(BinderClipService.ACTION_COPY_SHARED_TEXT) },
@@ -273,6 +269,22 @@ class MainActivity : AppCompatActivity() {
                                 Text(stringResource(R.string.cancel))
                             }
                         }
+                    )
+                }
+                state.ringId?.let { id ->
+                    AlertDialog(
+                        onDismissRequest = {},
+                        icon = { Icon(Icons.Outlined.Notifications, null) },
+                        title = { Text(stringResource(R.string.phone_ringing)) },
+                        confirmButton = {
+                            Button(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+                                onClick = {
+                                    startService(Intent(this@MainActivity, BinderClipService::class.java)
+                                        .setAction(BinderClipService.ACTION_STOP_RING).setIdentifier(id))
+                                },
+                            ) { Text(stringResource(R.string.stop_ring)) }
+                        },
                     )
                 }
             }
@@ -405,7 +417,6 @@ internal fun BinderClipScreen(
     onRequestNotifications: () -> Unit,
     onSend: () -> Unit,
     onLockMac: () -> Unit = {},
-    onStopRing: (String) -> Unit = {},
     onOpenMacTab: () -> Unit = {},
     openingMacTab: Boolean = false,
     onCopy: () -> Unit,
@@ -436,6 +447,15 @@ internal fun BinderClipScreen(
                 Icons.Outlined.Notifications,
                 onRequestNotifications
             )
+        )
+        if (state.peer != null && !Settings.canDrawOverlays(context)) add(
+            PermissionNeed(
+                R.string.ring_overlay, R.string.ring_overlay_desc, Icons.Outlined.Notifications,
+            ) {
+                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", context.packageName, null))
+                if (intent.resolveActivity(context.packageManager) != null) context.startActivity(intent)
+                else context.startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
         )
         if (state.btFallbackEnabled && !bluetoothGranted) add(
             PermissionNeed(
@@ -510,7 +530,6 @@ internal fun BinderClipScreen(
                             onScan = onScan,
                             onSend = onSend,
                             onLockMac = onLockMac,
-                            onStopRing = onStopRing,
                             onOpenMacTab = onOpenMacTab,
                             openingMacTab = openingMacTab,
                             onCopy = onCopy,

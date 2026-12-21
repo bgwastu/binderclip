@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">请在 Mac 的 BinderClip 中允许锁定</string>
     <string name="lock_unavailable">无法锁定 Mac</string>
     <string name="lock_failed">无法确认 Mac 是否已锁定。</string>
+    <string name="ring_overlay">悬浮停止按钮</string>
+    <string name="ring_overlay_desc">当 Mac 让此手机响铃时，在其他应用上方显示“停止响铃”。</string>
 </resources>

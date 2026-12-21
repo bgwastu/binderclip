@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Autorisez le verrouillage dans BinderClip sur Mac</string>
     <string name="lock_unavailable">Verrouillage du Mac indisponible</string>
     <string name="lock_failed">Impossible de confirmer le verrouillage du Mac.</string>
+    <string name="ring_overlay">Bouton d’arrêt flottant</string>
+    <string name="ring_overlay_desc">Affichez Arrêter la sonnerie par-dessus les autres applications quand le Mac fait sonner ce téléphone.</string>
 </resources>

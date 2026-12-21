@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Sperren in BinderClip auf dem Mac erlauben</string>
     <string name="lock_unavailable">Mac-Sperre nicht verfügbar</string>
     <string name="lock_failed">Die Mac-Sperre konnte nicht bestätigt werden.</string>
+    <string name="ring_overlay">Schwebende Stopp-Taste</string>
+    <string name="ring_overlay_desc">Zeigt „Klingeln stoppen“ über anderen Apps, wenn der Mac dieses Telefon klingeln lässt.</string>
 </resources>

@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Разрешите блокировку в BinderClip на Mac</string>
     <string name="lock_unavailable">Блокировка Mac недоступна</string>
     <string name="lock_failed">Не удалось подтвердить блокировку Mac.</string>
+    <string name="ring_overlay">Плавающая кнопка остановки</string>
+    <string name="ring_overlay_desc">Показывать кнопку «Остановить звонок» поверх других приложений, когда Mac включает звонок.</string>
 </resources>

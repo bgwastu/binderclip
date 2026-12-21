@@ -5,6 +5,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.provider.Settings
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.Button
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -28,6 +34,52 @@ internal class PhoneRing(
     private var focus: AudioFocusRequest? = null
     private val notice = 106
     private val channel = "phone_ring"
+
+    private val windows = context.getSystemService(WindowManager::class.java)
+    private var overlay: Button? = null
+    private var appVisible = false
+
+    fun setAppVisible(visible: Boolean) {
+        appVisible = visible
+        updateOverlay()
+    }
+
+    // A single touchable button. Never cover the screen, capture keys or intercept outside touches.
+    private fun updateOverlay() {
+        val id = requests.active
+        if (appVisible || id == null || !Settings.canDrawOverlays(context)) {
+            overlay?.let { runCatching { windows.removeViewImmediate(it) } }
+            overlay = null
+            return
+        }
+        if (overlay != null) return
+        val density = context.resources.displayMetrics.density
+        val button = Button(context).apply {
+            text = context.getString(R.string.stop_ring)
+            isAllCaps = false
+            textSize = 18f
+            setTextColor(0xFFF4F7FB.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            minHeight = (64 * density).toInt()
+            minWidth = (220 * density).toInt()
+            val padding = (24 * density).toInt()
+            setPadding(padding, padding / 2, padding, padding / 2)
+            background = GradientDrawable().apply {
+                cornerRadius = 36 * density
+                setColor(0xFF385579.toInt())
+                setStroke((2 * density).toInt(), 0xFFF4F7FB.toInt())
+            }
+            setOnClickListener { stop(id) }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.CENTER }
+        // The permission can be revoked between checking it and attaching the view.
+        runCatching { windows.addView(button, params) }.onSuccess { overlay = button }
+    }
 
     fun start(id: String) {
         if (!controlId.matches(id)) return
@@ -73,6 +125,7 @@ internal class PhoneRing(
                 }.onFailure { stop(id, failed = true) }
             }
             showStop(id)
+            updateOverlay()
             changed(id, null)
             tone.prepareAsync()
         }.onFailure { stop(id, failed = true) }
@@ -81,6 +134,7 @@ internal class PhoneRing(
     fun stop(id: String, failed: Boolean = false, report: Boolean = true) {
         if (!controlId.matches(id)) return
         if (requests.stop(id)) {
+            updateOverlay()
             main.removeCallbacksAndMessages(null)
             player?.release()
             player = null

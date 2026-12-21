@@ -210,4 +210,6 @@
     <string name="allow_lock_mac">Allow locking in BinderClip on Mac</string>
     <string name="lock_unavailable">Lock Mac unavailable</string>
     <string name="lock_failed">Couldn’t confirm that the Mac locked.</string>
+    <string name="ring_overlay">Floating Stop button</string>
+    <string name="ring_overlay_desc">Show Stop ringing over other apps when your Mac rings this phone.</string>
 </resources>

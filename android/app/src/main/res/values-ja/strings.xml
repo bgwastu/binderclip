@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">MacのBinderClipでロックを許可してください</string>
     <string name="lock_unavailable">Macのロックは利用できません</string>
     <string name="lock_failed">Macのロックを確認できませんでした。</string>
+    <string name="ring_overlay">停止ボタンのフローティング表示</string>
+    <string name="ring_overlay_desc">Mac からこの端末を鳴らしたときに、他のアプリの上に「音を止める」を表示します。</string>
 </resources>

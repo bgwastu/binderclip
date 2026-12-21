@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Permita o bloqueio no BinderClip do Mac</string>
     <string name="lock_unavailable">Bloqueio do Mac indisponível</string>
     <string name="lock_failed">Não foi possível confirmar o bloqueio do Mac.</string>
+    <string name="ring_overlay">Botão flutuante para parar</string>
+    <string name="ring_overlay_desc">Mostre Parar de tocar sobre outros apps quando o Mac fizer este telefone tocar.</string>
 </resources>

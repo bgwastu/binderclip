@@ -211,4 +211,6 @@
     <string name="allow_lock_mac">Permite el bloqueo en BinderClip en el Mac</string>
     <string name="lock_unavailable">Bloqueo del Mac no disponible</string>
     <string name="lock_failed">No se pudo confirmar el bloqueo del Mac.</string>
+    <string name="ring_overlay">Botón flotante para detener</string>
+    <string name="ring_overlay_desc">Muestra Detener sonido sobre otras apps cuando el Mac haga sonar este teléfono.</string>
 </resources>

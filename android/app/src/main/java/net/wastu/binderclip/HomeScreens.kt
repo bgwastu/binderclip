@@ -105,7 +105,6 @@ internal fun HomeScreen(
     onScan: () -> Unit,
     onSend: () -> Unit,
     onLockMac: () -> Unit,
-    onStopRing: (String) -> Unit,
     onOpenMacTab: () -> Unit,
     openingMacTab: Boolean,
     onCopy: () -> Unit,
@@ -133,11 +132,6 @@ internal fun HomeScreen(
             contentPadding = screenPadding,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            state.ringId?.let { id ->
-                item { Button(onClick = { onStopRing(id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                    Text(stringResource(R.string.stop_ring))
-                } }
-            }
             item { DeviceIllustration(connected) }
             item {
                 Text(device?.name ?: AppProfile.current.displayName, style = MaterialTheme.typography.headlineMedium,
