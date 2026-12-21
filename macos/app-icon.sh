@@ -48,13 +48,18 @@ let sizes: [(String, Int, Int)] = [
     ("icon_512x512@2x.png", 1024, 1024)
 ]
 
+// The small catalog renditions can shift the glyph by half a pixel.
+// Downsample the same centered master for every Finder and Dock size.
+guard let master = img.representations.max(by: { $0.pixelsWide < $1.pixelsWide }) else {
+    fatalError("AppIcon has no image representations")
+}
+
 for (filename, w, h) in sizes {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let candidates = img.representations.filter { $0.pixelsWide >= w }
-    let bestRep = (candidates.min(by: { $0.pixelsWide < $1.pixelsWide }) ?? img.representations.max(by: { $0.pixelsWide < $1.pixelsWide }))!
-    bestRep.draw(in: NSRect(x: 0, y: 0, width: w, height: h))
+    NSGraphicsContext.current?.imageInterpolation = .high
+    master.draw(in: NSRect(x: 0, y: 0, width: w, height: h))
     NSGraphicsContext.restoreGraphicsState()
     let png = rep.representation(using: .png, properties: [:])!
     try! png.write(to: iconsetDir.appendingPathComponent(filename))
