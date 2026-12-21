@@ -2,6 +2,10 @@
 
 Repository baseline `d2fa1d2`. This is an implementation plan. The durations, permission defaults and design variants below are proposals. The Mac lock mechanism needs a device prototype before release.
 
+## Implementation decisions
+
+The [settings guide](settings.md#ring-phone-and-lock-mac) covers the current controls. Pairing authorizes Lock Mac. The Mac reports its session state without requesting Accessibility access. Only an explicit lock attempt can trigger macOS setup. The Mac uses a native confirmation alert followed by a nonblocking status window. Android plays the default alarm, shows a Stop dialog inside BinderClip and offers an optional floating button over other apps. The protocol table below records the original proposal.
+
 ## What the user sees
 
 - **Mac menu → phone name → Ring Phone…** opens a confirmation dialog naming the phone. Cancel sends nothing. Ring changes the same dialog to “Contacting phone…” with Stop available immediately. Show “Ringing…” only after Android confirms playback started. Show Stop until the phone confirms it stopped. Reopening the action brings the existing dialog forward.
@@ -28,7 +32,7 @@ The package supports macOS 13+. I found no documented public lock-state boolean 
 1. Build an injectable `MacLockController` with a state reader, change observer and single fixed lock operation. Prototype the system Lock Screen action via Accessibility, checking trust locally. Evaluate the [Control–Command–Q shortcut](https://support.apple.com/en-us/102650) only if it can be invoked reliably across layouts and remappings. Prefer targeting a verified system menu action if possible. Never send a blind shortcut to an uncertain target, accept remote key sequences, invoke a private lock function or substitute display sleep.
 2. Evaluate [CGSessionCopyCurrentDictionary](https://developer.apple.com/documentation/coregraphics/cgsessioncopycurrentdictionary()) with the undocumented `CGSSessionScreenIsLocked` key and distributed `com.apple.screenIsLocked` / `com.apple.screenIsUnlocked` notifications as hints. Re-read on change. Record only state transitions in a local test harness. Determine whether unlocked sessions omit the key. Require positive evidence for unlocked. Unknown stays disabled. If startup cannot be classified reliably, keep the feature unavailable until a verified transition and document that limitation.
 3. Test on macOS 13 and current macOS, including app start while locked, manual lock/unlock, Touch ID, screen saver with password delay, external display, fast user switching, permission revocation and sleep/wake. Verify that locking actually requires authentication. Gate release on reliable detection and invocation. If the prototype fails, keep Lock unavailable and ship Ring independently.
-4. Recommend a Mac setting “Allow this phone to lock my Mac”, initially off, scoped to the pairing and reset on replacement. Request Accessibility locally during setup only if required. Reuse the permission guidance pattern in `AppDelegate.swift` around 896, independent of the Safari preference. A remote request must never open a permission dialog.
+4. Keep lock authorization tied to the authenticated pairing. Do not add a separate menu switch or prompt for Accessibility during status checks.
 
 ## 2. Add a small encrypted control vocabulary
 
@@ -61,7 +65,7 @@ Keep protocol 3 and its existing authenticated channels. Use separate bounded `t
 ## 4. Lock Mac from Android
 
 - Publish state on authentication, confirmed transitions, policy changes and real wake. Query on Home resume and transport replacement. While Home is visible, refresh after 20 seconds and expire at 30 seconds as a fallback for missed events. Stop refreshes when hidden. Reject stale revisions and results for older requests.
-- Derive button availability in one place and enforce the same check in the service. Require live paired connection, negotiated support, current permission, fresh unlocked state and no pending request. Clear immediately on remote sleep, disconnection or pairing change. Distinguish checking, unavailable, setup required, locking and locked in accessible text.
+- Derive button availability in one place and enforce the same check in the service. Require a live paired connection, a fresh unlocked reply and no pending request. Clear immediately on remote sleep, disconnection or pairing change. Distinguish checking, unavailable, setup required, locking and locked in accessible text.
 - The Mac checks the active user and actual state again immediately before invocation. Already locked returns success without acting. Unknown or denied returns a reason. Confirm success only after observing locked. On five-second timeout, return unconfirmed, invalidate stale state and query again. If the link closes first, show disconnected until a fresh report arrives. No automatic retry.
 
 ## 5. Icon directions
