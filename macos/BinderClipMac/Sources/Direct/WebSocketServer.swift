@@ -34,9 +34,19 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func receiveDeviceControl(_ type: String, value: String, peer: String) {
+    private func receiveDeviceControl(_ type: String, value: String, peer: String, source: AnyObject) {
         guard value.utf8.count <= (type == "hotspot_profile" ? 133 : 64) else { return }
-        DispatchQueue.main.async { [weak self] in self?.onDeviceControl?(peer, type, value) }
+        DispatchQueue.main.async { [weak self, weak source] in
+            guard let self, let source else { return }
+            // Don't nest the server and Bluetooth queues while checking a queued command.
+            if let link = source as? BluetoothSession, !self.bluetoothConnector.isCurrentSession(link) { return }
+            guard self.queue.sync(execute: {
+                guard self.lifecycle.active, self.rosterManager.peers[peer] != nil else { return false }
+                if let link = source as? BluetoothSession { return link.isAuthenticated && link.peerID == peer }
+                return self.activeSessions.values.contains { $0 === source && $0.isAuthenticated && $0.peerID == peer }
+            }) else { return }
+            self.onDeviceControl?(peer, type, value)
+        }
     }
 
     public var onClipboard: ((String) -> Void)?
@@ -1045,9 +1055,9 @@ public final class WebSocketServer: @unchecked Sendable {
                 }
             }
 
-        case "device_status", "hotspot_profile":
+        case "device_status", "hotspot_profile", "ring_state", "lock_query", "lock_request":
             guard session.isAuthenticated, let peer = session.peerID, let value = json["value"] as? String else { return }
-            receiveDeviceControl(type, value: value, peer: peer)
+            receiveDeviceControl(type, value: value, peer: peer, source: session)
         case "browser_tab_request":
             guard session.isAuthenticated,
                   let requestID = json["id"] as? String, UUID(uuidString: requestID) != nil else { return }
@@ -1256,7 +1266,7 @@ public final class WebSocketServer: @unchecked Sendable {
     static func btFields(from object: [String: Any]) -> [(String, BtValue)]? {
         guard let type = object["type"] as? String else { return nil }
         switch type {
-        case "status_request", "device_status":
+        case "status_request", "device_status", "ring_start", "ring_stop", "lock_state", "lock_changed":
             return [("type", .text(type)), ("value", .text(object["value"] as? String ?? ""))]
         case "clipboard", "clipboard_state", "clipboard_request":
             var fields: [(String, BtValue)] = [("type", .text(type))]
@@ -1580,9 +1590,9 @@ public final class WebSocketServer: @unchecked Sendable {
         let type = text("type") ?? ""
         if session.isAuthenticated { session.lastHeard = SessionLiveness.now() }
         switch type {
-        case "device_status", "hotspot_profile":
+        case "device_status", "hotspot_profile", "ring_state", "lock_query", "lock_request":
             guard session.isAuthenticated, let peer = session.peerID, let value = text("value") else { return }
-            receiveDeviceControl(type, value: value, peer: peer)
+            receiveDeviceControl(type, value: value, peer: peer, source: session)
         case "auth":
             let clockReceive = Int64(Date().timeIntervalSince1970 * 1000)
             guard !session.isAuthenticated else { return }

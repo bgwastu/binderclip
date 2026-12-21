@@ -205,7 +205,8 @@ class BinderClipService : Service() {
         }
     }
 
-    private fun deviceControl(type: String, value: String) = runServiceWork {
+    private fun deviceControl(type: String, value: String, isCurrent: () -> Boolean) = runServiceWork {
+        if (!isCurrent() || store.groupKey == null || value.length > 64) return@runServiceWork
         when (type) {
             "device_status" -> {
                 macStatus = PeerStatus.parse(value) ?: return@runServiceWork
@@ -352,7 +353,7 @@ class BinderClipService : Service() {
         client.setInteractive(interactive)
 
         bluetoothLink = BluetoothLink(this, store, { DeviceNames.android(this) }, object : BluetoothLink.Callbacks {
-            override fun onDeviceControl(type: String, value: String) = deviceControl(type, value)
+            override fun onDeviceControl(type: String, value: String, isCurrent: () -> Boolean) = deviceControl(type, value, isCurrent)
             override fun onRemoteSleep() = runServiceWork { peerSleeping() }
 
             override fun onAuthenticated(remoteId: String, remoteName: String) = runServiceWork {

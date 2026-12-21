@@ -30,7 +30,7 @@ internal class WebSocketClient(
     private val onPeerChanged: () -> Unit,
     private val onDisconnected: () -> Unit,
     private val onUnpaired: () -> Unit,
-    private val onDeviceControl: (String, String) -> Unit = { _, _ -> },
+    private val onDeviceControl: (String, String, () -> Boolean) -> Unit = { _, _, _ -> },
     private val onRemoteSleep: () -> Unit = {},
     private val onProtocolFailure: (() -> Unit)? = null,
     private val onSyncConnected: ((Boolean, ClipboardClockSample?) -> Unit)? = null,
@@ -516,9 +516,11 @@ internal class WebSocketClient(
             }
 
 
-            "device_status", "status_request" -> {
+            "device_status", "status_request", "ring_start", "ring_stop", "lock_state", "lock_changed" -> {
                 if (activeSocket === webSocket && isConnected.get()) {
-                    onDeviceControl(json.getString("type"), json.optString("value"))
+                    onDeviceControl(json.getString("type"), json.optString("value")) {
+                        activeSocket === webSocket && generation.get() == myGeneration && isConnected.get()
+                    }
                 }
             }
             "browser_tab_result" -> {

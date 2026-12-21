@@ -83,7 +83,7 @@ class BluetoothLink(
     private val callbacks: Callbacks,
 ) {
     interface Callbacks {
-        fun onDeviceControl(type: String, value: String) {}
+        fun onDeviceControl(type: String, value: String, isCurrent: () -> Boolean) {}
         fun onAuthenticated(remoteId: String, remoteName: String)
         /** The Mac echoed its live endpoints inside the BT auth_ok — use them to bootstrap a
          *  faster WebSocket path (mesh/LAN) without scanning a QR. */
@@ -869,8 +869,8 @@ class BluetoothLink(
                 val name = text("name").orEmpty()
                 if (id.isNotEmpty() && name.isNotBlank()) callbacks.onRename(id, name)
             }
-            "device_status", "status_request" -> if (connected.get()) {
-                callbacks.onDeviceControl(type, text("value").orEmpty())
+            "device_status", "status_request", "ring_start", "ring_stop", "lock_state", "lock_changed" -> if (connected.get()) {
+                callbacks.onDeviceControl(type, text("value").orEmpty()) { connected.get() && secure === frameChannel }
             }
             "ping" -> sendFrame(listOf("type" to "pong", "t" to (uint("t") ?: 0L)))
             "pong" -> Unit

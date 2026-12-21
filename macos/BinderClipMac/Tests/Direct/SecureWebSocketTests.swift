@@ -60,6 +60,22 @@ final class SecureWebSocketTests: XCTestCase {
         XCTAssertEqual(auth?["type"] as? String, "auth_ok")
         XCTAssertEqual(auth?["browserTab"] as? Int, 1)
 
+        let control = expectation(description: "authenticated device control")
+        let controlID = String(repeating: "a", count: 32)
+        server.onDeviceControl = { peer, type, value in
+            XCTAssertEqual(peer, "test-phone")
+            XCTAssertEqual(type, "lock_request")
+            XCTAssertEqual(value, controlID)
+            control.fulfill()
+        }
+        try await socket.send(.string(encrypted(["type": "lock_request", "value": controlID])))
+        await fulfillment(of: [control], timeout: 5)
+        server.sendDeviceControl("ring_start", value: controlID, to: "test-phone")
+        let frame = try json(await socket.receive())
+        let bytes = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(frame["data"] as? String)))
+        let body = try JSONSerialization.jsonObject(with: channel.open(bytes, kind: 1)) as? [String: String]
+        XCTAssertEqual(body, ["type": "ring_start", "value": controlID])
+
         for expected in [["error": "disabled"], ["error": "safari_accessibility"], ["url": page.absoluteString, "title": "Example"]] {
             let id = UUID().uuidString
             try await socket.send(.string(encrypted(["type": "browser_tab_request", "id": id])))
