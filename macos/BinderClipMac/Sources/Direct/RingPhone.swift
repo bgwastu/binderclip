@@ -28,50 +28,47 @@ struct RingSession {
     }
 }
 
-final class RingPhone: NSObject, NSWindowDelegate {
+final class RingPhone: NSObject {
     let peer: String
+    private let name: String
     private let send: (String, String) -> Void
     private var session = RingSession()
-    private let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 370, height: 152),
-                                styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    private let label = NSTextField(wrappingLabelWithString: "")
-    private let progress = NSProgressIndicator()
-    private let primary = NSButton()
-    private let cancel = NSButton()
+    private var alert: NSAlert?
     private var timer: Timer?
     var dismissed: (() -> Void)?
 
     init(peer: String, name: String, send: @escaping (String, String) -> Void) {
         self.peer = peer
+        self.name = name
         self.send = send
-        super.init()
-        panel.title = name
-        panel.delegate = self
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        label.font = .systemFont(ofSize: 15, weight: .medium)
-        panel.contentView?.addSubview(label)
-        progress.style = .spinning
-        progress.controlSize = .small
-        progress.isDisplayedWhenStopped = false
-        progress.frame = NSRect(x: 20, y: 112, width: 16, height: 16)
-        panel.contentView?.addSubview(progress)
-        for button in [primary, cancel] {
-            button.bezelStyle = .rounded
-            button.target = self
-            button.action = #selector(click(_:))
-            panel.contentView?.addSubview(button)
-        }
-        cancel.keyEquivalent = "\u{1b}"
-        panel.center()
-        render()
     }
-
-    func dismiss() { panel.close() }
 
     func show() {
         NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
+        if let alert {
+            alert.window.makeKeyAndOrderFront(nil)
+            return
+        }
+        let confirmation = NSAlert()
+        confirmation.messageText = L10n.tr("ring_confirm", name)
+        confirmation.informativeText = L10n.tr("ring_detail")
+        confirmation.addButton(withTitle: L10n.tr("ring_begin"))
+        confirmation.addButton(withTitle: L10n.tr("dialog_cancel_button")).keyEquivalent = "\u{1b}"
+        alert = confirmation
+        let response = confirmation.runModal()
+        guard alert === confirmation else { return }
+        alert = nil
+        if response == .alertFirstButtonReturn { advance() } else { dismiss() }
+    }
+
+    @objc func dismiss() {
+        timer?.invalidate()
+        if let window = alert?.window {
+            if NSApp.modalWindow === window { NSApp.abortModal() }
+            window.orderOut(nil)
+        }
+        alert = nil
+        dismissed?()
     }
 
     func receive(_ value: String) {
@@ -80,60 +77,71 @@ final class RingPhone: NSObject, NSWindowDelegate {
         if previous != session.phase { render() }
     }
 
-    @objc private func click(_ sender: NSButton) {
-        if sender === cancel { panel.performClose(nil); return }
+    @objc private func advance() {
         guard let type = session.press() else { return }
         send(type, session.id)
         render()
-    }
-
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        switch session.phase {
-        case .starting, .ringing: click(primary); return false
-        case .stopping: return false
-        default: return true
-        }
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        timer?.invalidate()
-        dismissed?()
     }
 
     private func render() {
         timer?.invalidate()
         let phase = session.phase
         switch phase {
-        case .finished: panel.close(); return
-        case .confirm: label.stringValue = L10n.tr("ring_confirm", panel.title)
-        case .starting: label.stringValue = L10n.tr("ring_connecting")
-        case .ringing: label.stringValue = L10n.tr("ring_active")
-        case .stopping: label.stringValue = L10n.tr("ring_stopping")
-        case .uncertain: label.stringValue = L10n.tr("ring_uncertain")
-        case .failed: label.stringValue = L10n.tr("ring_failed")
-        }
-        let busy = phase == .starting || phase == .stopping || phase == .ringing
-        if busy { progress.startAnimation(nil) } else { progress.stopAnimation(nil) }
-        label.frame = NSRect(x: busy ? 46 : 20, y: 62, width: busy ? 304 : 330, height: 68)
-        primary.title = L10n.tr(phase == .confirm ? "ring_begin" : "ring_stop")
-        primary.isHidden = phase == .failed
-        primary.isEnabled = phase != .stopping
-        cancel.title = L10n.tr(phase == .confirm ? "dialog_cancel_button" : "log_close")
-        cancel.isHidden = phase != .confirm && phase != .uncertain && phase != .failed
-        primary.keyEquivalent = phase == .confirm ? "\r" : (cancel.isHidden ? "\u{1b}" : "")
-        var right: CGFloat = 356
-        for button in [primary, cancel] where !button.isHidden {
-            button.sizeToFit()
-            right -= button.frame.width
-            button.setFrameOrigin(NSPoint(x: right, y: 14))
-            right -= 6
-        }
-        if busy {
+        case .confirm: return
+        case .finished: dismiss(); return
+        case .failed, .uncertain:
+            let problem = NSAlert()
+            problem.messageText = name
+            problem.informativeText = L10n.tr(phase == .failed ? "ring_failed" : "ring_uncertain")
+            if phase == .uncertain { addStop(to: problem) }
+            let close = problem.addButton(withTitle: L10n.tr("log_close"))
+            close.target = self
+            close.action = #selector(dismiss)
+            close.keyEquivalent = "\u{1b}"
+            present(problem)
+            return
+        case .starting, .ringing, .stopping:
+            let status: NSAlert
+            if let alert, alert.accessoryView != nil {
+                status = alert
+            } else {
+                status = NSAlert()
+                status.informativeText = name
+                let progress = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 220, height: 12))
+                progress.style = .bar
+                progress.isIndeterminate = true
+                progress.startAnimation(nil)
+                status.accessoryView = progress
+                addStop(to: status)
+            }
+            switch phase {
+            case .starting: status.messageText = L10n.tr("ring_connecting")
+            case .ringing: status.messageText = L10n.tr("ring_active")
+            default: status.messageText = L10n.tr("ring_stopping")
+            }
+            status.buttons.first?.isEnabled = phase != .stopping
+            if alert === status { status.layout() } else { present(status) }
             timer = Timer.scheduledTimer(withTimeInterval: phase == .ringing ? 62 : 5, repeats: false) { [weak self] _ in
                 guard let self else { return }
                 if phase == .stopping { self.session.timeout(); self.render() }
-                else { self.click(self.primary) }
+                else { self.advance() }
             }
         }
+    }
+
+    private func addStop(to alert: NSAlert) {
+        let stop = alert.addButton(withTitle: L10n.tr("ring_stop"))
+        stop.target = self
+        stop.action = #selector(advance)
+    }
+
+    // Let AppKit lay out the status window without entering another modal run loop.
+    // Transport replies and the phone's local Stop action must still reach the main queue.
+    private func present(_ next: NSAlert) {
+        alert?.window.orderOut(nil)
+        alert = next
+        next.layout()
+        next.window.center()
+        next.window.makeKeyAndOrderFront(nil)
     }
 }

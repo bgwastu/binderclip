@@ -149,7 +149,8 @@
 "cancel_batch" = "Cancel File Send";
 
 "ring_phone" = "Ring Phone…";
-"ring_confirm" = "Ring %@ for up to one minute at its alarm volume?";
+"ring_confirm" = "Ring %@?";
+"ring_detail" = "Your phone will ring at its alarm volume for up to one minute.";
 "ring_begin" = "Ring";
 "ring_connecting" = "Contacting phone…";
 "ring_active" = "Ringing…";

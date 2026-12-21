@@ -149,7 +149,8 @@
 "cancel_batch" = "Annuler l’envoi de fichiers";
 
 "ring_phone" = "Faire sonner le téléphone…";
-"ring_confirm" = "Faire sonner %@ pendant une minute maximum au volume du réveil ?";
+"ring_confirm" = "Faire sonner %@ ?";
+"ring_detail" = "Le téléphone sonnera au volume du réveil pendant une minute maximum.";
 "ring_begin" = "Faire sonner";
 "ring_connecting" = "Connexion au téléphone…";
 "ring_active" = "Sonnerie en cours…";

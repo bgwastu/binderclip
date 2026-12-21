@@ -149,7 +149,8 @@
 "cancel_batch" = "Dateiversand abbrechen";
 
 "ring_phone" = "Telefon klingeln lassen…";
-"ring_confirm" = "%@ bis zu einer Minute in Weckerlautstärke klingeln lassen?";
+"ring_confirm" = "%@ klingeln lassen?";
+"ring_detail" = "Dein Telefon klingelt bis zu einer Minute in Weckerlautstärke.";
 "ring_begin" = "Klingeln";
 "ring_connecting" = "Telefon wird kontaktiert…";
 "ring_active" = "Klingelt…";

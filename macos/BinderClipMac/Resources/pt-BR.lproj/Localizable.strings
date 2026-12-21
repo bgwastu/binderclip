@@ -149,7 +149,8 @@
 "cancel_batch" = "Cancelar envio de arquivos";
 
 "ring_phone" = "Tocar telefone…";
-"ring_confirm" = "Fazer %@ tocar por até um minuto no volume do alarme?";
+"ring_confirm" = "Fazer %@ tocar?";
+"ring_detail" = "O telefone tocará no volume do alarme por até um minuto.";
 "ring_begin" = "Tocar";
 "ring_connecting" = "Conectando ao telefone…";
 "ring_active" = "Tocando…";

@@ -149,7 +149,8 @@
 "cancel_batch" = "Cancelar envío de archivos";
 
 "ring_phone" = "Hacer sonar el teléfono…";
-"ring_confirm" = "¿Hacer sonar %@ hasta un minuto al volumen de la alarma?";
+"ring_confirm" = "¿Hacer sonar %@?";
+"ring_detail" = "El teléfono sonará al volumen de la alarma durante un minuto como máximo.";
 "ring_begin" = "Hacer sonar";
 "ring_connecting" = "Contactando con el teléfono…";
 "ring_active" = "Sonando…";

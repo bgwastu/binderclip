@@ -149,7 +149,8 @@
 "cancel_batch" = "Batalkan Pengiriman File";
 
 "ring_phone" = "Bunyikan Ponsel…";
-"ring_confirm" = "Bunyikan %@ hingga satu menit dengan volume alarmnya?";
+"ring_confirm" = "Bunyikan %@?";
+"ring_detail" = "Ponsel akan berdering dengan volume alarm hingga satu menit.";
 "ring_begin" = "Bunyikan";
 "ring_connecting" = "Menghubungi ponsel…";
 "ring_active" = "Berdering…";

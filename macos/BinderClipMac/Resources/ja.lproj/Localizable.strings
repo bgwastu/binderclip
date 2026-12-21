@@ -149,7 +149,8 @@
 "cancel_batch" = "ファイル送信をキャンセル";
 
 "ring_phone" = "スマートフォンを鳴らす…";
-"ring_confirm" = "%@ をアラーム音量で最大1分間鳴らしますか？";
+"ring_confirm" = "%@ を鳴らしますか？";
+"ring_detail" = "スマートフォンがアラーム音量で最大1分間鳴ります。";
 "ring_begin" = "鳴らす";
 "ring_connecting" = "スマートフォンに接続中…";
 "ring_active" = "呼び出し中…";

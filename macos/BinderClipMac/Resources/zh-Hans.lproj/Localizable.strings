@@ -149,7 +149,8 @@
 "cancel_batch" = "取消发送文件";
 
 "ring_phone" = "让手机响铃…";
-"ring_confirm" = "让 %@ 以闹钟音量响铃最多一分钟？";
+"ring_confirm" = "让 %@ 响铃？";
+"ring_detail" = "手机将以闹钟音量响铃，最长一分钟。";
 "ring_begin" = "响铃";
 "ring_connecting" = "正在联系手机…";
 "ring_active" = "正在响铃…";
