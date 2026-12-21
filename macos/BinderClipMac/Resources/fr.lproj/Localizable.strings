@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "En attente de l’appareil";
 "no_phones_yet" = "Aucun téléphone associé";
 "add_device" = "Ajouter un appareil";
-"send_browser_tab" = "Envoyer l’onglet actif du navigateur";
+"send_browser_tab" = "Envoyer un onglet du navigateur";
+"browser_tabs_loading" = "Chargement des onglets…";
+"browser_tabs_empty" = "Aucun onglet ouvert";
 "allow_devices_to_open_tabs" = "Afficher les onglets Chrome et Brave sur le téléphone";
 "quit_binderclip" = "Quitter BinderClip";
 

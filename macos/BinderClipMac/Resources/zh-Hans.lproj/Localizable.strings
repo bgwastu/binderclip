@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "正在等待设备";
 "no_phones_yet" = "未配对手机";
 "add_device" = "添加设备";
-"send_browser_tab" = "发送当前浏览器标签页";
+"send_browser_tab" = "发送浏览器标签页";
+"browser_tabs_loading" = "正在加载标签页…";
+"browser_tabs_empty" = "没有打开的标签页";
 "allow_devices_to_open_tabs" = "允许手机浏览 Chrome 和 Brave 标签页";
 "quit_binderclip" = "退出 BinderClip";
 

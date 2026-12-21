@@ -234,7 +234,7 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
             val value = if (mac?.network == "offline") label else mac?.ssid
             StatusSymbol(network, mac?.ssid ?: label, value, Modifier.weight(1f, fill = false))
         }
-        if (mac != null && mac.battery >= 0) {
+        if (mac != null && (mac.battery >= 0 || mac.charging)) {
             val icon = when {
                 mac.charging -> Icons.Rounded.BatteryChargingFull
                 mac.battery < 20 -> Icons.Rounded.BatteryAlert
@@ -243,7 +243,7 @@ private fun MacStatusRow(state: AppState, @StringRes routeLabel: Int) {
                 else -> Icons.Rounded.BatteryFull
             }
             StatusSymbol(icon, stringResource(if (mac.charging) R.string.charging else R.string.battery),
-                java.text.NumberFormat.getPercentInstance().format(mac.battery / 100.0))
+                mac.battery.takeIf { it >= 0 }?.let { java.text.NumberFormat.getPercentInstance().format(it / 100.0) })
         }
     }
 }

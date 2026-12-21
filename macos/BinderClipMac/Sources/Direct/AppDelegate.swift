@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.ps
 import CoreLocation
 import CoreWLAN
 import ApplicationServices
@@ -15,6 +16,7 @@ import UserNotifications
 */
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdaterDelegate {
     private let transport = WebSocketServer()
+    private var powerSourceObserver: CFRunLoopSource?
     private let macLock = MacLock()
     private var ringPhone: RingPhone?
     private var ringSupported = Set<String>()
@@ -76,7 +78,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private var safariAccessNeeded = false { didSet { scheduleStateRefresh() } }
     private var automationPermissionRequired = false { didSet { scheduleStateRefresh() } }
     private let browserTabs = BrowserTabReader()
-    private var cachedActiveTab: BrowserTabReader.Tab?
     private let statusMenu = NSMenu()
     private var isStatusMenuOpen = false
     private var menuNeedsRebuild = false
@@ -188,7 +189,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         browserTabs.onAutomationPermission = { [weak self] required in
             self?.automationPermissionRequired = required
         }
-        browserTabs.onRead = { [weak self] tab in self?.applyBrowserTab(tab) }
         transport.onTabListRequest = { [weak self] done in
             guard let self, self.allowPairedDevicesToOpenTabs, !self.waitingForUserWake else { return done(.disabled) }
             self.browserTabs.readTabs { [weak self] result in
@@ -235,6 +235,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         hotspot.onWiFiAvailable = { [weak transport] in transport?.scheduleAddressRefresh() }
         transport.start()
         clipboard.start()
+        powerSourceObserver = IOPSNotificationCreateRunLoopSource({ context in
+            guard let context else { return }
+            Unmanaged<AppDelegate>.fromOpaque(context).takeUnretainedValue().sendMacStatus()
+        }, Unmanaged.passUnretained(self).toOpaque())?.takeRetainedValue()
+        if let powerSourceObserver {
+            CFRunLoopAddSource(CFRunLoopGetMain(), powerSourceObserver, .commonModes)
+        }
         let workspaceNotifications = NSWorkspace.shared.notificationCenter
         workspaceObservers.append(workspaceNotifications.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
@@ -292,6 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let powerSourceObserver { CFRunLoopSourceInvalidate(powerSourceObserver) }
         connectivity.stop()
         hotspot.stop()
         for observer in workspaceObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
@@ -307,24 +315,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             transport.sendDeviceControl("status_request")
         }
         // Render from the last read so the menu opens instantly, then refresh for the next open.
-        cachedActiveTab = AppProfile.current.isDebug ? nil : browserTabs.cached
         renderMenu()
         menuNeedsRebuild = false
         if !AppProfile.current.isDebug { browserTabs.refresh() }
-    }
-
-    /// A browser read finished on the background queue: keep the cache current, and patch the items
-    /// of an already open menu in place rather than rebuilding it under the pointer.
-    private func applyBrowserTab(_ tab: BrowserTabReader.Tab?) {
-        cachedActiveTab = tab
-        guard isStatusMenuOpen, let tab else { return }
-        for menu in [statusMenu] + statusMenu.items.compactMap(\.submenu) {
-            for item in menu.items where item.action == #selector(sendBrowserTabToTarget(_:)) {
-                guard let target = item.representedObject as? BrowserTabTarget else { continue }
-                item.representedObject = BrowserTabTarget(url: tab.url, peerId: target.peerId)
-                item.toolTip = tab.url.absoluteString
-            }
-        }
     }
 
     func menuDidClose(_ menu: NSMenu) {
@@ -435,7 +428,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     for item in statusMenu.items where item.representedObject as? String == peer {
                         if let row = item.submenu?.items.first,
                            let device = peers.first(where: { $0.id == peer }) {
-                            configureBattery(item, device.name, state)
                             configureStatus(row, state)
                             row.isHidden = false
                             item.submenu?.items.dropFirst().first?.title = connectionStatus(for: device).text
@@ -514,7 +506,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let label = state.ssid ?? L10n.tr(key)
         item.image = NSImage(systemSymbolName: names[state.network] ?? "network", accessibilityDescription: label)
         let text = NSMutableAttributedString(string: label)
-        if state.battery >= 0 {
+        if state.battery >= 0 || state.charging {
             let step = [0, 25, 50, 75, 100].min { abs($0 - state.battery) < abs($1 - state.battery) } ?? 0
             let symbol = state.charging ? "battery.100.bolt" : "battery.\(step)"
             text.append(NSAttributedString(string: "    "))
@@ -524,24 +516,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 attachment.bounds = NSRect(x: 0, y: -3, width: 24, height: 14)
                 text.append(NSAttributedString(attachment: attachment))
             }
-            text.append(NSAttributedString(string: " " + (Double(state.battery) / 100).formatted(.percent)))
+            if state.battery >= 0 {
+                text.append(NSAttributedString(string: " " + (Double(state.battery) / 100).formatted(.percent)))
+            }
         }
         item.attributedTitle = text
-    }
-
-    private func configureBattery(_ item: NSMenuItem, _ name: String, _ status: DeviceStatus) {
-        item.attributedTitle = nil
-        item.title = name
-        guard let warning = status.warning else { return }
-        let tint: NSColor = warning == .charging ? .systemGreen : (warning == .critical ? .systemRed : .systemOrange)
-        let attachment = NSTextAttachment()
-        let symbol = status.charging ? "battery.100.bolt" : "battery.25"
-        attachment.image = NSImage(systemSymbolName: symbol, accessibilityDescription: L10n.tr(status.charging ? "charging" : "battery") + " " + (Double(status.battery) / 100).formatted(.percent))?
-            .withSymbolConfiguration(.init(paletteColors: [tint]))
-        attachment.bounds = NSRect(x: 0, y: -3, width: 24, height: 14)
-        let title = NSMutableAttributedString(attachment: attachment)
-        title.append(NSAttributedString(string: "  " + name))
-        item.attributedTitle = title
     }
 
     private func lockChanged() {
@@ -578,7 +557,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let indicators = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         indicators.isEnabled = false
         if let state = phoneStatus[peer.id], peer.connected {
-            configureBattery(item, peer.name, state)
             configureStatus(indicators, state)
         } else {
             indicators.isHidden = true
@@ -599,14 +577,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         action(L10n.tr("ring_phone"), #selector(ringSelectedPhone(_:)), enabled: peer.connected && ringSupported.contains(peer.id))
         action(L10n.tr("send_clipboard"), #selector(sendClipboardToPeer(_:)), enabled: peer.connected)
-        if let tab = cachedActiveTab {
-            let entry = NSMenuItem(title: L10n.tr("send_browser_tab"), action: #selector(sendBrowserTabToTarget(_:)), keyEquivalent: "")
-            entry.target = self
-            entry.representedObject = BrowserTabTarget(url: tab.url, peerId: peer.id)
-            entry.isEnabled = peer.connected
-            entry.toolTip = tab.url.absoluteString
-            submenu.addItem(entry)
-        }
         submenu.addItem(.separator())
         action(L10n.tr("rename_device_menu"), #selector(renameDevice(_:)))
         action(L10n.tr("unpair_device_menu"), #selector(removePeer(_:)))
@@ -656,12 +626,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 let device = deviceItem(for: peer)
                 menu.addItem(device)
                 if let submenu = device.submenu {
-                    for entry in submenu.items where entry.action == #selector(sendClipboardToPeer(_:)) ||
-                        entry.action == #selector(sendBrowserTabToTarget(_:)) {
+                    for entry in submenu.items where entry.action == #selector(sendClipboardToPeer(_:)) {
                         submenu.removeItem(entry)
                         menu.addItem(entry)
                     }
                 }
+                let tabs = NSMenuItem(title: L10n.tr("send_browser_tab"), action: nil, keyEquivalent: "")
+                let choices = NSMenu()
+                choices.autoenablesItems = false
+                tabs.submenu = choices
+                tabs.isEnabled = peer.connected
+                menu.addItem(tabs)
+                if peer.connected && isStatusMenuOpen { populateBrowserTabs(choices, peer: peer.id) }
             }
         }
 
@@ -768,8 +744,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
     }
 
+    private func populateBrowserTabs(_ menu: NSMenu, peer: String) {
+        func placeholder(_ key: String) {
+            menu.removeAllItems()
+            let item = NSMenuItem(title: L10n.tr(key), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        placeholder("browser_tabs_loading")
+        browserTabs.readTabs { [weak self, weak menu] result in
+            guard let self, let menu else { return }
+            guard case .tabs(let pages) = result else {
+                if case .permissionRequired = result { placeholder("allow_browser_automation") }
+                else { placeholder("browser_tabs_empty") }
+                return
+            }
+            DispatchQueue.global(qos: .utility).async {
+                let icons = BrowserFavicons.read(pages)
+                DispatchQueue.main.async {
+                    menu.removeAllItems()
+                    for page in pages {
+                        guard let address = page["url"], let url = URL(string: address) else { continue }
+                        let title = page["title"].flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? address
+                        let item = NSMenuItem(title: title, action: #selector(self.sendBrowserTabToTarget(_:)), keyEquivalent: "")
+                        item.target = self
+                        item.representedObject = BrowserTabTarget(url: url, peerId: peer)
+                        if let data = icons[address], let image = NSImage(data: data) {
+                            image.size = NSSize(width: 16, height: 16)
+                            item.image = image
+                        } else {
+                            item.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
+                        }
+                        menu.addItem(item)
+                    }
+                }
+            }
+        }
+    }
+
     @objc private func sendBrowserTabToTarget(_ sender: NSMenuItem) {
-        guard let target = sender.representedObject as? BrowserTabTarget else { return }
+        guard let target = sender.representedObject as? BrowserTabTarget,
+              peers.contains(where: { $0.id == target.peerId && $0.connected }) else { return }
         let url = target.url
         let peerID = target.peerId
         transport.sendOpenURL(url, targetDeviceId: peerID)

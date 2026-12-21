@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "デバイスを待機中";
 "no_phones_yet" = "未ペアリング";
 "add_device" = "デバイスを追加";
-"send_browser_tab" = "現在のブラウザタブを送信";
+"send_browser_tab" = "ブラウザタブを送信";
+"browser_tabs_loading" = "タブを読み込み中…";
+"browser_tabs_empty" = "開いているタブはありません";
 "allow_devices_to_open_tabs" = "スマートフォンで Chrome と Brave のタブを表示";
 "quit_binderclip" = "BinderClip を終了";
 

@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "Warten auf Gerät";
 "no_phones_yet" = "Kein Telefon gekoppelt";
 "add_device" = "Gerät hinzufügen";
-"send_browser_tab" = "Aktuellen Browser-Tab senden";
+"send_browser_tab" = "Browser-Tab senden";
+"browser_tabs_loading" = "Tabs werden geladen…";
+"browser_tabs_empty" = "Keine offenen Tabs";
 "allow_devices_to_open_tabs" = "Chrome- und Brave-Tabs auf dem Telefon anzeigen";
 "quit_binderclip" = "BinderClip beenden";
 

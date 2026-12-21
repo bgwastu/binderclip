@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "Menunggu perangkat";
 "no_phones_yet" = "Belum ada ponsel";
 "add_device" = "Tambah Perangkat";
-"send_browser_tab" = "Kirim Tab Peramban Saat Ini";
+"send_browser_tab" = "Kirim Tab Peramban";
+"browser_tabs_loading" = "Memuat tab…";
+"browser_tabs_empty" = "Tidak ada tab terbuka";
 "allow_devices_to_open_tabs" = "Izinkan Ponsel Melihat Tab Chrome dan Brave";
 "quit_binderclip" = "Keluar dari BinderClip";
 

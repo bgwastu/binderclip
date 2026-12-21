@@ -8,7 +8,9 @@
 "status_waiting_for_device" = "Ожидание устройства";
 "no_phones_yet" = "Телефон не подключён";
 "add_device" = "Добавить устройство";
-"send_browser_tab" = "Отправить открытую вкладку браузера";
+"send_browser_tab" = "Отправить вкладку браузера";
+"browser_tabs_loading" = "Загрузка вкладок…";
+"browser_tabs_empty" = "Нет открытых вкладок";
 "allow_devices_to_open_tabs" = "Разрешить просмотр вкладок Chrome и Brave на телефоне";
 "quit_binderclip" = "Завершить BinderClip";
 
