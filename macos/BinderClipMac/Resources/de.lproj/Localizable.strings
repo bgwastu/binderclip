@@ -158,4 +158,3 @@
 "ring_stopping" = "Wird gestoppt…";
 "ring_uncertain" = "Das Telefon klingelt möglicherweise noch. Erneut stoppen.";
 "ring_failed" = "Klingeln fehlgeschlagen. Prüfe die Weckerlautstärke.";
-"allow_phone_lock" = "Telefon darf den Mac sperren";

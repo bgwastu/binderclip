@@ -208,7 +208,7 @@
     <string name="lock_mac">锁定 Mac</string>
     <string name="mac_locked">Mac 已锁定</string>
     <string name="mac_locking">正在锁定 Mac…</string>
-    <string name="allow_lock_mac">请在 Mac 的 BinderClip 中允许锁定</string>
+    <string name="allow_lock_mac">在 Mac 辅助功能设置中允许 BinderClip</string>
     <string name="lock_unavailable">无法锁定 Mac</string>
     <string name="lock_failed">无法确认 Mac 是否已锁定。</string>
     <string name="ring_overlay">悬浮停止按钮</string>

@@ -13,10 +13,6 @@ final class MacLock {
     private var lastAttempt = -Double.infinity
     private var recent = [String]()
     var changed: (() -> Void)?
-    var allowedPeer: String? {
-        get { AppProfile.current.defaults.string(forKey: "lock-peer") }
-        set { AppProfile.current.defaults.set(newValue, forKey: "lock-peer") }
-    }
 
     init() {
         for name in ["com.apple.screenIsLocked", "com.apple.screenIsUnlocked"] {
@@ -45,8 +41,7 @@ final class MacLock {
 
     private func lockItem() -> AXUIElement? {
         // Use Finder's Apple menu even when the frontmost app has custom or missing menus.
-        guard AXIsProcessTrusted(),
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
                 .first(where: { $0.bundleURL?.path == "/System/Library/CoreServices/Finder.app" }) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 0.25)
@@ -67,18 +62,20 @@ final class MacLock {
         }
     }
 
-    func handle(peer: String, id: String, request: Bool, reply: @escaping (String) -> Void) {
+    func handle(id: String, request: Bool, reply: @escaping (String) -> Void) {
         guard DeviceRequest.valid(id) else { return }
         func respond(_ state: State) { reply(id + "," + state.rawValue) }
-        guard allowedPeer == peer, AXIsProcessTrusted() else { return respond(.denied) }
         let current = screen()
-        guard current == .unlocked else { return respond(current) }
-        guard let item = lockItem() else { return respond(.unknown) }
-        guard request else { return respond(.unlocked) }
+        guard request, current == .unlocked else { return respond(current) }
         let now = ProcessInfo.processInfo.systemUptime
         guard now - lastAttempt >= 3, !recent.contains(id) else { return respond(.failed) }
         recent = Array((recent + [id]).suffix(32))
         lastAttempt = now
+        guard let item = lockItem() else {
+            // Only an explicit tap can cause the system to offer Accessibility setup.
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+            return respond(AXIsProcessTrustedWithOptions(options as CFDictionary) ? .failed : .denied)
+        }
         guard screen() == .unlocked, AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else {
             return respond(.failed)
         }

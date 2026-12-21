@@ -208,7 +208,7 @@
     <string name="lock_mac">Bloquear Mac</string>
     <string name="mac_locked">Mac bloqueado</string>
     <string name="mac_locking">Bloqueando Mac…</string>
-    <string name="allow_lock_mac">Permite el bloqueo en BinderClip en el Mac</string>
+    <string name="allow_lock_mac">Permite BinderClip en Accesibilidad en el Mac</string>
     <string name="lock_unavailable">Bloqueo del Mac no disponible</string>
     <string name="lock_failed">No se pudo confirmar el bloqueo del Mac.</string>
     <string name="ring_overlay">Botón flotante para detener</string>

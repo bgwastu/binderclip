@@ -208,7 +208,7 @@
     <string name="lock_mac">Macをロック</string>
     <string name="mac_locked">Macはロック済み</string>
     <string name="mac_locking">Macをロック中…</string>
-    <string name="allow_lock_mac">MacのBinderClipでロックを許可してください</string>
+    <string name="allow_lock_mac">MacのアクセシビリティでBinderClipを許可</string>
     <string name="lock_unavailable">Macのロックは利用できません</string>
     <string name="lock_failed">Macのロックを確認できませんでした。</string>
     <string name="ring_overlay">停止ボタンのフローティング表示</string>

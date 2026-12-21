@@ -208,7 +208,7 @@
     <string name="lock_mac">Verrouiller le Mac</string>
     <string name="mac_locked">Mac verrouillé</string>
     <string name="mac_locking">Verrouillage du Mac…</string>
-    <string name="allow_lock_mac">Autorisez le verrouillage dans BinderClip sur Mac</string>
+    <string name="allow_lock_mac">Autorisez BinderClip dans Accessibilité sur le Mac</string>
     <string name="lock_unavailable">Verrouillage du Mac indisponible</string>
     <string name="lock_failed">Impossible de confirmer le verrouillage du Mac.</string>
     <string name="ring_overlay">Bouton d’arrêt flottant</string>

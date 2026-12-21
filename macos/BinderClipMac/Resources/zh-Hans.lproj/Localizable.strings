@@ -158,4 +158,3 @@
 "ring_stopping" = "正在停止…";
 "ring_uncertain" = "手机可能仍在响铃。请再次尝试停止。";
 "ring_failed" = "无法让手机响铃。请检查闹钟音量。";
-"allow_phone_lock" = "允许手机锁定 Mac";

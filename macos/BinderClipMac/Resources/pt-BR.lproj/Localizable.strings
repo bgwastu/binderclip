@@ -158,4 +158,3 @@
 "ring_stopping" = "Parando…";
 "ring_uncertain" = "O telefone ainda pode estar tocando. Tente parar novamente.";
 "ring_failed" = "Não foi possível tocar. Verifique o volume do alarme.";
-"allow_phone_lock" = "Permitir que o telefone bloqueie o Mac";

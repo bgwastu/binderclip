@@ -158,4 +158,3 @@
 "ring_stopping" = "Deteniendo…";
 "ring_uncertain" = "El teléfono podría seguir sonando. Intenta detenerlo de nuevo.";
 "ring_failed" = "No se pudo hacer sonar el teléfono. Revisa el volumen de la alarma.";
-"allow_phone_lock" = "Permitir que el teléfono bloquee el Mac";

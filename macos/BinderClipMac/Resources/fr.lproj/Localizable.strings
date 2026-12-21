@@ -158,4 +158,3 @@
 "ring_stopping" = "Arrêt en cours…";
 "ring_uncertain" = "Le téléphone sonne peut-être encore. Réessayez de l’arrêter.";
 "ring_failed" = "Impossible de faire sonner le téléphone. Vérifiez le volume du réveil.";
-"allow_phone_lock" = "Autoriser le téléphone à verrouiller le Mac";

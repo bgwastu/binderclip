@@ -261,7 +261,9 @@ class BinderClipService : Service() {
             "lock_state" -> {
                 val locking = lockControl.state == MacLockState.LOCKING
                 if (lockControl.receive(value, android.os.SystemClock.elapsedRealtime())) {
-                    if (locking && lockControl.state != MacLockState.LOCKED) toast(getString(R.string.lock_failed))
+                    if (locking && lockControl.state != MacLockState.LOCKED) {
+                        toast(getString(if (lockControl.state == MacLockState.DENIED) R.string.allow_lock_mac else R.string.lock_failed))
+                    }
                     publishState()
                 }
             }

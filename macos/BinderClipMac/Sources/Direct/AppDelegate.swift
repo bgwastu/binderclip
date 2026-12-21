@@ -59,7 +59,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         didSet {
             for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
                 hotspot.credentials.remove(peer: old.id)
-                if macLock.allowedPeer == old.id { macLock.allowedPeer = nil }
                 if ringPhone?.peer == old.id { ringPhone?.dismiss() }
                 sendingBatch = nil
                 failedBatch = nil
@@ -423,7 +422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             } else if ringPhone?.peer == peer { ringPhone?.receive(value) }
         } else if type == "lock_query" || type == "lock_request" {
             guard peers.contains(where: { $0.id == peer && $0.connected }) else { return }
-            macLock.handle(peer: peer, id: value, request: type == "lock_request") { [weak self] result in
+            macLock.handle(id: value, request: type == "lock_request") { [weak self] result in
                 self?.transport.sendDeviceControl("lock_state", value: result, to: peer)
             }
         } else if type == "hotspot_profile" {
@@ -548,18 +547,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private func lockChanged() {
         guard !waitingForUserWake, let phone = peers.first, phone.connected else { return }
         transport.sendDeviceControl("lock_changed", to: phone.id)
-    }
-
-    @objc private func togglePhoneLock() {
-        guard let phone = peers.first else { return }
-        let enabling = macLock.allowedPeer != phone.id
-        macLock.allowedPeer = enabling ? phone.id : nil
-        if enabling {
-            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-            _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
-        }
-        lockChanged()
-        scheduleStateRefresh()
     }
 
     @objc private func ringSelectedPhone(_ sender: NSMenuItem) {
@@ -690,9 +677,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
 
         let settings = NSMenu()
         settings.autoenablesItems = false
-        if let phone = peers.first {
-            command("allow_phone_lock", #selector(togglePhoneLock), in: settings).state = macLock.allowedPeer == phone.id ? .on : .off
-        }
         command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
         if safariAccessNeeded || browserTabs.useSafariAccessibility {
             command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off

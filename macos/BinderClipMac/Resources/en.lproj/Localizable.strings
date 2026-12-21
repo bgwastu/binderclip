@@ -158,4 +158,3 @@
 "ring_stopping" = "Stopping…";
 "ring_uncertain" = "The phone may still be ringing. Try Stop again.";
 "ring_failed" = "Couldn’t ring the phone. Check its alarm volume.";
-"allow_phone_lock" = "Allow Phone to Lock Mac";

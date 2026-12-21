@@ -207,7 +207,7 @@
     <string name="lock_mac">Lock Mac</string>
     <string name="mac_locked">Mac locked</string>
     <string name="mac_locking">Locking Mac…</string>
-    <string name="allow_lock_mac">Allow locking in BinderClip on Mac</string>
+    <string name="allow_lock_mac">Allow BinderClip in Mac Accessibility settings</string>
     <string name="lock_unavailable">Lock Mac unavailable</string>
     <string name="lock_failed">Couldn’t confirm that the Mac locked.</string>
     <string name="ring_overlay">Floating Stop button</string>

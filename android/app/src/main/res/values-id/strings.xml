@@ -208,7 +208,7 @@
     <string name="lock_mac">Kunci Mac</string>
     <string name="mac_locked">Mac terkunci</string>
     <string name="mac_locking">Mengunci Mac…</string>
-    <string name="allow_lock_mac">Izinkan penguncian di BinderClip pada Mac</string>
+    <string name="allow_lock_mac">Izinkan BinderClip di pengaturan Aksesibilitas Mac</string>
     <string name="lock_unavailable">Kunci Mac tidak tersedia</string>
     <string name="lock_failed">Tidak dapat memastikan Mac terkunci.</string>
     <string name="ring_overlay">Tombol berhenti mengambang</string>

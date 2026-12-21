@@ -208,7 +208,7 @@
     <string name="lock_mac">Mac sperren</string>
     <string name="mac_locked">Mac gesperrt</string>
     <string name="mac_locking">Mac wird gesperrt…</string>
-    <string name="allow_lock_mac">Sperren in BinderClip auf dem Mac erlauben</string>
+    <string name="allow_lock_mac">BinderClip auf dem Mac unter Bedienungshilfen erlauben</string>
     <string name="lock_unavailable">Mac-Sperre nicht verfügbar</string>
     <string name="lock_failed">Die Mac-Sperre konnte nicht bestätigt werden.</string>
     <string name="ring_overlay">Schwebende Stopp-Taste</string>

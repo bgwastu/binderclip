@@ -208,7 +208,7 @@
     <string name="lock_mac">Заблокировать Mac</string>
     <string name="mac_locked">Mac заблокирован</string>
     <string name="mac_locking">Блокировка Mac…</string>
-    <string name="allow_lock_mac">Разрешите блокировку в BinderClip на Mac</string>
+    <string name="allow_lock_mac">Разрешите BinderClip в настройках универсального доступа Mac</string>
     <string name="lock_unavailable">Блокировка Mac недоступна</string>
     <string name="lock_failed">Не удалось подтвердить блокировку Mac.</string>
     <string name="ring_overlay">Плавающая кнопка остановки</string>
