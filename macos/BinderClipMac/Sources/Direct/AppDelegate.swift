@@ -717,7 +717,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             ?? Bundle.module.url(forResource: "BinderClipMenuIcon", withExtension: "svg")
         if let resource, let image = NSImage(contentsOf: resource) {
             // The glyph is cropped to its bounds, so size it by aspect instead of padding it inside a square.
-            image.size = NSSize(width: 18 * 424 / 512, height: 18)
+            image.size = NSSize(width: 18 * image.size.width / image.size.height, height: 18)
             image.isTemplate = true
             return image
         }
