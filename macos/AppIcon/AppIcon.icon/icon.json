@@ -1,24 +1,33 @@
 {
   "fill": {
-    "solid": "srgb:0.21961,0.33333,0.47451,1.00000"
+    "automatic-gradient": "srgb:0.19000,0.39700,0.67700,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "glass": false,
           "image-name": "frame.svg",
-          "name": "frame"
-        },
-        {
-          "glass": false,
-          "image-name": "fill.svg",
-          "name": "fill"
+          "name": "Wire and jaw",
+          "glass": false
         }
       ],
       "shadow": {
-        "kind": "none",
-        "opacity": 0
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "specular": false
+    },
+    {
+      "layers": [
+        {
+          "image-name": "fill.svg",
+          "name": "Body",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
       },
       "specular": false
     }
