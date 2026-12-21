@@ -13,6 +13,36 @@ final class DeviceControlsTests: XCTestCase {
         XCTAssertEqual(MacLock.session(info), .unknown)
     }
 
+    func testMissingLockFunctionNeverOffersLock() {
+        let controller = MacLock(screen: { .unlocked }, lock: nil)
+        let id = String(repeating: "a", count: 32)
+        var replies = [String]()
+        for request in [false, true] {
+            controller.handle(id: id, request: request) { replies.append($0) }
+        }
+        XCTAssertEqual(replies, [id + ",unknown", id + ",unknown"])
+    }
+
+    func testOnlyExplicitUnlockedRequestInvokesLock() {
+        var state = MacLock.State.unlocked
+        var calls = 0
+        let controller = MacLock(screen: { state }, lock: {
+            calls += 1
+            state = .locked
+        })
+        let id = String(repeating: "b", count: 32)
+        var replies = [String]()
+        controller.handle(id: "invalid", request: true) { _ in XCTFail("Malformed request") }
+        controller.handle(id: id, request: false) { replies.append($0) }
+        XCTAssertEqual(calls, 0)
+        controller.handle(id: id, request: true) { replies.append($0) }
+        controller.handle(id: id, request: true) { replies.append($0) }
+        state = .unlocked
+        controller.handle(id: id, request: true) { replies.append($0) }
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(replies, ["unlocked", "locked", "locked", "failed"].map { id + "," + $0 })
+    }
+
     func testStopDuringPreparationAndLateReplies() {
         var ring = RingSession()
         XCTAssertTrue(DeviceRequest.valid(ring.id))
