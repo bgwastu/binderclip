@@ -184,10 +184,10 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
 
         val clip = intent.clipData
         val items = clip?.let { data -> List(data.itemCount) { data.getItemAt(it) } }.orEmpty()
-        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf(String::isNotBlank)
-            ?: items.firstNotNullOfOrNull { it.text?.toString()?.takeIf(String::isNotBlank) }
+        val extraText = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf(String::isNotBlank)
+        val text = extraText ?: items.firstNotNullOfOrNull { it.text?.toString()?.takeIf(String::isNotBlank) }
         val clipUris = items.mapNotNull { it.uri }
-        val streams = explicit.ifEmpty { clipUris }.distinct()
+        val streams = sharedStreams(explicit, clipUris, intent.type, hasExtraText = extraText != null)
         if (streams.isEmpty()) {
             if (text == null) return State(R.string.share_error_unsupported)
             if (!devices.enqueueShare(text, id)) return State(R.string.share_error_queue_full)
@@ -257,6 +257,15 @@ internal class ShareImport(private val app: Application) : AndroidViewModel(app)
         }
         return State(R.string.share_queued, peerId, files = true)
     }
+}
+
+/**
+ * Browsers share a tab as text plus a page thumbnail in the clip data. That URI is only a preview
+ * for the share sheet, so clip URIs count as files only when the intent is not a text share.
+ */
+internal fun <T> sharedStreams(explicit: List<T>, clipUris: List<T>, intentType: String?, hasExtraText: Boolean): List<T> {
+    val previewOnly = hasExtraText && intentType?.startsWith("text/", ignoreCase = true) == true
+    return explicit.ifEmpty { if (previewOnly) emptyList() else clipUris }.distinct()
 }
 
 private class PairingChanged : Exception()

@@ -29,44 +29,17 @@ class SharePayloadTest {
     }
 
     @Test
-    fun payloadPrecedencePrefersTextOverThumbnail() {
-        // Simulates Chrome share intent extras:
-        // Intent has EXTRA_TEXT = "https://youtu.be/123", type = "text/plain", and a thumbnail URI in clipData
-        val extraText = "https://youtu.be/123"
-        val intentType = "text/plain"
-        val hasExtraStream = false
-
-        val chosenPayloadType = when {
-            extraText.isNotBlank() && (intentType == "text/plain" || !intentType.startsWith("image/") || !hasExtraStream) -> {
-                "TEXT"
-            }
-            hasExtraStream && intentType.startsWith("image/") -> {
-                "IMAGE"
-            }
-            else -> "UNKNOWN"
-        }
-
-        assertEquals("TEXT", chosenPayloadType)
+    fun browserTabThumbnailIsNotSentAsAFile() {
+        // Chrome: EXTRA_TEXT holds the link, type is text/plain, and the clip data holds a thumbnail.
+        assertEquals(emptyList<String>(), sharedStreams(emptyList(), listOf("thumbnail"), "text/plain", hasExtraText = true))
     }
 
     @Test
-    fun payloadPrecedencePrefersImageWhenExplicitImageShare() {
-        // Simulates Gallery/Photos share intent extras:
-        // Intent has EXTRA_STREAM = content://media/..., type = "image/png", and no EXTRA_TEXT
-        val extraText: String? = null
-        val intentType = "image/png"
-        val hasExtraStream = true
-
-        val chosenPayloadType = when {
-            extraText != null && (intentType == "text/plain" || !intentType.startsWith("image/") || !hasExtraStream) -> {
-                "TEXT"
-            }
-            hasExtraStream && intentType.startsWith("image/") -> {
-                "IMAGE"
-            }
-            else -> "UNKNOWN"
-        }
-
-        assertEquals("IMAGE", chosenPayloadType)
+    fun filesAreStillSentAsFiles() {
+        val file = listOf("file")
+        assertEquals(file, sharedStreams(file, file, "image/png", hasExtraText = false))
+        assertEquals("caption with a photo", file, sharedStreams(emptyList(), file, "image/png", hasExtraText = true))
+        assertEquals("text file with a caption", file, sharedStreams(file, file, "text/plain", hasExtraText = true))
+        assertEquals("text file in clip data only", file, sharedStreams(emptyList(), file, "text/plain", hasExtraText = false))
     }
 }
