@@ -209,24 +209,13 @@ object RootClipboardBridge {
             ServiceAutostart.bootScript(packageName, getUserId()).toByteArray(Charsets.UTF_8),
             android.util.Base64.NO_WRAP,
         )
-        val servicePath = "${ServiceAutostart.SERVICE_D_DIR}/${ServiceAutostart.bootScriptName(packageName)}"
-        val bootCompletedPath = "${ServiceAutostart.BOOT_COMPLETED_D_DIR}/${ServiceAutostart.bootScriptName(packageName)}"
-        val installed = runRootCommand(
-            "mkdir -p ${ServiceAutostart.SERVICE_D_DIR} && " +
-                "printf '%s' $encoded | base64 -d > $servicePath && chmod 755 $servicePath",
-        )
-        runRootCommand(
-            "if [ -d ${ServiceAutostart.BOOT_COMPLETED_D_DIR} ]; then " +
-                "printf '%s' $encoded | base64 -d > $bootCompletedPath && chmod 755 $bootCompletedPath; fi",
-            logFailure = false,
-        )
+        val installed = runRootCommand(ServiceAutostart.installBootScriptCommand(packageName, encoded))
+        runRootCommand(ServiceAutostart.removeLegacyBootCompletedScriptCommand(packageName), logFailure = false)
         return installed
     }
 
-    private fun removeBootScript(packageName: String): Boolean = runRootCommand(
-        "rm -f ${ServiceAutostart.SERVICE_D_DIR}/${ServiceAutostart.bootScriptName(packageName)} " +
-            "${ServiceAutostart.BOOT_COMPLETED_D_DIR}/${ServiceAutostart.bootScriptName(packageName)}",
-    )
+    private fun removeBootScript(packageName: String): Boolean =
+        runRootCommand(ServiceAutostart.removeBootScriptCommand(packageName))
 
     // A failing command is not retried through other su paths: that ran non-idempotent
     // commands (grants, boot-script writes) up to four times.

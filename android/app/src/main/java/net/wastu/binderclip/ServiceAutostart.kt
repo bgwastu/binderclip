@@ -7,6 +7,8 @@ object ServiceAutostart {
     fun bootScriptName(packageName: String): String =
         if (requireSafePackageName(packageName) == AppProfile.debug.applicationId) AppProfile.debug.bootScriptName
         else { require(packageName == AppProfile.production.applicationId); AppProfile.production.bootScriptName }
+    fun bootScriptPath(packageName: String, dir: String = SERVICE_D_DIR): String =
+        "$dir/${bootScriptName(packageName)}"
     const val SERVICE_D_DIR = "/data/adb/service.d"
     const val BOOT_COMPLETED_D_DIR = "/data/adb/boot-completed.d"
     const val BOOT_WAIT_SECONDS = 90
@@ -47,6 +49,27 @@ object ServiceAutostart {
         .replace("{{BOOT_WAIT_SECONDS}}", BOOT_WAIT_SECONDS.toString())
         .replace("{{KEEP_ALIVE}}", keepAliveCommands(packageName, userId).joinToString("\n") { "$it >/dev/null 2>&1" })
         .replace("{{$}}", "$")
+
+    internal fun installBootScriptCommand(
+        packageName: String,
+        encodedBase64: String,
+        serviceDir: String = SERVICE_D_DIR,
+    ): String {
+        val servicePath = bootScriptPath(packageName, serviceDir)
+        return "mkdir -p $serviceDir && " +
+            "printf '%s' $encodedBase64 | base64 -d > $servicePath && chmod 755 $servicePath"
+    }
+
+    internal fun removeLegacyBootCompletedScriptCommand(
+        packageName: String,
+        bootCompletedDir: String = BOOT_COMPLETED_D_DIR,
+    ): String = "rm -f ${bootScriptPath(packageName, bootCompletedDir)}"
+
+    internal fun removeBootScriptCommand(
+        packageName: String,
+        serviceDir: String = SERVICE_D_DIR,
+        bootCompletedDir: String = BOOT_COMPLETED_D_DIR,
+    ): String = "rm -f ${bootScriptPath(packageName, serviceDir)} ${bootScriptPath(packageName, bootCompletedDir)}"
 
     private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 

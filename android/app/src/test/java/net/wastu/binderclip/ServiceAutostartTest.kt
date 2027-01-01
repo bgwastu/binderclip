@@ -6,6 +6,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 class ServiceAutostartTest {
@@ -102,6 +103,72 @@ class ServiceAutostartTest {
         assertTrue(result.calls.contains("pm grant --user 10 net.wastu.binderclip android.permission.POST_NOTIFICATIONS"))
         assertTrue(result.calls.contains("cmd appops set --user 10 net.wastu.binderclip RUN_ANY_IN_BACKGROUND allow"))
         assertTrue(result.calls.contains("am start-foreground-service --user 10 -n net.wastu.binderclip/net.wastu.binderclip.BinderClipService"))
+    }
+
+    @Test fun installWritesOnlyServiceDAndRemovesLegacyBootCompletedCopy() {
+        val root = Files.createTempDirectory("binderclip-install-test").toFile()
+        try {
+            val serviceDir = root.resolve("service.d")
+            val bootCompletedDir = root.resolve("boot-completed.d").apply { mkdir() }
+            val legacyCopy = bootCompletedDir.resolve("binderclip.sh").apply { writeText("old") }
+            val unrelated = bootCompletedDir.resolve("other.sh").apply { writeText("keep") }
+
+            val script = ServiceAutostart.bootScript("net.wastu.binderclip")
+            val encoded = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_8))
+
+            assertEquals(0, runShell(ServiceAutostart.installBootScriptCommand("net.wastu.binderclip", encoded, serviceDir.absolutePath)))
+            assertEquals(0, runShell(ServiceAutostart.removeLegacyBootCompletedScriptCommand("net.wastu.binderclip", bootCompletedDir.absolutePath)))
+
+            val installed = serviceDir.resolve("binderclip.sh")
+            assertTrue(installed.isFile)
+            assertTrue(installed.canExecute())
+            assertEquals(script, installed.readText())
+            assertFalse(legacyCopy.exists())
+            assertTrue(unrelated.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun removeLegacyBootCompletedScriptSucceedsWhenDirectoryIsMissing() {
+        val root = Files.createTempDirectory("binderclip-missing-dir-test").toFile()
+        try {
+            val missingDir = root.resolve("boot-completed.d")
+            assertEquals(0, runShell(ServiceAutostart.removeLegacyBootCompletedScriptCommand("net.wastu.binderclip", missingDir.absolutePath)))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun unpairRemoveCommandClearsBothServiceDAndBootCompletedD() {
+        val root = Files.createTempDirectory("binderclip-remove-test").toFile()
+        try {
+            val serviceDir = root.resolve("service.d").apply { mkdir() }
+            val bootCompletedDir = root.resolve("boot-completed.d").apply { mkdir() }
+            val serviceFile = serviceDir.resolve("binderclip.sh").apply { writeText("svc") }
+            val bootCompletedFile = bootCompletedDir.resolve("binderclip.sh").apply { writeText("bc") }
+            val unrelatedService = serviceDir.resolve("other.sh").apply { writeText("keep") }
+            val unrelatedBoot = bootCompletedDir.resolve("other.sh").apply { writeText("keep") }
+
+            assertEquals(0, runShell(ServiceAutostart.removeBootScriptCommand("net.wastu.binderclip", serviceDir.absolutePath, bootCompletedDir.absolutePath)))
+
+            assertFalse(serviceFile.exists())
+            assertFalse(bootCompletedFile.exists())
+            assertTrue(unrelatedService.exists())
+            assertTrue(unrelatedBoot.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private fun runShell(command: String): Int {
+        val process = ProcessBuilder("/bin/sh", "-c", command).start()
+        try {
+            assertTrue("Shell command failed to terminate", process.waitFor(10, TimeUnit.SECONDS))
+            return process.exitValue()
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
     }
 
     private data class ScriptResult(val exitCode: Int, val calls: List<String>)
