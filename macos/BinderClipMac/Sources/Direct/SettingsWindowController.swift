@@ -6,6 +6,9 @@ final class SettingsWindowModel: ObservableObject {
     @Published var showSafariAccessibility: Bool = false
     @Published var useSafariAccessibility: Bool = false
     @Published var launchAtLogin: Bool = false
+    @Published var cleanLinksEnabled: Bool = false
+    @Published var stripImageMetadataEnabled: Bool = false
+    @Published var autoClearSecretsEnabled: Bool = false
     @Published var debugBluetoothEnabled: Bool = false
 }
 
@@ -13,6 +16,9 @@ struct SettingsWindowCallbacks {
     var onToggleAllowPhoneTabs: (Bool) -> Void
     var onToggleSafariAccessibility: (Bool) -> Void
     var onToggleLaunchAtLogin: (Bool) -> Void
+    var onToggleCleanLinks: (Bool) -> Void
+    var onToggleStripImageMetadata: (Bool) -> Void
+    var onToggleAutoClearSecrets: (Bool) -> Void
     var onOpenLogs: () -> Void
     var onCheckUpdates: () -> Void
     var onShowDebugClipboard: () -> Void
@@ -53,6 +59,30 @@ private struct BinderClipSettingsView: View {
                         )
                     )
                 }
+            }
+
+            Section(L10n.tr("settings_clipboard_section")) {
+                Toggle(
+                    L10n.tr("settings_clean_links"),
+                    isOn: Binding(
+                        get: { model.cleanLinksEnabled },
+                        set: { callbacks.onToggleCleanLinks($0) }
+                    )
+                )
+                Toggle(
+                    L10n.tr("settings_strip_image_metadata"),
+                    isOn: Binding(
+                        get: { model.stripImageMetadataEnabled },
+                        set: { callbacks.onToggleStripImageMetadata($0) }
+                    )
+                )
+                Toggle(
+                    L10n.tr("settings_auto_clear_secrets"),
+                    isOn: Binding(
+                        get: { model.autoClearSecretsEnabled },
+                        set: { callbacks.onToggleAutoClearSecrets($0) }
+                    )
+                )
             }
 
             if isDebug {

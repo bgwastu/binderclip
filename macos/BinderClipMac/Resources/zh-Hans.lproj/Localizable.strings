@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "搜索标签页…";
 "settings_debug_section" = "调试";
 "settings_version_label" = "版本";
+"settings_clipboard_section" = "剪贴板";
+"settings_clean_links" = "清除链接中的追踪参数";
+"settings_strip_image_metadata" = "移除图片元数据";
+"settings_auto_clear_secrets" = "拦截并在 30 秒后清除密钥";
+"toast_secret_blocked" = "已拦截敏感内容 — 30 秒后清除";

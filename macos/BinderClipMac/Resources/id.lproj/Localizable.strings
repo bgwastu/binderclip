@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Cari tab…";
 "settings_debug_section" = "Debug";
 "settings_version_label" = "Versi";
+"settings_clipboard_section" = "Papan klip";
+"settings_clean_links" = "Hapus parameter pelacak dari tautan";
+"settings_strip_image_metadata" = "Hapus metadata dari gambar";
+"settings_auto_clear_secrets" = "Blokir & hapus rahasia setelah 30 dtk";
+"toast_secret_blocked" = "Rahasia diblokir — dihapus dalam 30 dtk";

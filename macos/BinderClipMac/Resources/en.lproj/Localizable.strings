@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Search tabs…";
 "settings_debug_section" = "Debug";
 "settings_version_label" = "Version";
+"settings_clipboard_section" = "Clipboard";
+"settings_clean_links" = "Clean tracking parameters from links";
+"settings_strip_image_metadata" = "Strip metadata from images";
+"settings_auto_clear_secrets" = "Block & clear secrets after 30s";
+"toast_secret_blocked" = "Secret blocked — clears in 30s";

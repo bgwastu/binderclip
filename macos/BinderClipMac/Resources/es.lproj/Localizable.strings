@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Buscar pestañas…";
 "settings_debug_section" = "Depuración";
 "settings_version_label" = "Versión";
+"settings_clipboard_section" = "Portapapeles";
+"settings_clean_links" = "Limpiar parámetros de rastreo en enlaces";
+"settings_strip_image_metadata" = "Eliminar metadatos de imágenes";
+"settings_auto_clear_secrets" = "Bloquear y borrar secretos tras 30 s";
+"toast_secret_blocked" = "Secreto bloqueado — se borrará en 30 s";

@@ -4,6 +4,11 @@ final class ClipboardBridge {
     var onLocalText: ((String, Bool) -> Void)?
     var onLocalImage: ((ImagePayload, Bool) -> Void)?
     var onLocalEmpty: ((Bool) -> Void)?
+    var onSensitiveBlocked: (() -> Void)?
+    var cleanLinksEnabled = false
+    var stripImageMetadataEnabled = false
+    var autoClearSecretsEnabled = false
+    private var secretClearWork: DispatchWorkItem?
     let pasteboard: NSPasteboard
     private var changeCount: Int
     private var timer: Timer?
@@ -37,7 +42,11 @@ final class ClipboardBridge {
         running = true
         configureTimer()
     }
-    func stop() { running = false; timer?.invalidate(); timer = nil }
+    func stop() {
+        running = false
+        timer?.invalidate(); timer = nil
+        secretClearWork?.cancel(); secretClearWork = nil
+    }
     func setSyncActive(_ active: Bool) {
         guard active != syncActive else { return }
         syncActive = active
@@ -86,11 +95,21 @@ final class ClipboardBridge {
     func sendCurrentClipboard() {
         changeCount = pasteboard.changeCount
         hasCaptured = true
+        if autoClearSecretsEnabled && ClipboardSecretGuard.isConcealed(pasteboard: pasteboard) {
+            handleSensitiveItem(expectedChangeCount: changeCount)
+            return
+        }
         switch ClipboardClassifier.read(from: pasteboard) {
-        case .text(let text):
+        case .text(let raw):
+            if autoClearSecretsEnabled && ClipboardSecretGuard.containsSecret(raw) {
+                handleSensitiveItem(expectedChangeCount: changeCount)
+                return
+            }
+            let text = applyLinkCleanup(raw)
             guard text.utf8.count <= SyncProtocol.maximumTextBytes else { DiagnosticLog.shared.error("Clipboard text is too large"); return }
             onLocalText?(text, false)
-        case .image(let image): onLocalImage?(image, false)
+        case .image(let raw):
+            onLocalImage?(applyImageScrub(raw), false)
         case .unsupported: DiagnosticLog.shared.warning("Clipboard content is unsupported or unavailable")
         }
     }
@@ -104,13 +123,59 @@ final class ClipboardBridge {
         hasCaptured = true
         changeCount = pasteboard.changeCount
         EnergyCounters.add("clipboard.decode")
+        if autoClearSecretsEnabled && ClipboardSecretGuard.isConcealed(pasteboard: pasteboard) {
+            if !bootstrap { handleSensitiveItem(expectedChangeCount: changeCount) }
+            onLocalEmpty?(bootstrap)
+            return
+        }
         switch ClipboardClassifier.read(from: pasteboard) {
-        case .image(let image):
-            onLocalImage?(image, bootstrap)
-        case .text(let text):
+        case .image(let raw):
+            onLocalImage?(applyImageScrub(raw), bootstrap)
+        case .text(let raw):
+            if autoClearSecretsEnabled && ClipboardSecretGuard.containsSecret(raw) {
+                if !bootstrap { handleSensitiveItem(expectedChangeCount: changeCount) }
+                onLocalEmpty?(bootstrap)
+                return
+            }
+            let text = applyLinkCleanup(raw)
             guard text.utf8.count <= SyncProtocol.maximumTextBytes else { return }
             onLocalText?(text, bootstrap)
         case .unsupported: onLocalEmpty?(bootstrap)
         }
+    }
+
+    private func applyLinkCleanup(_ text: String) -> String {
+        guard cleanLinksEnabled else { return text }
+        let cleaned = LinkCleaner.cleanText(text)
+        if cleaned != text {
+            let generation = pasteboard.declareTypes([.string], owner: nil)
+            pasteboard.setString(cleaned, forType: .string)
+            changeCount = generation
+        }
+        return cleaned
+    }
+
+    private func applyImageScrub(_ image: ImagePayload) -> ImagePayload {
+        guard stripImageMetadataEnabled else { return image }
+        let scrubbed = ImageMetadataScrubber.scrub(image.data, mimeType: image.mimeType)
+        guard scrubbed != image.data, let next = try? ImagePayload(mimeType: image.mimeType, data: scrubbed) else { return image }
+        if let generation = ImageClipboard.write(next, to: pasteboard, expectedChangeCount: changeCount) {
+            changeCount = generation
+        }
+        return next
+    }
+
+    private func handleSensitiveItem(expectedChangeCount: Int) {
+        secretClearWork?.cancel()
+        onSensitiveBlocked?()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.pasteboard.changeCount == expectedChangeCount else { return }
+            // True empty clear (zero pasteboard items, not an empty string).
+            let generation = self.pasteboard.clearContents()
+            self.changeCount = generation
+            self.onLocalEmpty?(false)
+        }
+        secretClearWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + ClipboardSecretGuard.autoClearDelay, execute: work)
     }
 }

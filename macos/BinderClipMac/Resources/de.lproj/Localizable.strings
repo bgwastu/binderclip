@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Tabs durchsuchen…";
 "settings_debug_section" = "Debug";
 "settings_version_label" = "Version";
+"settings_clipboard_section" = "Zwischenablage";
+"settings_clean_links" = "Tracking-Parameter aus Links entfernen";
+"settings_strip_image_metadata" = "Metadaten aus Bildern entfernen";
+"settings_auto_clear_secrets" = "Geheimnisse blockieren & nach 30 s löschen";
+"toast_secret_blocked" = "Geheimnis blockiert — wird in 30 s gelöscht";

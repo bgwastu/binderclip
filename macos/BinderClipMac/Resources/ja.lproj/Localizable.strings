@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "タブを検索…";
 "settings_debug_section" = "デバッグ";
 "settings_version_label" = "バージョン";
+"settings_clipboard_section" = "クリップボード";
+"settings_clean_links" = "リンクの追跡パラメータを削除";
+"settings_strip_image_metadata" = "画像のメタデータを削除";
+"settings_auto_clear_secrets" = "秘密情報をブロックし30秒後に消去";
+"toast_secret_blocked" = "秘密情報をブロック — 30秒後に消去";

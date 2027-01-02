@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Rechercher des onglets…";
 "settings_debug_section" = "Débogage";
 "settings_version_label" = "Version";
+"settings_clipboard_section" = "Presse-papiers";
+"settings_clean_links" = "Supprimer les traceurs des liens";
+"settings_strip_image_metadata" = "Supprimer les métadonnées des images";
+"settings_auto_clear_secrets" = "Bloquer et effacer les secrets après 30 s";
+"toast_secret_blocked" = "Secret bloqué — effacement dans 30 s";

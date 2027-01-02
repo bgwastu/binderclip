@@ -222,6 +222,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         }
         if !AppProfile.current.isDebug { browserTabs.refresh() }
 
+        clipboard.cleanLinksEnabled = AppProfile.current.defaults.bool(forKey: "clean-links-enabled")
+        clipboard.stripImageMetadataEnabled = AppProfile.current.defaults.bool(forKey: "strip-image-metadata-enabled")
+        clipboard.autoClearSecretsEnabled = AppProfile.current.defaults.bool(forKey: "auto-clear-secrets-enabled")
+        clipboard.onSensitiveBlocked = {
+            ToastHUD.shared.show(message: L10n.tr("toast_secret_blocked"), icon: "lock.shield")
+        }
         transport.onPrepareClipboardSync = { [weak self] in self?.clipboard.captureChanges() }
         clipboard.onLocalText = { [weak transport] text, bootstrap in
             transport?.observeClipboard(text: text, bootstrap: bootstrap)
@@ -602,6 +608,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         model.showSafariAccessibility = safariAccessNeeded || browserTabs.useSafariAccessibility
         model.useSafariAccessibility = browserTabs.useSafariAccessibility
         model.launchAtLogin = !AppProfile.current.isDebug && SMAppService.mainApp.status == .enabled
+        model.cleanLinksEnabled = clipboard.cleanLinksEnabled
+        model.stripImageMetadataEnabled = clipboard.stripImageMetadataEnabled
+        model.autoClearSecretsEnabled = clipboard.autoClearSecretsEnabled
         model.debugBluetoothEnabled = transport.isBluetoothEnabled
     }
 
@@ -620,6 +629,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 },
                 onToggleLaunchAtLogin: { [weak self] _ in
                     self?.toggleLaunchAtLogin()
+                    self?.syncSettingsModel()
+                },
+                onToggleCleanLinks: { [weak self] enabled in
+                    AppProfile.current.defaults.set(enabled, forKey: "clean-links-enabled")
+                    self?.clipboard.cleanLinksEnabled = enabled
+                    self?.syncSettingsModel()
+                },
+                onToggleStripImageMetadata: { [weak self] enabled in
+                    AppProfile.current.defaults.set(enabled, forKey: "strip-image-metadata-enabled")
+                    self?.clipboard.stripImageMetadataEnabled = enabled
+                    self?.syncSettingsModel()
+                },
+                onToggleAutoClearSecrets: { [weak self] enabled in
+                    AppProfile.current.defaults.set(enabled, forKey: "auto-clear-secrets-enabled")
+                    self?.clipboard.autoClearSecretsEnabled = enabled
                     self?.syncSettingsModel()
                 },
                 onOpenLogs: { [weak self] in self?.showLogs() },

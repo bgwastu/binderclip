@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Buscar abas…";
 "settings_debug_section" = "Depuração";
 "settings_version_label" = "Versão";
+"settings_clipboard_section" = "Área de transferência";
+"settings_clean_links" = "Limpar parâmetros de rastreamento dos links";
+"settings_strip_image_metadata" = "Remover metadados das imagens";
+"settings_auto_clear_secrets" = "Bloquear e limpar segredos após 30 s";
+"toast_secret_blocked" = "Segredo bloqueado — limpa em 30 s";

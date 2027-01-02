@@ -183,3 +183,8 @@
 "tabs_search_placeholder" = "Поиск вкладок…";
 "settings_debug_section" = "Отладка";
 "settings_version_label" = "Версия";
+"settings_clipboard_section" = "Буфер обмена";
+"settings_clean_links" = "Удалять трекинг-параметры из ссылок";
+"settings_strip_image_metadata" = "Удалять метаданные из изображений";
+"settings_auto_clear_secrets" = "Блокировать и очищать секреты через 30 с";
+"toast_secret_blocked" = "Секрет заблокирован — очистка через 30 с";
