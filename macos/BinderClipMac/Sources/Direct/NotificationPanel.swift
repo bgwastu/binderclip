@@ -18,6 +18,8 @@ private final class NonActivatingNotificationPanel: NSPanel {
         self.backgroundColor = .clear
         self.hasShadow = true
         self.appearance = nil
+        self.title = L10n.tr("notif_menu_title")
+        self.setAccessibilitySubrole(.floatingWindow)
         self.isReleasedWhenClosed = false
         self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
     }
