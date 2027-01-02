@@ -109,7 +109,7 @@ internal object NotificationExtractor {
         val pm = context.packageManager
         val appInfo = resolveApplicationInfo(pm, pkg, extras)
         val appName = runCatching {
-            appInfo?.let { pm.getApplicationLabel(it)?.toString()?.trim() }?.takeIf { it.isNotEmpty() }
+            appInfo?.let { pm.getApplicationLabel(it).toString().trim() }?.takeIf { it.isNotEmpty() }
         }.getOrNull() ?: pkg
 
         val iconHash = resolveIconHash(context, pm, pkg, appInfo, notification)
@@ -209,6 +209,7 @@ internal object NotificationExtractor {
         while (iconOrder.size > MAX_ICON_CACHE) {
             val evicted = iconOrder.removeFirst()
             iconCache.remove(evicted)
+            packageHashCache.entries.removeAll { it.value == evicted }
         }
         return hash
     }

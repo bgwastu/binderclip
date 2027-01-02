@@ -132,31 +132,13 @@ internal object NotificationBridge {
             "notif_open" -> {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
                 val key = NotificationFrames.validKey(json.optString("key")) ?: return
-                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
-                    NotificationRequestGuard.Decision.DUPLICATE -> return
-                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
-                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
-                        return
-                    }
-                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
-                }
-                val status = executeOpen(context, store, key)
-                send(NotificationFrames.result(requestId, key, status))
+                runGuarded(requestId, key) { executeOpen(context, store, key) }
             }
             "notif_action" -> {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
                 val key = NotificationFrames.validKey(json.optString("key")) ?: return
                 val actionId = NotificationFrames.validActionId(json.optString("actionId")) ?: return
-                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
-                    NotificationRequestGuard.Decision.DUPLICATE -> return
-                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
-                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
-                        return
-                    }
-                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
-                }
-                val status = executeAction(context, store, key, actionId, replyText = null)
-                send(NotificationFrames.result(requestId, key, status))
+                runGuarded(requestId, key) { executeAction(context, store, key, actionId, replyText = null) }
             }
             "notif_reply" -> {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
@@ -166,16 +148,7 @@ internal object NotificationBridge {
                     send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
                     return
                 }
-                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
-                    NotificationRequestGuard.Decision.DUPLICATE -> return
-                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
-                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
-                        return
-                    }
-                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
-                }
-                val status = executeAction(context, store, key, actionId, replyText = replyText)
-                send(NotificationFrames.result(requestId, key, status))
+                runGuarded(requestId, key) { executeAction(context, store, key, actionId, replyText = replyText) }
             }
             "notif_dismiss" -> {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
@@ -192,6 +165,18 @@ internal object NotificationBridge {
                 send(NotificationFrames.result(requestId, null, status))
             }
         }
+    }
+
+    private fun runGuarded(requestId: String, key: String, block: () -> NotificationActionStatus) {
+        when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
+            NotificationRequestGuard.Decision.DUPLICATE -> return
+            NotificationRequestGuard.Decision.RATE_LIMITED -> {
+                send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
+                return
+            }
+            NotificationRequestGuard.Decision.ACCEPTED -> Unit
+        }
+        send(NotificationFrames.result(requestId, key, block()))
     }
 
     private fun pushStateAndSnapshot(service: NotificationSyncService) {
@@ -219,6 +204,7 @@ internal object NotificationBridge {
         }.sortedByDescending { it.item.postTime }.take(NotificationLimits.MAX_SNAPSHOT_ITEMS)
 
         synchronized(lock) {
+            if (listener !== service) return
             active.clear()
             extracted.forEach { active[it.item.key] = it }
         }
@@ -227,13 +213,18 @@ internal object NotificationBridge {
     }
 
     private fun handlePostedDebounced(service: NotificationSyncService, key: String) {
+        if (listener !== service) return
         val store = DeviceStore(service)
         if (!store.notificationSyncEnabled || store.groupKey == null) return
         val sbns = runCatching { service.activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         val target = sbns.firstOrNull { it.key == key }
         if (target == null) {
-            synchronized(lock) { active.remove(key) }
-            send(NotificationFrames.removed(key))
+            val existed = synchronized(lock) {
+                if (listener !== service) return
+                pendingUpserts.remove(key)
+                active.remove(key) != null
+            }
+            if (existed) send(NotificationFrames.removed(key))
             return
         }
         val childrenByGroup = computeGroupsWithChildren(sbns)
@@ -243,17 +234,23 @@ internal object NotificationBridge {
             hasChildrenInGroup = target.groupKey != null && target.groupKey in childrenByGroup,
             mutedPackages = store.notificationMutedPackages,
         )
-        val item = synchronized(lock) {
+        var removedKey = false
+        val item: SyncedNotification? = synchronized(lock) {
+            if (listener !== service) return
             pendingUpserts.remove(key)
             if (extracted == null) {
-                val existed = active.remove(key) != null
-                if (existed) send(NotificationFrames.removed(key))
-                return
+                removedKey = active.remove(key) != null
+                null
+            } else {
+                active[key] = extracted
+                extracted.item
             }
-            active[key] = extracted
-            extracted.item
         }
-        send(NotificationFrames.upsert(item))
+        if (item != null) {
+            send(NotificationFrames.upsert(item))
+        } else if (removedKey) {
+            send(NotificationFrames.removed(key))
+        }
     }
 
     private fun computeGroupsWithChildren(sbns: List<StatusBarNotification>): Set<String> {

@@ -17,6 +17,7 @@ final class NotificationCoordinator {
     private let onStateChanged: () -> Void
     private let onBeforeShow: () -> Void
 
+    private var sessionEpoch = 0
     private var bannersEnabled: Bool {
         get { AppProfile.current.defaults.bool(forKey: "notification-banners-enabled") }
         set { AppProfile.current.defaults.set(newValue, forKey: "notification-banners-enabled") }
@@ -71,6 +72,7 @@ final class NotificationCoordinator {
     var unseenCount: Int { store.unseenCount }
 
     func clear(dropIcons: Bool) {
+        sessionEpoch &+= 1
         panel.hide()
         store.clearAll(dropIcons: dropIcons)
     }
@@ -115,6 +117,7 @@ final class NotificationCoordinator {
 
     func openFocused(key: String, anchor: NSStatusBarButton?) {
         onBeforeShow()
+        updateTransport()
         store.focusedKey = key
         panel.show(anchor: anchor, view: makeView())
         store.markAllSeen()
@@ -151,11 +154,12 @@ final class NotificationCoordinator {
         timeoutAction: (() -> Void)? = nil
     ) {
         guard let peer = currentPeer(), peer.connected, transport.peerTransportType(peer.id) != .bluetooth else { return }
+        let epoch = sessionEpoch
         store.trackPending(pending)
         transport.sendNotificationFrame(payload, to: peer.id)
         refreshIfVisible()
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
-            guard let self, self.store.expirePending(requestId: pending.requestId) != nil else { return }
+            guard let self, self.sessionEpoch == epoch, self.store.expirePending(requestId: pending.requestId) != nil else { return }
             self.refreshIfVisible()
             timeoutAction?()
         }
@@ -252,9 +256,12 @@ final class NotificationCoordinator {
         if let png = store.icons.pngData(for: item.iconHash) {
             let tempURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("binderclip-icon-\(UUID().uuidString).png")
-            if (try? png.write(to: tempURL, options: .atomic)) != nil,
-               let attachment = try? UNNotificationAttachment(identifier: UUID().uuidString, url: tempURL, options: nil) {
-                content.attachments = [attachment]
+            if (try? png.write(to: tempURL, options: .atomic)) != nil {
+                if let attachment = try? UNNotificationAttachment(identifier: UUID().uuidString, url: tempURL, options: nil) {
+                    content.attachments = [attachment]
+                } else {
+                    try? FileManager.default.removeItem(at: tempURL)
+                }
             }
         }
         UNUserNotificationCenter.current().add(
