@@ -159,6 +159,14 @@ class DeviceStore(context: Context) {
         get() = prefs.getBoolean("allow_remote_hotspot", false)
         set(value) { prefs.edit().putBoolean("allow_remote_hotspot", value).apply() }
 
+    var notificationSyncEnabled: Boolean
+        get() = prefs.getBoolean("notification_sync_enabled", false)
+        set(value) { prefs.edit().putBoolean("notification_sync_enabled", value).apply() }
+
+    var notificationMutedPackages: Set<String>
+        get() = prefs.getStringSet("notification_muted_packages", emptySet())?.toSet() ?: emptySet()
+        set(value) { prefs.edit().putStringSet("notification_muted_packages", value.toSet()).apply() }
+
     var peer: RememberedPeer?
         get() {
             val host = prefs.getString("peer_host", null) ?: return null
@@ -216,6 +224,8 @@ class DeviceStore(context: Context) {
         FileTransferStore.forContext(app).clearPairing()
         hotspotApproved = false
         allowRemoteHotspot = false
+        notificationSyncEnabled = false
+        notificationMutedPackages = emptySet()
         saveClipboardCheckpoint(null)
         clearQueuedShares()
         pendingText = null

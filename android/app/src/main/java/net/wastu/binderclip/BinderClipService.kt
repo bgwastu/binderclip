@@ -69,6 +69,9 @@ data class AppState(
     val localDeviceName: String = "",
     val autostartEnabled: Boolean = true,
     val macTabSupported: Boolean = false,
+    val notificationSyncEnabled: Boolean = false,
+    val notificationListenerGranted: Boolean = false,
+    val notificationMutedPackages: Set<String> = emptySet(),
 )
 
 object AppRuntime {
@@ -94,6 +97,10 @@ class BinderClipService : Service() {
         val ACTION_REMOTE_HOTSPOT = "${BuildConfig.APPLICATION_ID}.REMOTE_HOTSPOT"
         val ACTION_SET_BT_FALLBACK = "${BuildConfig.APPLICATION_ID}.SET_BT_FALLBACK"
         val ACTION_SET_AUTOSTART = "${BuildConfig.APPLICATION_ID}.SET_AUTOSTART"
+        val ACTION_SET_NOTIFICATION_SYNC = "${BuildConfig.APPLICATION_ID}.SET_NOTIFICATION_SYNC"
+        val ACTION_SET_NOTIFICATION_MUTE = "${BuildConfig.APPLICATION_ID}.SET_NOTIFICATION_MUTE"
+        const val EXTRA_PACKAGE_NAME = "package_name"
+        const val EXTRA_MUTED = "muted"
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
         val ACTION_REMOVE_MEMBER = "${BuildConfig.APPLICATION_ID}.REMOVE_MEMBER"
         val ACTION_UPDATE_DEVICE_NAME = "${BuildConfig.APPLICATION_ID}.UPDATE_DEVICE_NAME"
@@ -384,6 +391,11 @@ class BinderClipService : Service() {
             onStatus = { status -> runServiceWork { updateStatus(status) } },
             onFailure = { failure -> runServiceWork { reportFailure(failureText(failure)) } },
             onDeviceControl = ::deviceControl,
+            onNotificationFrame = { type, json, isCurrent ->
+                runServiceWork {
+                    if (isCurrent()) NotificationBridge.handleIncoming(this, type, json)
+                }
+            },
             onPeerIdentity = { id, name -> runServiceWork { onPeerIdentified(id, name) } },
             onFileProgress = { fileNotice.update(it) },
             onPeerChanged = { runServiceWork { publishState() } },
@@ -512,6 +524,8 @@ class BinderClipService : Service() {
         ShizukuAccess.initialize(this)
         ShizukuAccess.addListener(shizukuStatusListener)
 
+        NotificationBridge.attachTransport { payload -> client.sendNotificationFrame(payload) }
+
         runServiceWork {
             applyClipboardAutomation()
             if (stopping) return@runServiceWork
@@ -623,6 +637,23 @@ class BinderClipService : Service() {
                 publishState()
             }
 
+            ACTION_SET_NOTIFICATION_SYNC -> runServiceWork {
+                val enabled = intent?.getBooleanExtra("enabled", false) == true
+                store.notificationSyncEnabled = enabled
+                NotificationBridge.onSettingChanged(this)
+                publishState()
+            }
+
+            ACTION_SET_NOTIFICATION_MUTE -> runServiceWork {
+                val pkg = intent?.getStringExtra(EXTRA_PACKAGE_NAME) ?: return@runServiceWork
+                val muted = intent.getBooleanExtra(EXTRA_MUTED, false)
+                val next = store.notificationMutedPackages.toMutableSet()
+                if (muted) next.add(pkg) else next.remove(pkg)
+                store.notificationMutedPackages = next
+                NotificationBridge.onSettingChanged(this)
+                publishState()
+            }
+
             ACTION_REFRESH_CAPABILITIES -> runServiceWork {
                 ShizukuAccess.refresh()
                 applyClipboardAutomation()
@@ -671,6 +702,7 @@ class BinderClipService : Service() {
         phoneRing.clear()
         ringId = null
         ShizukuAccess.removeListener(shizukuStatusListener)
+        NotificationBridge.detachTransport()
         shizukuCapture?.stop()
         clipboardListener?.let { if (::clipboard.isInitialized) clipboard.removePrimaryClipChangedListener(it) }
         clipboardListener = null
@@ -817,6 +849,7 @@ class BinderClipService : Service() {
         client.pumpFiles()
         syncHotspotProfile()
         sendPhoneStatus(force = true)
+        NotificationBridge.onPeerConnected(this)
         evaluateBluetooth()
         if (automaticClipboardEnabled && interactive) startBackgroundPolling()
         updateShizukuCapture()
@@ -868,6 +901,7 @@ class BinderClipService : Service() {
         lastRingResult = null
         main.post { phoneRing.clear() }
         lockControl.reset()
+        if (store.groupKey == null) NotificationBridge.onSettingChanged(this)
         // Also syncs the root keep-alive and grants or revokes root clipboard access.
         applyClipboardAutomation()
         publishState()
@@ -1353,6 +1387,9 @@ class BinderClipService : Service() {
             localDeviceName = DeviceNames.android(this),
             autostartEnabled = store.isAutostartEnabled(),
             macTabSupported = client.supportsBrowserTabs(),
+            notificationSyncEnabled = store.notificationSyncEnabled,
+            notificationListenerGranted = NotificationBridge.isPermissionGranted(this),
+            notificationMutedPackages = store.notificationMutedPackages,
         )
     }
 
