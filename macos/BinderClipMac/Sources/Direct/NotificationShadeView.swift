@@ -12,16 +12,14 @@ struct NotificationShadeCallbacks {
     var onFocusInput: () -> Void
 }
 
-/// Native macOS Notification Center–inspired panel view.
+/// Native macOS notification panel built with standard GroupBox and AppKit button/input styles.
 struct NotificationShadeView: View {
     @ObservedObject var store: NotificationStore
     let phoneName: String
     let bannersEnabled: Bool
     let callbacks: NotificationShadeCallbacks
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var expandedKeys: Set<String> = []
-    @State private var hoveredKey: String?
     @State private var replyingKey: String?
     @State private var replyingActionID: String?
     @State private var replyDrafts: [String: String] = [:]
@@ -31,7 +29,6 @@ struct NotificationShadeView: View {
         VStack(spacing: 0) {
             header
             Divider()
-                .opacity(colorScheme == .dark ? 0.35 : 0.6)
             content
         }
         .frame(width: 344)
@@ -48,56 +45,33 @@ struct NotificationShadeView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Text(phoneName)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.primary)
+                .font(.headline)
                 .lineLimit(1)
-
             if store.totalCount > 0 {
                 Text("\(store.totalCount)")
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(
-                        Capsule()
-                            .fill(Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.08))
-                    )
             }
-
             Spacer(minLength: 4)
-
             Button(action: callbacks.onToggleBanners) {
                 Image(systemName: bannersEnabled ? "bell" : "bell.slash")
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(bannersEnabled ? Color.primary : Color.secondary)
-                    .frame(width: 24, height: 22)
-                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
+            .controlSize(.small)
             .help(L10n.tr(bannersEnabled ? "notif_banners_on_help" : "notif_banners_off_help"))
             .accessibilityLabel(L10n.tr(bannersEnabled ? "notif_banners_on_help" : "notif_banners_off_help"))
 
             if store.items.contains(where: \.canDismiss) {
                 Button(L10n.tr("notif_clear_all"), action: callbacks.onDismissAll)
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.05))
-                    )
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
 
             Button(action: callbacks.onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
-                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
+            .controlSize(.small)
             .accessibilityLabel(L10n.tr("log_close"))
         }
         .padding(.horizontal, 14)
@@ -144,10 +118,10 @@ struct NotificationShadeView: View {
     private func centeredNotice(icon: String, text: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 22, weight: .regular))
+                .font(.title2)
                 .foregroundStyle(.tertiary)
             Text(text)
-                .font(.system(size: 12.5))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -160,172 +134,133 @@ struct NotificationShadeView: View {
     private func card(for item: SyncedNotification) -> some View {
         let isPending = store.pendingKeys.contains(item.key)
         let isExpanded = expandedKeys.contains(item.key)
-        let isHovered = hoveredKey == item.key
         let isReplying = replyingKey == item.key
         let activeReplyAction = item.actions.first(where: { $0.id == replyingActionID && $0.isReply })
 
-        let cardFill = colorScheme == .dark
-            ? Color.white.opacity(isHovered ? 0.11 : 0.08)
-            : Color.white.opacity(isHovered ? 0.88 : 0.72)
+        return GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 10) {
+                    appIcon(for: item)
+                        .padding(.top, 1)
 
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                appIcon(for: item)
-                    .padding(.top, 1)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(item.title.isEmpty ? item.appName : item.title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text(relativeTime(ms: item.postTime))
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                        if item.canDismiss {
-                            Button {
-                                callbacks.onDismiss(item)
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 17, height: 17)
-                                    .background(
-                                        Circle()
-                                            .fill(Color.primary.opacity(isHovered ? 0.11 : 0.05))
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isPending)
-                            .accessibilityLabel(L10n.tr("notif_dismiss"))
-                        }
-                    }
-
-                    if !item.subText.isEmpty || !item.title.isEmpty {
-                        Text(item.subText.isEmpty ? item.appName : "\(item.appName) · \(item.subText)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-
-                    if item.isConversation && isExpanded && !item.messages.isEmpty {
-                        VStack(alignment: .leading, spacing: 3) {
-                            ForEach(item.messages) { msg in
-                                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                                    if !msg.sender.isEmpty {
-                                        Text(msg.sender)
-                                            .font(.system(size: 11.5, weight: .semibold))
-                                            .foregroundStyle(.primary.opacity(0.82))
-                                    }
-                                    Text(msg.text)
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(.primary.opacity(0.9))
-                                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(item.title.isEmpty ? item.appName : item.title)
+                                .font(.callout.weight(.semibold))
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(relativeTime(ms: item.postTime))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                            if item.canDismiss {
+                                Button {
+                                    callbacks.onDismiss(item)
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.secondary)
                                 }
+                                .buttonStyle(.borderless)
+                                .controlSize(.mini)
+                                .disabled(isPending)
+                                .accessibilityLabel(L10n.tr("notif_dismiss"))
                             }
                         }
-                        .padding(.top, 3)
-                    } else {
-                        Text(item.displayBody)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.primary.opacity(0.85))
-                            .lineLimit(isExpanded ? 12 : 2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 1)
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    callbacks.onOpen(item)
-                }
-                .help(L10n.tr("notif_open_on_phone"))
-            }
 
-            if !item.actions.isEmpty || isPending || item.messages.count > 1 || item.displayBody.count > 120 {
-                HStack(spacing: 6) {
-                    ForEach(item.actions) { action in
-                        let selected = isReplying && replyingActionID == action.id
-                        Button {
-                            if action.isReply {
-                                if selected {
-                                    collapseReply()
-                                } else {
-                                    replyingKey = item.key
-                                    replyingActionID = action.id
-                                    callbacks.onFocusInput()
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                                        replyFieldFocused = true
-                                    }
-                                }
-                            } else {
-                                callbacks.onAction(item, action)
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                if action.isReply {
-                                    Image(systemName: "arrowshape.turn.up.left")
-                                        .font(.system(size: 9.5, weight: .semibold))
-                                }
-                                Text(action.title)
-                                    .lineLimit(1)
-                            }
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(Color.primary.opacity(selected
-                                        ? (colorScheme == .dark ? 0.22 : 0.14)
-                                        : (colorScheme == .dark ? 0.11 : 0.06)))
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(isPending)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    if isPending {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else if item.messages.count > 1 || item.displayBody.count > 120 {
-                        Button {
-                            if isExpanded { expandedKeys.remove(item.key) }
-                            else { expandedKeys.insert(item.key) }
-                        } label: {
-                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 10, weight: .medium))
+                        if !item.subText.isEmpty || !item.title.isEmpty {
+                            Text(item.subText.isEmpty ? item.appName : "\(item.appName) · \(item.subText)")
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
-                                .frame(width: 22, height: 22)
-                                .contentShape(Rectangle())
+                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(L10n.tr(isExpanded ? "notif_collapse" : "notif_expand"))
-                    }
-                }
-                .padding(.leading, 38)
-            }
 
-            if isReplying, let replyAction = activeReplyAction {
-                replyComposer(for: item, action: replyAction, disabled: isPending)
+                        if item.isConversation && isExpanded && !item.messages.isEmpty {
+                            VStack(alignment: .leading, spacing: 3) {
+                                ForEach(item.messages) { msg in
+                                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                                        if !msg.sender.isEmpty {
+                                            Text(msg.sender)
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        Text(msg.text)
+                                            .font(.callout)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .padding(.top, 2)
+                        } else {
+                            Text(item.displayBody)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(isExpanded ? 12 : 2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        callbacks.onOpen(item)
+                    }
+                    .help(L10n.tr("notif_open_on_phone"))
+                }
+
+                if !item.actions.isEmpty || isPending || item.messages.count > 1 || item.displayBody.count > 120 {
+                    HStack(spacing: 6) {
+                        ForEach(item.actions) { action in
+                            Button {
+                                if action.isReply {
+                                    if isReplying && replyingActionID == action.id {
+                                        collapseReply()
+                                    } else {
+                                        replyingKey = item.key
+                                        replyingActionID = action.id
+                                        callbacks.onFocusInput()
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                            replyFieldFocused = true
+                                        }
+                                    }
+                                } else {
+                                    callbacks.onAction(item, action)
+                                }
+                            } label: {
+                                if action.isReply {
+                                    Label(action.title, systemImage: "arrowshape.turn.up.left")
+                                } else {
+                                    Text(action.title)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .lineLimit(1)
+                            .disabled(isPending)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        if isPending {
+                            ProgressView().controlSize(.small)
+                        } else if item.messages.count > 1 || item.displayBody.count > 120 {
+                            Button {
+                                if isExpanded { expandedKeys.remove(item.key) }
+                                else { expandedKeys.insert(item.key) }
+                            } label: {
+                                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            }
+                            .buttonStyle(.borderless)
+                            .controlSize(.small)
+                            .accessibilityLabel(L10n.tr(isExpanded ? "notif_collapse" : "notif_expand"))
+                        }
+                    }
                     .padding(.leading, 38)
+                }
+
+                if isReplying, let replyAction = activeReplyAction {
+                    replyComposer(for: item, action: replyAction, disabled: isPending)
+                        .padding(.leading, 38)
+                }
             }
-        }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(cardFill)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color(nsColor: .separatorColor).opacity(colorScheme == .dark ? 0.45 : 0.35), lineWidth: 0.5)
-        )
-        .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.05), radius: 2, x: 0, y: 1)
-        .onHover { hovering in
-            hoveredKey = hovering ? item.key : (hoveredKey == item.key ? nil : hoveredKey)
+            .padding(4)
         }
     }
 
@@ -348,19 +283,8 @@ struct NotificationShadeView: View {
                             Button(choice) {
                                 submitReply(item: item, action: action, text: choice)
                             }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.05))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .strokeBorder(Color(nsColor: .separatorColor).opacity(0.45), lineWidth: 0.5)
-                            )
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
                             .disabled(disabled)
                         }
                     }
@@ -372,18 +296,7 @@ struct NotificationShadeView: View {
                         action.replyPlaceholder.isEmpty ? L10n.tr("notif_reply_placeholder") : action.replyPlaceholder,
                         text: draftBinding
                     )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(Color(nsColor: .textBackgroundColor).opacity(colorScheme == .dark ? 0.65 : 0.9))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(Color(nsColor: .separatorColor).opacity(replyFieldFocused ? 0.95 : 0.55), lineWidth: replyFieldFocused ? 1 : 0.5)
-                    )
+                    .textFieldStyle(.roundedBorder)
                     .focused($replyFieldFocused)
                     .onSubmit {
                         guard !trimmed.isEmpty else { return }
@@ -395,15 +308,9 @@ struct NotificationShadeView: View {
                         submitReply(item: item, action: action, text: trimmed)
                     } label: {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(trimmed.isEmpty ? Color.secondary : Color(nsColor: .windowBackgroundColor))
-                            .frame(width: 24, height: 24)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(trimmed.isEmpty ? Color.primary.opacity(0.08) : Color.primary)
-                            )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
                     .disabled(disabled || trimmed.isEmpty)
                     .accessibilityLabel(L10n.tr("notif_send_reply"))
                 }
@@ -433,16 +340,12 @@ struct NotificationShadeView: View {
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 28, height: 28)
-                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.primary.opacity(colorScheme == .dark ? 0.16 : 0.08))
-                Text(String(item.appName.prefix(1)).uppercased())
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 28, height: 28)
+            Image(systemName: "app.fill")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 28)
         }
     }
 

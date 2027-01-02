@@ -25,9 +25,21 @@ final class StatusItemIconView: NSImageView {
     private let ring = CAShapeLayer()
     private let unreadDot = CAShapeLayer()
 
+    private var showsUnreadDot = false
+
     func setUnreadDot(_ visible: Bool) {
+        showsUnreadDot = visible
+        renderUnreadDot()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        renderUnreadDot()
+    }
+
+    private func renderUnreadDot() {
         unreadDot.removeFromSuperlayer()
-        guard visible else { return }
+        guard showsUnreadDot else { return }
         wantsLayer = true
         layer?.masksToBounds = false
         let diameter: CGFloat = 7.5
@@ -38,7 +50,11 @@ final class StatusItemIconView: NSImageView {
             height: diameter
         )
         unreadDot.path = CGPath(ellipseIn: rect, transform: nil)
-        unreadDot.fillColor = NSColor.controlAccentColor.cgColor
+        var resolved: CGColor = NSColor.labelColor.cgColor
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            resolved = NSColor.labelColor.cgColor
+        }
+        unreadDot.fillColor = resolved
         unreadDot.strokeColor = nil
         layer?.addSublayer(unreadDot)
     }

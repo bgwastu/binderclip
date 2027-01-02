@@ -27,7 +27,6 @@ private struct BrowserTabsShadeView: View {
     let onRefresh: () -> Void
     let onClose: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var hoveredID: String?
     @FocusState private var searchFocused: Bool
 
@@ -44,62 +43,34 @@ private struct BrowserTabsShadeView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(L10n.tr("send_browser_tab"))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .font(.headline)
                 Spacer()
                 Button(action: onRefresh) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 22)
-                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .controlSize(.small)
                 .accessibilityLabel(L10n.tr("tabs_refresh"))
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 22)
-                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .controlSize(.small)
                 .accessibilityLabel(L10n.tr("log_close"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
 
             Divider()
-                .opacity(colorScheme == .dark ? 0.35 : 0.6)
 
             if case .loaded(let entries) = model.state, entries.count > 4 {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                     TextField(L10n.tr("tabs_search_placeholder"), text: $model.query)
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 12))
+                        .textFieldStyle(.roundedBorder)
                         .focused($searchFocused)
-                    if !model.query.isEmpty {
-                        Button { model.query = "" } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color(nsColor: .textBackgroundColor).opacity(colorScheme == .dark ? 0.55 : 0.85))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color(nsColor: .separatorColor).opacity(0.45), lineWidth: 0.5)
-                )
                 .padding(.horizontal, 10)
                 .padding(.top, 8)
                 .onAppear {
@@ -121,7 +92,7 @@ private struct BrowserTabsShadeView: View {
             VStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text(L10n.tr("browser_tabs_loading"))
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 110)
@@ -152,10 +123,10 @@ private struct BrowserTabsShadeView: View {
     private func centered(icon: String, text: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 20))
+                .font(.title2)
                 .foregroundStyle(.tertiary)
             Text(text)
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
@@ -178,18 +149,17 @@ private struct BrowserTabsShadeView: View {
                         .frame(width: 16, height: 16)
                 } else {
                     Image(systemName: "globe")
-                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .frame(width: 16, height: 16)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(entry.title)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.callout)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Text(entry.host)
-                        .font(.system(size: 11))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -199,8 +169,8 @@ private struct BrowserTabsShadeView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(hovered ? Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.07) : Color.clear)
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(hovered ? Color(nsColor: .selectedContentBackgroundColor).opacity(0.16) : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -212,42 +182,16 @@ private struct BrowserTabsShadeView: View {
     }
 }
 
-private final class BrowserTabsFloatingPanel: NSPanel {
-    var onEscape: (() -> Void)?
-
-    init() {
-        super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 344, height: 260),
-            styleMask: [.nonactivatingPanel, .borderless],
-            backing: .buffered,
-            defer: false
-        )
-        self.becomesKeyOnlyIfNeeded = true
-        self.level = .statusBar
-        self.isOpaque = false
-        self.backgroundColor = .clear
-        self.hasShadow = true
-        self.appearance = nil
-        self.title = L10n.tr("send_browser_tab")
-        self.setAccessibilitySubrole(.floatingWindow)
-        self.isReleasedWhenClosed = false
-        self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-    }
-
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-    override func cancelOperation(_ sender: Any?) { onEscape?() }
-}
-
 final class BrowserTabsPanelController {
     let model = BrowserTabsPanelModel()
-    private var panel: BrowserTabsFloatingPanel?
-    private var hosting: NSHostingView<BrowserTabsShadeView>?
-    private var globalMonitor: Any?
-    private var menuObserver: NSObjectProtocol?
+    private let controller = FloatingPanelController<BrowserTabsShadeView>(
+        title: L10n.tr("send_browser_tab"),
+        width: 344,
+        minHeight: 140,
+        maxHeight: 480
+    )
 
-    var isVisible: Bool { panel?.isVisible == true }
-    deinit { removeMonitors() }
+    var isVisible: Bool { controller.isVisible }
 
     func show(
         anchor: NSStatusBarButton?,
@@ -264,108 +208,10 @@ final class BrowserTabsPanelController {
             onRefresh: onRefresh,
             onClose: { [weak self] in self?.hide() }
         )
-        let window: BrowserTabsFloatingPanel
-        let host: NSHostingView<BrowserTabsShadeView>
-        if let panel, let hosting {
-            window = panel
-            host = hosting
-            host.rootView = view
-        } else {
-            window = BrowserTabsFloatingPanel()
-            window.onEscape = { [weak self] in self?.hide() }
-
-            let visual = NSVisualEffectView()
-            visual.material = .popover
-            visual.blendingMode = .behindWindow
-            visual.state = .active
-            visual.wantsLayer = true
-            visual.layer?.cornerRadius = 16
-            visual.layer?.masksToBounds = true
-            visual.layer?.borderWidth = 0.5
-            visual.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.45).cgColor
-
-            host = NSHostingView(rootView: view)
-            host.translatesAutoresizingMaskIntoConstraints = false
-            visual.addSubview(host)
-            NSLayoutConstraint.activate([
-                host.leadingAnchor.constraint(equalTo: visual.leadingAnchor),
-                host.trailingAnchor.constraint(equalTo: visual.trailingAnchor),
-                host.topAnchor.constraint(equalTo: visual.topAnchor),
-                host.bottomAnchor.constraint(equalTo: visual.bottomAnchor),
-            ])
-            window.contentView = visual
-            panel = window
-            hosting = host
-        }
-        resizeAndPosition(panel: window, hosting: host, anchor: anchor, keepCurrentOrigin: false)
-        window.makeKeyAndOrderFront(nil)
-        installMonitors()
+        controller.show(anchor: anchor, view: view, makeKeyOnOpen: true)
         onRefresh()
     }
 
-    func refreshSize() {
-        guard let panel, panel.isVisible, let hosting else { return }
-        resizeAndPosition(panel: panel, hosting: hosting, anchor: nil, keepCurrentOrigin: true)
-    }
-
-    func hide() {
-        removeMonitors()
-        panel?.orderOut(nil)
-    }
-
-    private func resizeAndPosition(
-        panel: BrowserTabsFloatingPanel,
-        hosting: NSHostingView<BrowserTabsShadeView>,
-        anchor: NSStatusBarButton?,
-        keepCurrentOrigin: Bool
-    ) {
-        hosting.layoutSubtreeIfNeeded()
-        let fitted = hosting.fittingSize
-        let width: CGFloat = 344
-        let height = min(max(fitted.height, 140), 480)
-
-        if keepCurrentOrigin, let screen = panel.screen ?? NSScreen.main ?? NSScreen.screens.first {
-            let visible = screen.visibleFrame
-            let current = panel.frame
-            let topY = min(current.maxY, visible.maxY - 8)
-            let x = max(visible.minX + 8, min(current.minX, visible.maxX - width - 8))
-            panel.setFrame(NSRect(x: x, y: max(visible.minY + 8, topY - height), width: width, height: height), display: true)
-            return
-        }
-
-        let targetScreen = anchor?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
-        guard let visible = targetScreen?.visibleFrame else { return }
-        let origin: NSPoint
-        if let buttonWindow = anchor?.window,
-           let screen = buttonWindow.screen,
-           buttonWindow.frame.maxY > screen.visibleFrame.maxY - 50 {
-            let frame = buttonWindow.frame
-            let x = max(visible.minX + 8, min(frame.midX - width / 2, visible.maxX - width - 8))
-            let y = max(visible.minY + 8, frame.minY - height - 6)
-            origin = NSPoint(x: x, y: y)
-        } else {
-            origin = NSPoint(x: visible.maxX - width - 12, y: visible.maxY - height - 12)
-        }
-        panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
-    }
-
-    private func installMonitors() {
-        removeMonitors()
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self, let panel = self.panel, panel.isVisible else { return }
-            if !panel.frame.contains(NSEvent.mouseLocation) {
-                DispatchQueue.main.async { [weak self] in self?.hide() }
-            }
-        }
-        menuObserver = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in self?.hide() }
-    }
-
-    private func removeMonitors() {
-        if let globalMonitor { NSEvent.removeMonitor(globalMonitor); self.globalMonitor = nil }
-        if let menuObserver { NotificationCenter.default.removeObserver(menuObserver); self.menuObserver = nil }
-    }
+    func refreshSize() { controller.refreshSize() }
+    func hide() { controller.hide() }
 }
