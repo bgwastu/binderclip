@@ -982,7 +982,12 @@ class BinderClipService : Service() {
             is LocalClipboardContent.Image -> if (!store.stripImageMetadataEnabled) value else {
                 val scrubbed = ImageMetadataScrubber.scrub(value.value.data, value.value.mimeType)
                 if (!scrubbed.contentEquals(value.value.data)) {
-                    LocalClipboardContent.Image(ImagePayload(mimeType = value.value.mimeType, data = scrubbed))
+                    val clean = ImagePayload(mimeType = value.value.mimeType, data = scrubbed)
+                    if (replaceLocal) {
+                        runCatching { ImageClipboard.write(this, clipboard, clean) }
+                        lastReadClipboardToken = clipboardToken(clipboard.primaryClip)
+                    }
+                    LocalClipboardContent.Image(clean)
                 } else value
             }
             LocalClipboardContent.Unsupported -> value
@@ -1015,7 +1020,7 @@ class BinderClipService : Service() {
         val token = clipboardToken(clipboard.primaryClip)
         val changed = hasObservedClipboard && token != null && lastReadClipboardToken != null && token != lastReadClipboardToken
         lastReadClipboardToken = token
-        val value = sanitizeOutbound(raw, token, replaceLocal = uiVisible) ?: return
+        val value = sanitizeOutbound(raw, token, replaceLocal = uiVisible || automaticClipboardEnabled) ?: return
         observeClipboard(value, force = changed, bootstrap = !hasObservedClipboard, publish = publish)
     }
 

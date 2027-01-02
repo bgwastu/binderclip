@@ -79,7 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             ringSupported.formIntersection(peers.filter(\.connected).map(\.id))
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
             notificationCoordinator.updateTransport()
-            clipboard.setSyncActive(!peers.isEmpty)
+            clipboard.setSyncActive(!peers.isEmpty || clipboard.hasLocalProtectionEnabled)
             clipboard.setConnected(peers.contains(where: \.connected))
             if !waitingForUserWake { hotspot.update(peers: peers) }
             scheduleStateRefresh()
@@ -228,6 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         clipboard.onSensitiveBlocked = {
             ToastHUD.shared.show(message: L10n.tr("toast_secret_blocked"), icon: "lock.shield")
         }
+        clipboard.setSyncActive(!peers.isEmpty || clipboard.hasLocalProtectionEnabled)
         transport.onPrepareClipboardSync = { [weak self] in self?.clipboard.captureChanges() }
         clipboard.onLocalText = { [weak transport] text, bootstrap in
             transport?.observeClipboard(text: text, bootstrap: bootstrap)
@@ -632,19 +633,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     self?.syncSettingsModel()
                 },
                 onToggleCleanLinks: { [weak self] enabled in
+                    guard let self else { return }
                     AppProfile.current.defaults.set(enabled, forKey: "clean-links-enabled")
-                    self?.clipboard.cleanLinksEnabled = enabled
-                    self?.syncSettingsModel()
+                    self.clipboard.cleanLinksEnabled = enabled
+                    self.clipboard.setSyncActive(!self.peers.isEmpty || self.clipboard.hasLocalProtectionEnabled)
+                    self.syncSettingsModel()
                 },
                 onToggleStripImageMetadata: { [weak self] enabled in
+                    guard let self else { return }
                     AppProfile.current.defaults.set(enabled, forKey: "strip-image-metadata-enabled")
-                    self?.clipboard.stripImageMetadataEnabled = enabled
-                    self?.syncSettingsModel()
+                    self.clipboard.stripImageMetadataEnabled = enabled
+                    self.clipboard.setSyncActive(!self.peers.isEmpty || self.clipboard.hasLocalProtectionEnabled)
+                    self.syncSettingsModel()
                 },
                 onToggleAutoClearSecrets: { [weak self] enabled in
+                    guard let self else { return }
                     AppProfile.current.defaults.set(enabled, forKey: "auto-clear-secrets-enabled")
-                    self?.clipboard.autoClearSecretsEnabled = enabled
-                    self?.syncSettingsModel()
+                    self.clipboard.autoClearSecretsEnabled = enabled
+                    self.clipboard.setSyncActive(!self.peers.isEmpty || self.clipboard.hasLocalProtectionEnabled)
+                    self.syncSettingsModel()
                 },
                 onOpenLogs: { [weak self] in self?.showLogs() },
                 onCheckUpdates: { [weak self] in self?.checkForUpdates() },

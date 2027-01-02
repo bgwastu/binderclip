@@ -47,6 +47,10 @@ final class ClipboardBridge {
         timer?.invalidate(); timer = nil
         secretClearWork?.cancel(); secretClearWork = nil
     }
+    var hasLocalProtectionEnabled: Bool {
+        cleanLinksEnabled || stripImageMetadataEnabled || autoClearSecretsEnabled
+    }
+
     func setSyncActive(_ active: Bool) {
         guard active != syncActive else { return }
         syncActive = active
