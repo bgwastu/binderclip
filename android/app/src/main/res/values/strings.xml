@@ -238,5 +238,7 @@
     <string name="setting_auto_clear_secrets">Auto-clear secrets (30s)</string>
     <string name="setting_auto_clear_secrets_desc">Block sync and clear API keys, private keys, JWTs, cards, and sensitive clips</string>
     <string name="toast_secret_blocked">Secret blocked — clears in 30s</string>
+    <string name="toast_link_cleaned">Link tracking removed</string>
+    <string name="toast_image_scrubbed">Image metadata stripped</string>
     <string name="tile_send_clipboard">Send clipboard</string>
 </resources>

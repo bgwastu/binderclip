@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">Effacer les secrets (30 s)</string>
     <string name="setting_auto_clear_secrets_desc">Bloquer et effacer clés API, clés privées, JWT, cartes et contenus sensibles</string>
     <string name="toast_secret_blocked">Secret bloqué — effacement dans 30 s</string>
+    <string name="toast_link_cleaned">Suivi du lien supprimé</string>
+    <string name="toast_image_scrubbed">Métadonnées de l’image supprimées</string>
     <string name="tile_send_clipboard">Envoyer le presse-papiers</string>
 </resources>

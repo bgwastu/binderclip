@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">自动清除密钥（30 秒）</string>
     <string name="setting_auto_clear_secrets_desc">拦截并清除 API 密钥、私钥、JWT、银行卡和敏感内容</string>
     <string name="toast_secret_blocked">已拦截敏感内容 — 30 秒后清除</string>
+    <string name="toast_link_cleaned">已移除链接追踪参数</string>
+    <string name="toast_image_scrubbed">已移除图片元数据</string>
     <string name="tile_send_clipboard">发送剪贴板</string>
 </resources>

@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">Geheimnisse automatisch löschen (30 s)</string>
     <string name="setting_auto_clear_secrets_desc">API-Schlüssel, private Schlüssel, JWTs, Karten und sensible Clips blockieren und löschen</string>
     <string name="toast_secret_blocked">Geheimnis blockiert — wird in 30 s gelöscht</string>
+    <string name="toast_link_cleaned">Link-Tracking entfernt</string>
+    <string name="toast_image_scrubbed">Bild-Metadaten entfernt</string>
     <string name="tile_send_clipboard">Zwischenablage senden</string>
 </resources>

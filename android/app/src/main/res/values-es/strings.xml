@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">Borrar secretos (30 s)</string>
     <string name="setting_auto_clear_secrets_desc">Bloquea y borra claves API, claves privadas, JWT, tarjetas y clips sensibles</string>
     <string name="toast_secret_blocked">Secreto bloqueado — se borrará en 30 s</string>
+    <string name="toast_link_cleaned">Rastreo de enlace eliminado</string>
+    <string name="toast_image_scrubbed">Metadatos de imagen eliminados</string>
     <string name="tile_send_clipboard">Enviar portapapeles</string>
 </resources>

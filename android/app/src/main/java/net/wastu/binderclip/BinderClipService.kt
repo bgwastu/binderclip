@@ -956,7 +956,12 @@ class BinderClipService : Service() {
         return stamp
     }
 
-    private fun sanitizeOutbound(value: LocalClipboardContent, token: Long?, replaceLocal: Boolean): LocalClipboardContent? {
+    private fun sanitizeOutbound(
+        value: LocalClipboardContent,
+        token: Long?,
+        replaceLocal: Boolean,
+        showToast: Boolean = true,
+    ): LocalClipboardContent? {
         if (store.autoClearSecretsEnabled) {
             val isSecret = when (value) {
                 is LocalClipboardContent.Text -> ClipboardSecretGuard.containsSecret(value.value)
@@ -976,6 +981,7 @@ class BinderClipService : Service() {
                         clipboard.setPrimaryClip(clip)
                         lastReadClipboardToken = clipboardToken(clip)
                     }
+                    if (showToast) toast(getString(R.string.toast_link_cleaned))
                     LocalClipboardContent.Text(cleaned)
                 } else value
             }
@@ -987,6 +993,7 @@ class BinderClipService : Service() {
                         runCatching { ImageClipboard.write(this, clipboard, clean) }
                         lastReadClipboardToken = clipboardToken(clipboard.primaryClip)
                     }
+                    if (showToast) toast(getString(R.string.toast_image_scrubbed))
                     LocalClipboardContent.Image(clean)
                 } else value
             }
@@ -1020,7 +1027,7 @@ class BinderClipService : Service() {
         val token = clipboardToken(clipboard.primaryClip)
         val changed = hasObservedClipboard && token != null && lastReadClipboardToken != null && token != lastReadClipboardToken
         lastReadClipboardToken = token
-        val value = sanitizeOutbound(raw, token, replaceLocal = uiVisible || automaticClipboardEnabled) ?: return
+        val value = sanitizeOutbound(raw, token, replaceLocal = uiVisible || automaticClipboardEnabled, showToast = hasObservedClipboard) ?: return
         observeClipboard(value, force = changed, bootstrap = !hasObservedClipboard, publish = publish)
     }
 
@@ -1036,7 +1043,7 @@ class BinderClipService : Service() {
             return
         }
         remoteClipboardEcho = null
-        val value = sanitizeOutbound(raw, token, replaceLocal = userInitiated || uiVisible) ?: return
+        val value = sanitizeOutbound(raw, token, replaceLocal = userInitiated || uiVisible, showToast = userInitiated || fromCallback || hasObservedClipboard) ?: return
         val changed = fromCallback && (token == null || token != lastReadClipboardToken)
         lastReadClipboardToken = clipboardToken(clipboard.primaryClip) ?: token
         val stamp = observeClipboard(value, force = userInitiated || changed,
@@ -1370,7 +1377,7 @@ class BinderClipService : Service() {
         }
         // Unsupported content (files, empty clips) is never published as a clear.
         if (rawValue == LocalClipboardContent.Unsupported) return@runServiceWork
-        val value = sanitizeOutbound(rawValue, token, replaceLocal = false) ?: return@runServiceWork
+        val value = sanitizeOutbound(rawValue, token, replaceLocal = false, showToast = hasObservedClipboard) ?: return@runServiceWork
         val changed = hasObservedClipboard && previous != null && token != previous
         observeClipboard(value, force = changed, bootstrap = !hasObservedClipboard)
     }

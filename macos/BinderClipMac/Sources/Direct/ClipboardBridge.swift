@@ -5,6 +5,8 @@ final class ClipboardBridge {
     var onLocalImage: ((ImagePayload, Bool) -> Void)?
     var onLocalEmpty: ((Bool) -> Void)?
     var onSensitiveBlocked: (() -> Void)?
+    var onLinkCleaned: (() -> Void)?
+    var onImageScrubbed: (() -> Void)?
     var cleanLinksEnabled = false
     var stripImageMetadataEnabled = false
     var autoClearSecretsEnabled = false
@@ -109,11 +111,12 @@ final class ClipboardBridge {
                 handleSensitiveItem(expectedChangeCount: changeCount)
                 return
             }
-            let text = applyLinkCleanup(raw)
+            let text = applyLinkCleanup(raw, notify: true)
             guard text.utf8.count <= SyncProtocol.maximumTextBytes else { DiagnosticLog.shared.error("Clipboard text is too large"); return }
             onLocalText?(text, false)
         case .image(let raw):
-            onLocalImage?(applyImageScrub(raw), false)
+            let clean = applyImageScrub(raw, notify: true)
+            onLocalImage?(clean, false)
         case .unsupported: DiagnosticLog.shared.warning("Clipboard content is unsupported or unavailable")
         }
     }
@@ -134,38 +137,41 @@ final class ClipboardBridge {
         }
         switch ClipboardClassifier.read(from: pasteboard) {
         case .image(let raw):
-            onLocalImage?(applyImageScrub(raw), bootstrap)
+            let clean = applyImageScrub(raw, notify: !bootstrap)
+            onLocalImage?(clean, bootstrap)
         case .text(let raw):
             if autoClearSecretsEnabled && ClipboardSecretGuard.containsSecret(raw) {
                 if !bootstrap { handleSensitiveItem(expectedChangeCount: changeCount) }
                 onLocalEmpty?(bootstrap)
                 return
             }
-            let text = applyLinkCleanup(raw)
+            let text = applyLinkCleanup(raw, notify: !bootstrap)
             guard text.utf8.count <= SyncProtocol.maximumTextBytes else { return }
             onLocalText?(text, bootstrap)
         case .unsupported: onLocalEmpty?(bootstrap)
         }
     }
 
-    private func applyLinkCleanup(_ text: String) -> String {
+    private func applyLinkCleanup(_ text: String, notify: Bool) -> String {
         guard cleanLinksEnabled else { return text }
         let cleaned = LinkCleaner.cleanText(text)
         if cleaned != text {
             let generation = pasteboard.declareTypes([.string], owner: nil)
             pasteboard.setString(cleaned, forType: .string)
             changeCount = generation
+            if notify { onLinkCleaned?() }
         }
         return cleaned
     }
 
-    private func applyImageScrub(_ image: ImagePayload) -> ImagePayload {
+    private func applyImageScrub(_ image: ImagePayload, notify: Bool) -> ImagePayload {
         guard stripImageMetadataEnabled else { return image }
         let scrubbed = ImageMetadataScrubber.scrub(image.data, mimeType: image.mimeType)
         guard scrubbed != image.data, let next = try? ImagePayload(mimeType: image.mimeType, data: scrubbed) else { return image }
         if let generation = ImageClipboard.write(next, to: pasteboard, expectedChangeCount: changeCount, includeTIFF: false) {
             changeCount = generation
         }
+        if notify { onImageScrubbed?() }
         return next
     }
 

@@ -64,4 +64,44 @@ final class ClipboardGuardsTests: XCTestCase {
         XCTAssertEqual(pb.pasteboardItems?.first?.types, [NSPasteboard.PasteboardType("public.jpeg")])
         XCTAssertEqual(pb.data(forType: NSPasteboard.PasteboardType("public.jpeg")), cleanedJPEG)
     }
+
+    func testClipboardBridgeNotifiesOnlyWhenCleaningOrScrubbingChangesContent() {
+        let pb = NSPasteboard(name: .init("net.wastu.binderclip.toast-test"))
+        defer { pb.releaseGlobally() }
+        let bridge = ClipboardBridge(pasteboard: pb)
+        bridge.cleanLinksEnabled = true
+        bridge.stripImageMetadataEnabled = true
+        var linkCleaned = 0
+        var imageScrubbed = 0
+        bridge.onLinkCleaned = { linkCleaned += 1 }
+        bridge.onImageScrubbed = { imageScrubbed += 1 }
+
+        // Bootstrap pass stays silent; clean link stays silent.
+        pb.declareTypes([.string], owner: nil)
+        pb.setString("https://example.com/?utm_source=test", forType: .string)
+        bridge.captureChanges()
+        XCTAssertEqual(linkCleaned, 0)
+
+        pb.declareTypes([.string], owner: nil)
+        pb.setString("https://example.com/clean", forType: .string)
+        bridge.captureChanges()
+        XCTAssertEqual(linkCleaned, 0)
+
+        pb.declareTypes([.string], owner: nil)
+        pb.setString("https://example.com/?utm_source=test", forType: .string)
+        bridge.captureChanges()
+        XCTAssertEqual(linkCleaned, 1)
+
+        // Scrubbing runs and notifies even when onLocalImage is nil.
+        let app1: [UInt8] = [0xff, 0xe1, 0x00, 0x08] + Array("Exif\0\0".utf8)
+        let jpegWithExif = Data([0xff, 0xd8] + app1 + [0xff, 0xd9])
+        pb.declareTypes([NSPasteboard.PasteboardType("public.jpeg")], owner: nil)
+        pb.setData(jpegWithExif, forType: NSPasteboard.PasteboardType("public.jpeg"))
+        bridge.captureChanges()
+        XCTAssertEqual(imageScrubbed, 1)
+
+        // Already-clean JPEG fires no second toast.
+        bridge.captureChanges()
+        XCTAssertEqual(imageScrubbed, 1)
+    }
 }

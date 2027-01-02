@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">秘密情報を自動消去（30秒）</string>
     <string name="setting_auto_clear_secrets_desc">APIキー、秘密鍵、JWT、カード番号、機密クリップをブロックして消去</string>
     <string name="toast_secret_blocked">秘密情報をブロック — 30秒後に消去</string>
+    <string name="toast_link_cleaned">リンクの追跡パラメータを削除しました</string>
+    <string name="toast_image_scrubbed">画像のメタデータを削除しました</string>
     <string name="tile_send_clipboard">クリップボードを送信</string>
 </resources>

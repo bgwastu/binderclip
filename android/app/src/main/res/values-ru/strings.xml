@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">Автоочистка секретов (30 с)</string>
     <string name="setting_auto_clear_secrets_desc">Блокирует и очищает API-ключи, приватные ключи, JWT, карты и чувствительные данные</string>
     <string name="toast_secret_blocked">Секрет заблокирован — очистка через 30 с</string>
+    <string name="toast_link_cleaned">Отслеживание ссылки удалено</string>
+    <string name="toast_image_scrubbed">Метаданные изображения удалены</string>
     <string name="tile_send_clipboard">Отправить буфер обмена</string>
 </resources>

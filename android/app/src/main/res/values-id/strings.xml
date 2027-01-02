@@ -239,5 +239,7 @@
     <string name="setting_auto_clear_secrets">Hapus otomatis rahasia (30 dtk)</string>
     <string name="setting_auto_clear_secrets_desc">Blokir &amp; hapus kunci API, private key, JWT, kartu, dan klip sensitif</string>
     <string name="toast_secret_blocked">Rahasia diblokir — dihapus dalam 30 dtk</string>
+    <string name="toast_link_cleaned">Pelacak tautan dihapus</string>
+    <string name="toast_image_scrubbed">Metadata gambar dihapus</string>
     <string name="tile_send_clipboard">Kirim papan klip</string>
 </resources>
