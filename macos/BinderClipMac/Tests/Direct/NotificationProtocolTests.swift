@@ -104,8 +104,22 @@ final class NotificationProtocolTests: XCTestCase {
         store.trackPending(PendingNotificationRequest(
             requestId: reqID, key: "k2", packageName: "com.example.two", appName: "Two", kind: .dismiss, hasOpenAction: false
         ))
+        XCTAssertTrue(store.isPending(key: "k2"))
         store.receive(type: "notif_result", payload: ["requestId": reqID, "key": "k2", "status": "ok"])
+        XCTAssertFalse(store.isPending(key: "k2"))
         XCTAssertEqual(store.items.map(\.key), ["k1"])
+        XCTAssertEqual(store.unseenCount, 0)
+
+        let expireID = String(repeating: "e", count: 32)
+        store.trackPending(PendingNotificationRequest(
+            requestId: expireID, key: "k1", packageName: "com.example.one", appName: "One", kind: .open, hasOpenAction: true
+        ))
+        XCTAssertTrue(store.isPending(key: "k1"))
+        XCTAssertNotNil(store.expirePending(requestId: expireID))
+        XCTAssertFalse(store.isPending(key: "k1"))
+
+        store.clearAll(dropIcons: false)
+        XCTAssertTrue(store.items.isEmpty)
         XCTAssertEqual(store.unseenCount, 0)
 
         store.updateTransport(.bluetoothUnsupported)
