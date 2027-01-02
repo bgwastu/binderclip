@@ -188,3 +188,6 @@
 "settings_strip_image_metadata" = "Metadaten aus Bildern entfernen";
 "settings_auto_clear_secrets" = "Geheimnisse blockieren & nach 30 s löschen";
 "toast_secret_blocked" = "Geheimnis blockiert — wird in 30 s gelöscht";
+"toast_link_cleaned" = "Link-Tracking entfernt";
+"toast_image_scrubbed" = "Bild-Metadaten entfernt";
+"open_phone_screen" = "Handybildschirm öffnen";

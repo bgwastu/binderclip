@@ -188,3 +188,6 @@
 "settings_strip_image_metadata" = "画像のメタデータを削除";
 "settings_auto_clear_secrets" = "秘密情報をブロックし30秒後に消去";
 "toast_secret_blocked" = "秘密情報をブロック — 30秒後に消去";
+"toast_link_cleaned" = "リンクの追跡パラメータを削除しました";
+"toast_image_scrubbed" = "画像のメタデータを削除しました";
+"open_phone_screen" = "スマホの画面を開く";

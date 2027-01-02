@@ -89,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private var safariAccessNeeded = false { didSet { scheduleStateRefresh() } }
     private var automationPermissionRequired = false { didSet { scheduleStateRefresh() } }
     private let browserTabs = BrowserTabReader()
+    private let scrcpy = ScrcpyLauncher()
     let statusMenu = NSMenu()
     var isStatusMenuOpen = false
     private var menuNeedsRebuild = false
@@ -227,6 +228,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         clipboard.autoClearSecretsEnabled = AppProfile.current.defaults.bool(forKey: "auto-clear-secrets-enabled")
         clipboard.onSensitiveBlocked = {
             ToastHUD.shared.show(message: L10n.tr("toast_secret_blocked"), icon: "lock.shield")
+        }
+        clipboard.onLinkCleaned = {
+            ToastHUD.shared.show(message: L10n.tr("toast_link_cleaned"), icon: "link")
+        }
+        clipboard.onImageScrubbed = {
+            ToastHUD.shared.show(message: L10n.tr("toast_image_scrubbed"), icon: "checkmark.shield")
         }
         clipboard.setSyncActive(!peers.isEmpty || clipboard.hasLocalProtectionEnabled)
         transport.onPrepareClipboardSync = { [weak self] in self?.clipboard.captureChanges() }
@@ -581,6 +588,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 notifItem.target = self
                 notifItem.isEnabled = peer.connected
                 menu.addItem(notifItem)
+
+                if scrcpy.isAvailable {
+                    let screen = NSMenuItem(title: L10n.tr("open_phone_screen"), action: #selector(openPhoneScreen), keyEquivalent: "")
+                    screen.target = self
+                    screen.isEnabled = peer.connected
+                    menu.addItem(screen)
+                }
 
                 let tabs = NSMenuItem(title: L10n.tr("send_browser_tab") + "…", action: #selector(showBrowserTabsPanel), keyEquivalent: "")
                 tabs.target = self
@@ -967,6 +981,18 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         runAfterMenuCloses { [weak self] in
             guard let self else { return }
             self.notificationCoordinator.toggle(anchor: self.statusItem.button)
+        }
+    }
+
+    @objc private func openPhoneScreen() {
+        guard let peer = peers.first, peer.connected else { return }
+        runAfterMenuCloses { [weak self] in
+            guard let self else { return }
+            self.scrcpy.open(peerHost: peer.endpoint.host, appName: peer.name, packageName: nil) { result in
+                if !result.launched {
+                    ToastHUD.shared.show(message: L10n.tr("notif_scrcpy_failed"), icon: "exclamationmark.circle")
+                }
+            }
         }
     }
 }

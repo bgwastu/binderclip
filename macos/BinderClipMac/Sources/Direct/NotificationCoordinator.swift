@@ -1,7 +1,7 @@
 import AppKit
 import UserNotifications
 
-/// Coordinates mirrored Android notifications, panel state, icon fetches, native banners, and scrcpy handoff.
+/// Coordinates mirrored Android notifications, panel state, icon fetches, and native banners.
 final class NotificationCoordinator {
     let store = NotificationStore()
     let panel = FloatingPanelController<NotificationShadeView>(
@@ -10,7 +10,6 @@ final class NotificationCoordinator {
         minHeight: 168,
         maxHeight: 560
     )
-    private let scrcpy = ScrcpyLauncher()
     private let transport: WebSocketServer
     private let currentPeer: () -> Peer?
     private let isSleeping: () -> Bool
@@ -53,10 +52,7 @@ final class NotificationCoordinator {
             guard let self else { return }
             self.refreshIfVisible()
             self.onStateChanged()
-            if pending.kind == .open {
-                let fallbackPkg = status == "ok" ? nil : pending.packageName
-                self.launchScrcpyIfAvailable(appName: pending.appName ?? "", fallbackPackage: fallbackPkg)
-            } else if status != "ok" {
+            if pending.kind != .open && status != "ok" {
                 ToastHUD.shared.show(message: L10n.tr("notif_action_failed"), icon: "exclamationmark.circle")
             }
         }
@@ -166,11 +162,7 @@ final class NotificationCoordinator {
     }
 
     private func openOnPhone(_ item: SyncedNotification) {
-        guard let peer = currentPeer(), peer.connected, transport.peerTransportType(peer.id) != .bluetooth else { return }
-        if !item.hasOpenAction {
-            launchScrcpyIfAvailable(appName: item.appName, fallbackPackage: item.packageName)
-            return
-        }
+        guard let peer = currentPeer(), peer.connected, transport.peerTransportType(peer.id) != .bluetooth, item.hasOpenAction else { return }
         let requestID = NotificationLimits.newRequestID()
         let pending = PendingNotificationRequest(
             requestId: requestID,
@@ -180,9 +172,7 @@ final class NotificationCoordinator {
             kind: .open,
             hasOpenAction: true
         )
-        sendTracked(["type": "notif_open", "key": item.key, "requestId": requestID], pending: pending) { [weak self] in
-            self?.launchScrcpyIfAvailable(appName: item.appName, fallbackPackage: item.packageName)
-        }
+        sendTracked(["type": "notif_open", "key": item.key, "requestId": requestID], pending: pending)
     }
 
     private func triggerAction(_ item: SyncedNotification, action: SyncedNotificationAction, replyText: String?) {
@@ -234,16 +224,6 @@ final class NotificationCoordinator {
             hasOpenAction: false
         )
         sendTracked(["type": "notif_dismiss_all", "keys": keys, "requestId": requestID], pending: pending)
-    }
-
-    private func launchScrcpyIfAvailable(appName: String, fallbackPackage: String?) {
-        guard scrcpy.isAvailable else { return }
-        let host = currentPeer()?.endpoint.host
-        scrcpy.open(peerHost: host, appName: appName, packageName: fallbackPackage) { result in
-            if !result.launched {
-                ToastHUD.shared.show(message: L10n.tr("notif_scrcpy_failed"), icon: "exclamationmark.circle")
-            }
-        }
     }
 
     private func postNativeBanner(_ item: SyncedNotification) {

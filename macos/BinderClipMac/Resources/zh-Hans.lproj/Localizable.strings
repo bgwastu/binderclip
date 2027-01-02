@@ -188,3 +188,6 @@
 "settings_strip_image_metadata" = "移除图片元数据";
 "settings_auto_clear_secrets" = "拦截并在 30 秒后清除密钥";
 "toast_secret_blocked" = "已拦截敏感内容 — 30 秒后清除";
+"toast_link_cleaned" = "已移除链接追踪参数";
+"toast_image_scrubbed" = "已移除图片元数据";
+"open_phone_screen" = "打开手机屏幕";

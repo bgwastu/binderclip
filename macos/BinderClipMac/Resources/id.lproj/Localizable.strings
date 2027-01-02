@@ -188,3 +188,6 @@
 "settings_strip_image_metadata" = "Hapus metadata dari gambar";
 "settings_auto_clear_secrets" = "Blokir & hapus rahasia setelah 30 dtk";
 "toast_secret_blocked" = "Rahasia diblokir — dihapus dalam 30 dtk";
+"toast_link_cleaned" = "Pelacak tautan dihapus";
+"toast_image_scrubbed" = "Metadata gambar dihapus";
+"open_phone_screen" = "Buka Layar Ponsel";

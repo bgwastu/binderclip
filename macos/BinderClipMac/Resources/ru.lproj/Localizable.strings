@@ -188,3 +188,6 @@
 "settings_strip_image_metadata" = "Удалять метаданные из изображений";
 "settings_auto_clear_secrets" = "Блокировать и очищать секреты через 30 с";
 "toast_secret_blocked" = "Секрет заблокирован — очистка через 30 с";
+"toast_link_cleaned" = "Отслеживание ссылки удалено";
+"toast_image_scrubbed" = "Метаданные изображения удалены";
+"open_phone_screen" = "Открыть экран телефона";

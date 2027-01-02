@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// Launches the user's installed `scrcpy` binary without invoking a shell or bundling adb.
@@ -10,6 +11,7 @@ final class ScrcpyLauncher {
     private let queue = DispatchQueue(label: "net.wastu.binderclip.scrcpy", qos: .userInitiated)
     private let fileManager: FileManager
     private let defaults: UserDefaults
+    private var activeProcess: Process?
 
     init(fileManager: FileManager = .default, defaults: UserDefaults = AppProfile.current.defaults) {
         self.fileManager = fileManager
@@ -60,6 +62,10 @@ final class ScrcpyLauncher {
     }
 
     private func launchSync(peerHost: String?, appName: String, packageName: String?) -> LaunchResult {
+        if let existing = activeProcess, existing.isRunning {
+            activate(pid: existing.processIdentifier)
+            return LaunchResult(launched: true, reason: nil)
+        }
         guard let scrcpyPath = resolveBinary(named: "scrcpy", overrideKey: "scrcpy-path") else {
             return LaunchResult(launched: false, reason: "scrcpy_missing")
         }
@@ -90,11 +96,49 @@ final class ScrcpyLauncher {
 
         do {
             try process.run()
+            activeProcess = process
+            process.terminationHandler = { [weak self, weak process] _ in
+                self?.queue.async {
+                    if self?.activeProcess === process { self?.activeProcess = nil }
+                }
+            }
+            focusWhenWindowAppears(process: process)
             DiagnosticLog.shared.info("Launched scrcpy")
             return LaunchResult(launched: true, reason: nil)
         } catch {
             DiagnosticLog.shared.warning("Failed to launch scrcpy")
             return LaunchResult(launched: false, reason: "launch_failed")
+        }
+    }
+
+    private func focusWhenWindowAppears(process: Process) {
+        let pid = process.processIdentifier
+        let deadline = Date().addingTimeInterval(10)
+        func poll() {
+            guard process.isRunning, Date() < deadline else { return }
+            if hasOnScreenWindow(pid: pid) {
+                activate(pid: pid)
+                return
+            }
+            queue.asyncAfter(deadline: .now() + 0.15) { poll() }
+        }
+        queue.asyncAfter(deadline: .now() + 0.25) { poll() }
+    }
+
+    private func hasOnScreenWindow(pid: pid_t) -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
+            return false
+        }
+        return list.contains { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid }
+    }
+
+    private func activate(pid: pid_t) {
+        DispatchQueue.main.async {
+            guard let app = NSRunningApplication(processIdentifier: pid) else { return }
+            if #available(macOS 14.0, *) {
+                NSApp.yieldActivation(to: app)
+            }
+            app.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
         }
     }
 
