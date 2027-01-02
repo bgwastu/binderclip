@@ -29,14 +29,17 @@ final class StatusItemIconView: NSImageView {
         unreadDot.removeFromSuperlayer()
         guard visible else { return }
         wantsLayer = true
-        let diameter: CGFloat = 6
-        unreadDot.path = CGPath(
-            ellipseIn: CGRect(x: bounds.maxX - diameter, y: bounds.maxY - diameter, width: diameter, height: diameter),
-            transform: nil
+        layer?.masksToBounds = false
+        let diameter: CGFloat = 7.5
+        let rect = CGRect(
+            x: bounds.maxX - diameter,
+            y: bounds.maxY - diameter,
+            width: diameter,
+            height: diameter
         )
+        unreadDot.path = CGPath(ellipseIn: rect, transform: nil)
         unreadDot.fillColor = NSColor.controlAccentColor.cgColor
-        unreadDot.strokeColor = NSColor.windowBackgroundColor.cgColor
-        unreadDot.lineWidth = 1
+        unreadDot.strokeColor = nil
         layer?.addSublayer(unreadDot)
     }
 

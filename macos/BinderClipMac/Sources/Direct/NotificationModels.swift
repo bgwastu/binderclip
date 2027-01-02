@@ -276,14 +276,34 @@ final class NotificationStore: ObservableObject {
 
     let icons = NotificationIconCache()
     private var pendingRequests: [String: PendingNotificationRequest] = [:]
+    private var seenSignatures: [String: Int64] = [:]
 
     var onRequestIcons: (([String]) -> Void)?
     var onActionResult: ((PendingNotificationRequest, String) -> Void)?
     var onNotificationPosted: ((SyncedNotification) -> Void)?
 
-    var unreadCount: Int {
+    var totalCount: Int {
         if case .connected(_, true, true) = transportState { return items.count }
         return 0
+    }
+
+    var unseenCount: Int {
+        guard case .connected(_, true, true) = transportState else { return 0 }
+        return items.reduce(0) { count, item in
+            let seenTime = seenSignatures[item.key]
+            return count + ((seenTime == nil || item.postTime > seenTime!) ? 1 : 0)
+        }
+    }
+
+    func markAllSeen() {
+        var changed = false
+        for item in items {
+            if seenSignatures[item.key] != item.postTime {
+                seenSignatures[item.key] = item.postTime
+                changed = true
+            }
+        }
+        if changed { objectWillChange.send() }
     }
 
     func updateTransport(_ state: NotificationTransportState) {
@@ -291,10 +311,11 @@ final class NotificationStore: ObservableObject {
         transportState = state
         switch state {
         case .disconnected, .bluetoothUnsupported:
-            if !items.isEmpty || !pendingRequests.isEmpty {
+            if !items.isEmpty || !pendingRequests.isEmpty || !seenSignatures.isEmpty {
                 items = []
                 pendingRequests.removeAll()
                 pendingKeys.removeAll()
+                seenSignatures.removeAll()
                 focusedKey = nil
                 icons.clearInFlight()
             }
@@ -303,6 +324,7 @@ final class NotificationStore: ObservableObject {
                 items = []
                 pendingRequests.removeAll()
                 pendingKeys.removeAll()
+                seenSignatures.removeAll()
             }
         }
         if changed { iconRevision &+= 1 }
@@ -312,6 +334,7 @@ final class NotificationStore: ObservableObject {
         items = []
         pendingRequests.removeAll()
         pendingKeys.removeAll()
+        seenSignatures.removeAll()
         focusedKey = nil
         if dropIcons { icons.clear() } else { icons.clearInFlight() }
     }
@@ -329,6 +352,7 @@ final class NotificationStore: ObservableObject {
                 .compactMap(SyncedNotification.parse)
                 .sorted { $0.postTime > $1.postTime }
             items = deduplicated(parsed)
+            pruneSeen()
             if case .connected = transportState {
                 // Keep explicit state when already known.
             } else {
@@ -351,6 +375,7 @@ final class NotificationStore: ObservableObject {
             guard let key = payload["key"] as? String, !key.isEmpty else { return }
             items.removeAll { $0.key == key }
             pendingKeys.remove(key)
+            seenSignatures.removeValue(forKey: key)
             if focusedKey == key { focusedKey = nil }
 
         case "notif_clear":
@@ -371,10 +396,12 @@ final class NotificationStore: ObservableObject {
                 pendingKeys.remove(key)
                 if status == "ok", pending.kind == .dismiss {
                     items.removeAll { $0.key == key }
+                    seenSignatures.removeValue(forKey: key)
                 }
             } else if status == "ok", pending.kind == .dismissAll {
                 items.removeAll { $0.canDismiss }
                 pendingKeys.removeAll()
+                pruneSeen()
             }
             onActionResult?(pending, status)
 
@@ -397,6 +424,11 @@ final class NotificationStore: ObservableObject {
     private func deduplicated(_ list: [SyncedNotification]) -> [SyncedNotification] {
         var seen = Set<String>()
         return list.filter { seen.insert($0.key).inserted }
+    }
+
+    private func pruneSeen() {
+        let activeKeys = Set(items.map(\.key))
+        seenSignatures = seenSignatures.filter { activeKeys.contains($0.key) }
     }
 
     private func requestMissingIcons(for list: [SyncedNotification]) {

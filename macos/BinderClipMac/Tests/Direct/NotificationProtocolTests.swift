@@ -80,7 +80,24 @@ final class NotificationProtocolTests: XCTestCase {
             ]
         ])
         XCTAssertEqual(store.items.map(\.key), ["k2", "k1"])
-        XCTAssertEqual(store.unreadCount, 2)
+        XCTAssertEqual(store.totalCount, 2)
+        XCTAssertEqual(store.unseenCount, 2)
+        store.markAllSeen()
+        XCTAssertEqual(store.unseenCount, 0)
+        // Updating postTime marks that notification unseen again.
+        store.receive(type: "notif_upsert", payload: [
+            "item": [
+                "key": "k2",
+                "packageName": "com.example.two",
+                "appName": "Two",
+                "iconHash": "bbbbbbbbbbbbbbbb",
+                "postTime": 300,
+                "title": "Second",
+                "text": "New message",
+                "canDismiss": true,
+            ]
+        ])
+        XCTAssertEqual(store.unseenCount, 1)
         XCTAssertEqual(requestedHashes, [["bbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaa"]])
 
         let reqID = String(repeating: "f", count: 32)
@@ -89,10 +106,11 @@ final class NotificationProtocolTests: XCTestCase {
         ))
         store.receive(type: "notif_result", payload: ["requestId": reqID, "key": "k2", "status": "ok"])
         XCTAssertEqual(store.items.map(\.key), ["k1"])
+        XCTAssertEqual(store.unseenCount, 0)
 
         store.updateTransport(.bluetoothUnsupported)
         XCTAssertTrue(store.items.isEmpty)
-        XCTAssertEqual(store.unreadCount, 0)
+        XCTAssertEqual(store.unseenCount, 0)
     }
 
     func testIconCacheEvictsOldest() {

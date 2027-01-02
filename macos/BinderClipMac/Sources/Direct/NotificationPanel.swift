@@ -6,7 +6,7 @@ private final class NonActivatingNotificationPanel: NSPanel {
 
     init() {
         super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 380, height: 320),
+            contentRect: NSRect(x: 0, y: 0, width: 344, height: 300),
             styleMask: [.nonactivatingPanel, .borderless],
             backing: .buffered,
             defer: false
@@ -74,10 +74,10 @@ final class NotificationPanelController {
             visual.blendingMode = .behindWindow
             visual.state = .active
             visual.wantsLayer = true
-            visual.layer?.cornerRadius = 18
+            visual.layer?.cornerRadius = 16
             visual.layer?.masksToBounds = true
             visual.layer?.borderWidth = 0.5
-            visual.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
+            visual.layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.45).cgColor
 
             host = NSHostingView(rootView: view)
             host.translatesAutoresizingMaskIntoConstraints = false
@@ -116,8 +116,8 @@ final class NotificationPanelController {
     ) {
         hosting.layoutSubtreeIfNeeded()
         let fitted = hosting.fittingSize
-        let width: CGFloat = 380
-        let height = min(max(fitted.height, 190), 580)
+        let width: CGFloat = 344
+        let height = min(max(fitted.height, 168), 560)
 
         if keepCurrentOrigin, let screen = panel.screen ?? NSScreen.main ?? NSScreen.screens.first {
             let visible = screen.visibleFrame

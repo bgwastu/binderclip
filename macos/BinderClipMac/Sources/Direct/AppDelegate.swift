@@ -485,7 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let disabled = !hasConnectedPeers
         button.appearsDisabled = disabled
         statusIconView.resetToIdle(disabled: disabled)
-        statusIconView.setUnreadDot(hasConnectedPeers && notifications.unreadCount > 0)
+        statusIconView.setUnreadDot(hasConnectedPeers && notifications.unseenCount > 0)
         if hasConnectedPeers {
             button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_connected"))"
         } else if peers.isEmpty {
@@ -646,7 +646,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                         menu.addItem(entry)
                     }
                 }
-                let count = notifications.unreadCount
+                let count = notifications.unseenCount
                 let notifTitle = count > 0 ? L10n.tr("notif_menu_count", count) : L10n.tr("notif_menu_title")
                 let notifItem = NSMenuItem(title: notifTitle, action: #selector(toggleNotificationPanel), keyEquivalent: "")
                 notifItem.target = self
@@ -786,8 +786,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                     menu.removeAllItems()
                     for page in pages {
                         guard let address = page["url"], let url = URL(string: address) else { continue }
-                        let title = page["title"].flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? address
+                        let rawTitle = page["title"].flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? address
+                        let title = rawTitle.count > 48 ? String(rawTitle.prefix(47)) + "…" : rawTitle
                         let item = NSMenuItem(title: title, action: #selector(self.sendBrowserTabToTarget(_:)), keyEquivalent: "")
+                        item.toolTip = [rawTitle, url.host].compactMap { $0 }.joined(separator: "\n")
                         item.target = self
                         item.representedObject = BrowserTabTarget(url: url, peerId: peer)
                         if let data = icons[address], let image = NSImage(data: data) {
@@ -1025,6 +1027,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                 guard let self else { return }
                 self.notifications.focusedKey = key
                 self.notificationPanel.show(anchor: self.statusItem.button, view: self.makeNotificationShadeView())
+                self.notifications.markAllSeen()
+                self.scheduleStateRefresh()
             }
         }
         completionHandler()
@@ -1039,6 +1043,9 @@ private extension AppDelegate {
         }
         notifications.onNotificationPosted = { [weak self] item in
             guard let self else { return }
+            if self.notificationPanel.isVisible {
+                self.notifications.markAllSeen()
+            }
             self.scheduleStateRefresh()
             self.refreshNotificationPanelIfVisible()
             if self.notificationBannersEnabled && !self.notificationPanel.isVisible && !self.waitingForUserWake {
@@ -1059,6 +1066,9 @@ private extension AppDelegate {
         transport.onNotificationFrame = { [weak self] peer, type, payload in
             guard let self, !self.waitingForUserWake, self.peers.first?.id == peer else { return }
             self.notifications.receive(type: type, payload: payload)
+            if self.notificationPanel.isVisible {
+                self.notifications.markAllSeen()
+            }
             self.scheduleStateRefresh()
             self.refreshNotificationPanelIfVisible()
         }
@@ -1092,7 +1102,13 @@ private extension AppDelegate {
         runAfterMenuCloses { [weak self] in
             guard let self else { return }
             self.updateNotificationTransport()
+            let opening = !self.notificationPanel.isVisible
             self.notificationPanel.toggle(anchor: self.statusItem.button, view: self.makeNotificationShadeView())
+            if opening {
+                self.notifications.markAllSeen()
+                self.scheduleStateRefresh()
+                self.refreshNotificationPanelIfVisible()
+            }
         }
     }
 
