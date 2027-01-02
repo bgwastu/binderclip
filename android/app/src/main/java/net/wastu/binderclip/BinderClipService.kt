@@ -111,11 +111,6 @@ class BinderClipService : Service() {
         const val EXTRA_TARGET_DEVICE_ID = "target_device_id"
         const val EXTRA_DEVICE_NAME = "device_name"
         const val EXTRA_URI = "uri"
-        private const val CHANNEL = "binderclip_sync"
-        private const val ALERT_CHANNEL = "binderclip_attention"
-        private const val URL_CHANNEL = "binderclip_urls"
-        private const val NOTIFICATION_ID = 101
-        private const val CAPTURE_PAUSED_NOTIFICATION_ID = 104
         /** After boot, Shizuku can take a while to start (e.g. waiting for trusted Wi-Fi). */
         private const val SHIZUKU_GRACE_MS = 120_000L
         private const val SHIZUKU_REBIND_MS = 5_000L
@@ -146,8 +141,8 @@ class BinderClipService : Service() {
     private lateinit var clipboard: AppClipboard
     private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
     @Volatile private var stopping = false
-    private lateinit var nsdManager: NsdManager
-    private var nsdDiscoveryListener: NsdManager.DiscoveryListener? = null
+    private lateinit var discovery: NetworkDiscovery
+    private val serviceNotifications by lazy { ServiceNotifications(this) }
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val reconnectExecutor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
@@ -156,7 +151,6 @@ class BinderClipService : Service() {
     private var bluetoothLink: BluetoothLink? = null
     private var bluetoothEvaluator: ScheduledFuture<*>? = null
     @Volatile private var networkAvailable = false
-    private var lastBtEnablePromptMs = 0L
     /** Epoch ms when the WebSocket first became connected on top of an active Bluetooth session. */
     private var wsStableSinceMs = 0L
     /** True while a Bluetooth session is live, so the WS probe only runs once per BT session. */
@@ -371,7 +365,12 @@ class BinderClipService : Service() {
         clipboardOrdering = ClipboardOrdering(store.deviceId, uptime = android.os.SystemClock::elapsedRealtime,
             bootId = bootId, checkpoint = store.clipboardCheckpoint())
         ImageClipboard.clearStale(this)
-        nsdManager = getSystemService(Context.NSD_SERVICE) as NsdManager
+        discovery = NetworkDiscovery(
+            nsdManager = getSystemService(Context.NSD_SERVICE) as NsdManager,
+            mainExecutor = mainExecutor,
+            runServiceWork = ::runServiceWork,
+            onResolved = ::handleResolvedMac,
+        )
 
         createChannel()
         enterForeground()
@@ -1264,28 +1263,13 @@ class BinderClipService : Service() {
         if (!shizukuCapturePaused()) {
             shizukuPausedNotice?.cancel(false)
             shizukuPausedNotice = null
-            manager.cancel(CAPTURE_PAUSED_NOTIFICATION_ID)
+            serviceNotifications.cancelShizukuPaused()
             return
         }
         if (shizukuPausedNotice != null) return
         shizukuPausedNotice = reconnectExecutor.schedule({
-            runServiceWork { if (shizukuCapturePaused()) notifyShizukuPaused() }
+            runServiceWork { if (shizukuCapturePaused()) serviceNotifications.notifyShizukuPaused() }
         }, SHIZUKU_GRACE_MS, TimeUnit.MILLISECONDS)
-    }
-
-    private fun notifyShizukuPaused() {
-        val target = ShizukuAccess.launchIntent(this)?.takeIf { ShizukuAccess.status.value == ShizukuStatus.NotRunning }
-            ?: Intent(this, MainActivity::class.java)
-        val open = PendingIntent.getActivity(this, CAPTURE_PAUSED_NOTIFICATION_ID, target,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(this, ALERT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentTitle(getString(R.string.capture_paused_title))
-            .setContentText(getString(R.string.capture_paused_desc))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(CAPTURE_PAUSED_NOTIFICATION_ID, notification)
     }
 
     /** Shizuku reads the system clipboard even while BinderClip is in the background; it never writes it. */
@@ -1411,170 +1395,28 @@ class BinderClipService : Service() {
     // MARK: - Notifications
 
     private fun enterForeground() {
-        val notification = notification()
+        val notification = serviceNotifications.ongoingNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(ServiceNotifications.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(ServiceNotifications.NOTIFICATION_ID, notification)
         }
     }
 
-    private fun createChannel() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val syncChannel = NotificationChannel(CHANNEL, getString(R.string.channel_clipboard_sync), NotificationManager.IMPORTANCE_LOW).apply {
-            description = getString(R.string.channel_clipboard_sync_desc)
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(syncChannel)
+    private fun createChannel() = serviceNotifications.createChannels()
 
-        // The user can hide the ongoing service without silencing actionable alerts.
-        val alerts = NotificationChannel(ALERT_CHANNEL, getString(R.string.channel_attention), NotificationManager.IMPORTANCE_LOW).apply {
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(alerts)
+    private fun notifyOpenUrl(url: String) = serviceNotifications.notifyOpenUrl(url)
 
-        val urlChannel = NotificationChannel(URL_CHANNEL, getString(R.string.channel_browser_links), NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = getString(R.string.channel_browser_links_desc)
-        }
-        manager.createNotificationChannel(urlChannel)
-        manager.deleteNotificationChannel("binderclip_files")
-    }
+    private fun stopNsdDiscovery() = discovery.stop()
 
-    private fun notification(): android.app.Notification {
-        val pending = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val builder = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentIntent(pending)
-            .setOngoing(true)
-            .setContentTitle(AppProfile.current.displayName)
-            .setSilent(true)
-            .setOnlyAlertOnce(true)
-            .setShowWhen(false)
-        return builder.build()
-    }
-
-    private fun notifyOpenUrl(url: String) {
-        val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        val openPending = PendingIntent.getActivity(
-            this,
-            url.hashCode(),
-            viewIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val notif = NotificationCompat.Builder(this, URL_CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentTitle(getString(R.string.notif_open_link))
-            .setContentText(url)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(url))
-            .setContentIntent(openPending)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            // The URL is clipboard content: keep it off the lock screen.
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(
-                NotificationCompat.Builder(this, URL_CHANNEL)
-                    .setSmallIcon(R.drawable.ic_binder_clip)
-                    .setContentTitle(getString(R.string.notif_open_link))
-                    .build()
-            )
-            .build()
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(103, notif)
-    }
-
-    // MARK: - mDNS Discovery
-
-    private fun nsdLog(message: String) {
-        Log.i("BinderClipNSD", message)
-        DiagnosticLog.info(message)
-    }
-
-    private fun startNsdDiscovery() {
-        stopNsdDiscovery()
-        val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(regType: String) {}
-            override fun onServiceFound(service: NsdServiceInfo) {
-                if (service.serviceType.trimEnd('.') != AppProfile.current.bonjourType) return
-                runCatching {
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        val infoCallback = object : NsdManager.ServiceInfoCallback {
-                            override fun onServiceUpdated(info: NsdServiceInfo) {
-                                runCatching { nsdManager.unregisterServiceInfoCallback(this) }
-                                runServiceWork { handleResolvedMac(info) }
-                            }
-                            override fun onServiceLost() {}
-                            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {}
-                            override fun onServiceInfoCallbackUnregistered() {}
-                        }
-                        nsdManager.registerServiceInfoCallback(service, mainExecutor, infoCallback)
-                    } else {
-                        val resolveListener = object : NsdManager.ResolveListener {
-                            override fun onResolveFailed(serviceInfo: NsdServiceInfo?, errorCode: Int) {}
-                            override fun onServiceResolved(info: NsdServiceInfo) {
-                                runServiceWork { handleResolvedMac(info) }
-                            }
-                        }
-                        @Suppress("DEPRECATION")
-                        nsdManager.resolveService(service, resolveListener)
-                    }
-                }
-            }
-            override fun onServiceLost(service: NsdServiceInfo) {}
-            override fun onDiscoveryStopped(serviceType: String) {}
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                DiagnosticLog.info("NSD discovery failed to start (error $errorCode)")
-                runServiceWork { nsdDiscoveryListener = null }
-            }
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                runServiceWork { nsdDiscoveryListener = null }
-            }
-        }
-        nsdDiscoveryListener = listener
-        runCatching { nsdManager.discoverServices(AppProfile.current.bonjourType + ".", NsdManager.PROTOCOL_DNS_SD, listener) }
-            .onSuccess { nsdLog("NSD discovery started") }
-    }
-
-    private fun stopNsdDiscovery() {
-        nsdDiscoveryListener?.let {
-            runCatching { nsdManager.stopServiceDiscovery(it) }
-            nsdDiscoveryListener = null
-        }
-    }
-
-    /** Discovery is only useful while disconnected; pause it while connected to save battery. */
-    private fun refreshNsdDiscovery() {
-        if (store.groupKey == null || client.isConnected()) {
-            if (nsdDiscoveryListener != null) nsdLog("NSD paused (paired and connected)")
-            stopNsdDiscovery()
-        } else if (nsdDiscoveryListener == null) {
-            startNsdDiscovery()
-        }
-    }
-
-    /** Bare "host:port" candidates must stay IPv4 (see parseEndpoint); loopback is never advertised. */
-    private fun resolvedIPv4(info: NsdServiceInfo): String? {
-        val hosts = if (Build.VERSION.SDK_INT >= 34) {
-            info.hostAddresses.mapNotNull { it.hostAddress }
-        } else {
-            @Suppress("DEPRECATION")
-            listOfNotNull(info.host?.hostAddress)
-        }
-        return hosts.firstOrNull { it.contains('.') && !it.startsWith("127.") }
-    }
+    private fun refreshNsdDiscovery() = discovery.refresh(store.groupKey != null, client.isConnected())
 
     private fun handleResolvedMac(info: NsdServiceInfo) {
         if (store.groupKey == null) return
-        val host = resolvedIPv4(info) ?: return
+        val host = NetworkDiscovery.resolvedIPv4(info) ?: return
         val advertisedId = SyncProtocol.nsdTxt(info.attributes, SyncProtocol.MDNS_TXT_ID)
         if (!SyncProtocol.shouldAcceptDiscoveredMac(store.peer?.deviceId, advertisedId)) {
-            nsdLog("Ignoring BinderClip Mac at $host (device id mismatch)")
+            discovery.log("Ignoring BinderClip Mac at $host (device id mismatch)")
             return
         }
         val endpoint = "$host:${info.port}"
@@ -1582,7 +1424,7 @@ class BinderClipService : Service() {
         val merged = SyncProtocol.mergeAdvertisedEndpoints(store.peerCandidates, listOf(endpoint))
         if (merged != store.peerCandidates) {
             store.peerCandidates = merged
-            nsdLog("Discovered paired Mac at $endpoint")
+            discovery.log("Discovered paired Mac at $endpoint")
         }
         if (!client.isConnected() && bluetoothLink?.isConnected() != true) {
             // Only a *new* endpoint warrants resetting the backoff; repeated re-discoveries of an
@@ -1676,21 +1518,7 @@ class BinderClipService : Service() {
         }
     }
 
-    private fun promptBtEnable() {
-        val now = System.currentTimeMillis()
-        if (now - lastBtEnablePromptMs < 10 * 60_000L) return
-        lastBtEnablePromptMs = now
-        val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
-        val pending = PendingIntent.getActivity(this, 104, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notif = NotificationCompat.Builder(this, ALERT_CHANNEL)
-            .setSmallIcon(R.drawable.ic_binder_clip)
-            .setContentTitle(getString(R.string.notif_bluetooth_fallback_title))
-            .setContentText(getString(R.string.notif_bluetooth_fallback_desc))
-            .setContentIntent(pending)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(105, notif)
-    }
+    private fun promptBtEnable() = serviceNotifications.promptBtEnable()
 
     // MARK: - Network Monitor
 
