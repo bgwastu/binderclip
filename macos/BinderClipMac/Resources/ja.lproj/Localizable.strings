@@ -179,3 +179,7 @@
 "notif_send_reply" = "返信を送信";
 "notif_action_failed" = "通知アクションを完了できませんでした。";
 "notif_scrcpy_failed" = "scrcpy を起動できませんでした。ADB 接続を確認してください。";
+"tabs_refresh" = "タブを更新";
+"tabs_search_placeholder" = "タブを検索…";
+"settings_debug_section" = "デバッグ";
+"settings_version_label" = "バージョン";

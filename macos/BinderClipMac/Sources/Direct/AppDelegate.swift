@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     private let transport = WebSocketServer()
     private let notifications = NotificationStore()
     private let notificationPanel = NotificationPanelController()
+    private let browserTabsPanel = BrowserTabsPanelController()
+    private let settingsWindow = SettingsWindowController()
     private let scrcpy = ScrcpyLauncher()
     private var notificationBannersEnabled: Bool {
         get { AppProfile.current.defaults.bool(forKey: "notification-banners-enabled") }
@@ -262,6 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             self.clipboard.stop()
             self.transport.setSystemSleeping(true)
             self.notificationPanel.hide()
+            self.browserTabsPanel.hide()
             self.notifications.clearAll(dropIcons: false)
             self.statusIconView.setUnreadDot(false)
             self.statusIconView.resetToIdle(disabled: true)
@@ -643,64 +646,122 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                 if let submenu = device.submenu {
                     for entry in submenu.items where entry.action == #selector(sendClipboardToPeer(_:)) {
                         submenu.removeItem(entry)
-                        menu.addItem(entry)
                     }
                 }
+                menu.addItem(.separator())
+                let sendClip = NSMenuItem(title: L10n.tr("send_clipboard"), action: #selector(sendClipboardToPeer(_:)), keyEquivalent: "")
+                sendClip.target = self
+                sendClip.representedObject = peer.id
+                sendClip.isEnabled = peer.connected
+                menu.addItem(sendClip)
+
                 let count = notifications.unseenCount
                 let notifTitle = count > 0 ? L10n.tr("notif_menu_count", count) : L10n.tr("notif_menu_title")
                 let notifItem = NSMenuItem(title: notifTitle, action: #selector(toggleNotificationPanel), keyEquivalent: "")
                 notifItem.target = self
                 notifItem.isEnabled = peer.connected
                 menu.addItem(notifItem)
-                let tabs = NSMenuItem(title: L10n.tr("send_browser_tab"), action: nil, keyEquivalent: "")
-                let choices = NSMenu()
-                choices.autoenablesItems = false
-                tabs.submenu = choices
+
+                let tabs = NSMenuItem(title: L10n.tr("send_browser_tab") + "…", action: #selector(showBrowserTabsPanel), keyEquivalent: "")
+                tabs.target = self
                 tabs.isEnabled = peer.connected
                 menu.addItem(tabs)
-                if peer.connected && isStatusMenuOpen { populateBrowserTabs(choices, peer: peer.id) }
             }
         }
 
+        if sendingBatch != nil || failedBatch != nil || pendingClipboard != nil || !pendingSharedTexts.isEmpty {
+            menu.addItem(.separator())
+            if sendingBatch != nil { _ = command("cancel_batch", #selector(cancelBatch), in: menu) }
+            if failedBatch != nil { _ = command("retry_batch", #selector(retryBatch), in: menu) }
+            if pendingClipboard != nil { _ = command("clipboard_copy_received", #selector(copyReceivedClipboard), in: menu) }
+            if !pendingSharedTexts.isEmpty { _ = command("clipboard_copy_shared", #selector(copySharedText), in: menu) }
+        }
+
         menu.addItem(.separator())
-        if sendingBatch != nil {
-            _ = command("cancel_batch", #selector(cancelBatch), in: menu)
-        }
-        if failedBatch != nil {
-            _ = command("retry_batch", #selector(retryBatch), in: menu)
-        }
-        if pendingClipboard != nil { _ = command("clipboard_copy_received", #selector(copyReceivedClipboard), in: menu) }
-        if !pendingSharedTexts.isEmpty { _ = command("clipboard_copy_shared", #selector(copySharedText), in: menu) }
-
-        let settings = NSMenu()
-        settings.autoenablesItems = false
-        command("allow_devices_to_open_tabs", #selector(togglePairedDevicesOpenTabs), in: settings).state = allowPairedDevicesToOpenTabs ? .on : .off
-        if safariAccessNeeded || browserTabs.useSafariAccessibility {
-            command("allow_safari_accessibility", #selector(toggleSafariAccessibility), in: settings).state = browserTabs.useSafariAccessibility ? .on : .off
-        }
-        if !AppProfile.current.isDebug {
-            command("launch_at_login", #selector(toggleLaunchAtLogin), in: settings).state = SMAppService.mainApp.status == .enabled ? .on : .off
-        }
-
-        let about = NSMenu()
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        about.addItem(NSMenuItem(title: AppProfile.current.displayName + " " + version, action: nil, keyEquivalent: ""))
-        _ = command("diagnostic_logs", #selector(showLogs), in: about, shortcut: "l")
-        if AppProfile.current.isDebug {
-            _ = command("debug_clip_menu", #selector(showDebugClipboard), in: settings, shortcut: "d")
-            command("debug_bt_menu", #selector(toggleDebugBluetooth), in: settings).state = transport.isBluetoothEnabled ? .on : .off
-        } else {
-            _ = command("check_for_updates", #selector(checkForUpdates), in: about)
-        }
-
-        let item = NSMenuItem(title: L10n.tr("menu_settings"), action: nil, keyEquivalent: "")
-        item.submenu = settings
-        menu.addItem(item)
-        let info = NSMenuItem(title: L10n.tr("about_app"), action: nil, keyEquivalent: "")
-        info.submenu = about
-        menu.addItem(info)
-        menu.addItem(.separator())
+        _ = command("menu_settings", #selector(showSettingsWindow), in: menu, shortcut: ",", suffix: "…")
         menu.addItem(NSMenuItem(title: L10n.tr("quit_binderclip"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        syncSettingsModel()
+    }
+
+    private func syncSettingsModel() {
+        let model = settingsWindow.model
+        model.allowPhoneTabs = allowPairedDevicesToOpenTabs
+        model.showSafariAccessibility = safariAccessNeeded || browserTabs.useSafariAccessibility
+        model.useSafariAccessibility = browserTabs.useSafariAccessibility
+        model.launchAtLogin = !AppProfile.current.isDebug && SMAppService.mainApp.status == .enabled
+        model.debugBluetoothEnabled = transport.isBluetoothEnabled
+    }
+
+    @objc private func showSettingsWindow() {
+        runAfterMenuCloses { [weak self] in
+            guard let self else { return }
+            self.syncSettingsModel()
+            self.settingsWindow.show(callbacks: SettingsWindowCallbacks(
+                onToggleAllowPhoneTabs: { [weak self] _ in
+                    self?.togglePairedDevicesOpenTabs()
+                    self?.syncSettingsModel()
+                },
+                onToggleSafariAccessibility: { [weak self] _ in
+                    self?.toggleSafariAccessibility()
+                    self?.syncSettingsModel()
+                },
+                onToggleLaunchAtLogin: { [weak self] _ in
+                    self?.toggleLaunchAtLogin()
+                    self?.syncSettingsModel()
+                },
+                onOpenLogs: { [weak self] in self?.showLogs() },
+                onCheckUpdates: { [weak self] in self?.checkForUpdates() },
+                onShowDebugClipboard: { [weak self] in self?.showDebugClipboard() },
+                onToggleDebugBluetooth: { [weak self] _ in
+                    self?.toggleDebugBluetooth()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self?.syncSettingsModel() }
+                }
+            ))
+        }
+    }
+
+    @objc private func showBrowserTabsPanel() {
+        runAfterMenuCloses { [weak self] in
+            guard let self, let peer = self.peers.first, peer.connected else { return }
+            self.notificationPanel.hide()
+            self.browserTabsPanel.show(
+                anchor: self.statusItem.button,
+                onSelect: { [weak self] entry in
+                    guard let self, self.peers.contains(where: { $0.id == peer.id && $0.connected }) else { return }
+                    self.transport.sendOpenURL(entry.url, targetDeviceId: peer.id)
+                    ToastHUD.shared.show(message: L10n.tr("sent_url_to_peer", peer.name), icon: "safari.fill")
+                },
+                onRefresh: { [weak self] in self?.reloadBrowserTabsPanel() }
+            )
+        }
+    }
+
+    private func reloadBrowserTabsPanel() {
+        browserTabsPanel.model.state = .loading
+        browserTabsPanel.refreshSize()
+        browserTabs.readTabs { [weak self] result in
+            guard let self else { return }
+            guard case .tabs(let pages) = result else {
+                if case .permissionRequired = result { self.browserTabsPanel.model.state = .permissionRequired }
+                else { self.browserTabsPanel.model.state = .empty }
+                self.browserTabsPanel.refreshSize()
+                return
+            }
+            DispatchQueue.global(qos: .utility).async {
+                let icons = BrowserFavicons.read(pages)
+                let entries = pages.compactMap { page -> BrowserTabEntry? in
+                    guard let address = page["url"], let url = URL(string: address) else { return nil }
+                    let host = url.host ?? address
+                    let title = page["title"].flatMap { $0.isEmpty ? nil : $0 } ?? host
+                    let icon = icons[address].flatMap(NSImage.init(data:))
+                    return BrowserTabEntry(url: url, title: title, host: host, favicon: icon)
+                }
+                DispatchQueue.main.async {
+                    self.browserTabsPanel.model.state = entries.isEmpty ? .empty : .loaded(entries)
+                    self.browserTabsPanel.refreshSize()
+                }
+            }
+        }
     }
 
     @objc private func showDebugClipboard() { debugClipboardWindow.show() }
@@ -763,56 +824,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             peerIdsBeforePairing = nil
             pairing.closeWithSuccess()
         }
-    }
-
-    private func populateBrowserTabs(_ menu: NSMenu, peer: String) {
-        func placeholder(_ key: String) {
-            menu.removeAllItems()
-            let item = NSMenuItem(title: L10n.tr(key), action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.addItem(item)
-        }
-        placeholder("browser_tabs_loading")
-        browserTabs.readTabs { [weak self, weak menu] result in
-            guard let self, let menu else { return }
-            guard case .tabs(let pages) = result else {
-                if case .permissionRequired = result { placeholder("allow_browser_automation") }
-                else { placeholder("browser_tabs_empty") }
-                return
-            }
-            DispatchQueue.global(qos: .utility).async {
-                let icons = BrowserFavicons.read(pages)
-                DispatchQueue.main.async {
-                    menu.removeAllItems()
-                    for page in pages {
-                        guard let address = page["url"], let url = URL(string: address) else { continue }
-                        let rawTitle = page["title"].flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? address
-                        let title = rawTitle.count > 48 ? String(rawTitle.prefix(47)) + "…" : rawTitle
-                        let item = NSMenuItem(title: title, action: #selector(self.sendBrowserTabToTarget(_:)), keyEquivalent: "")
-                        item.toolTip = [rawTitle, url.host].compactMap { $0 }.joined(separator: "\n")
-                        item.target = self
-                        item.representedObject = BrowserTabTarget(url: url, peerId: peer)
-                        if let data = icons[address], let image = NSImage(data: data) {
-                            image.size = NSSize(width: 16, height: 16)
-                            item.image = image
-                        } else {
-                            item.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
-                        }
-                        menu.addItem(item)
-                    }
-                }
-            }
-        }
-    }
-
-    @objc private func sendBrowserTabToTarget(_ sender: NSMenuItem) {
-        guard let target = sender.representedObject as? BrowserTabTarget,
-              peers.contains(where: { $0.id == target.peerId && $0.connected }) else { return }
-        let url = target.url
-        let peerID = target.peerId
-        transport.sendOpenURL(url, targetDeviceId: peerID)
-        let peerName = peers.first(where: { $0.id == peerID })?.name ?? "device"
-        ToastHUD.shared.show(message: L10n.tr("sent_url_to_peer", peerName), icon: "safari.fill")
     }
 
     @objc private func sendClipboardToPeer(_ sender: NSMenuItem) {
@@ -1101,6 +1112,7 @@ private extension AppDelegate {
     @objc func toggleNotificationPanel() {
         runAfterMenuCloses { [weak self] in
             guard let self else { return }
+            self.browserTabsPanel.hide()
             self.updateNotificationTransport()
             let opening = !self.notificationPanel.isVisible
             self.notificationPanel.toggle(anchor: self.statusItem.button, view: self.makeNotificationShadeView())

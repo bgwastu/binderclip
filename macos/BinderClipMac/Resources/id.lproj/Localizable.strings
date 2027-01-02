@@ -179,3 +179,7 @@
 "notif_send_reply" = "Kirim balasan";
 "notif_action_failed" = "Tidak dapat menyelesaikan tindakan notifikasi.";
 "notif_scrcpy_failed" = "Tidak dapat membuka scrcpy. Periksa koneksi ADB.";
+"tabs_refresh" = "Segarkan tab";
+"tabs_search_placeholder" = "Cari tab…";
+"settings_debug_section" = "Debug";
+"settings_version_label" = "Versi";

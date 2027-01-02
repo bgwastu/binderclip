@@ -179,3 +179,7 @@
 "notif_send_reply" = "发送回复";
 "notif_action_failed" = "无法完成通知操作。";
 "notif_scrcpy_failed" = "无法打开 scrcpy，请检查 ADB 连接。";
+"tabs_refresh" = "刷新标签页";
+"tabs_search_placeholder" = "搜索标签页…";
+"settings_debug_section" = "调试";
+"settings_version_label" = "版本";

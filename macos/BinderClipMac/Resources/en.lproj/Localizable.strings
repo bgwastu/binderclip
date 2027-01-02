@@ -179,3 +179,7 @@
 "notif_send_reply" = "Send reply";
 "notif_action_failed" = "Couldn’t complete notification action.";
 "notif_scrcpy_failed" = "Couldn’t open scrcpy. Check ADB connection.";
+"tabs_refresh" = "Refresh tabs";
+"tabs_search_placeholder" = "Search tabs…";
+"settings_debug_section" = "Debug";
+"settings_version_label" = "Version";

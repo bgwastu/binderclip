@@ -179,3 +179,7 @@
 "notif_send_reply" = "Enviar resposta";
 "notif_action_failed" = "Não foi possível concluir a ação.";
 "notif_scrcpy_failed" = "Não foi possível abrir o scrcpy. Verifique a conexão ADB.";
+"tabs_refresh" = "Atualizar abas";
+"tabs_search_placeholder" = "Buscar abas…";
+"settings_debug_section" = "Depuração";
+"settings_version_label" = "Versão";

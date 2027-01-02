@@ -179,3 +179,7 @@
 "notif_send_reply" = "Отправить ответ";
 "notif_action_failed" = "Не удалось выполнить действие.";
 "notif_scrcpy_failed" = "Не удалось открыть scrcpy. Проверьте подключение ADB.";
+"tabs_refresh" = "Обновить вкладки";
+"tabs_search_placeholder" = "Поиск вкладок…";
+"settings_debug_section" = "Отладка";
+"settings_version_label" = "Версия";

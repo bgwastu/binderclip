@@ -179,3 +179,7 @@
 "notif_send_reply" = "Antwort senden";
 "notif_action_failed" = "Benachrichtigungsaktion konnte nicht ausgeführt werden.";
 "notif_scrcpy_failed" = "scrcpy konnte nicht geöffnet werden. Prüfe die ADB-Verbindung.";
+"tabs_refresh" = "Tabs aktualisieren";
+"tabs_search_placeholder" = "Tabs durchsuchen…";
+"settings_debug_section" = "Debug";
+"settings_version_label" = "Version";

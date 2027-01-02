@@ -179,3 +179,7 @@
 "notif_send_reply" = "Envoyer la réponse";
 "notif_action_failed" = "Impossible d’exécuter l’action.";
 "notif_scrcpy_failed" = "Impossible d’ouvrir scrcpy. Vérifiez la connexion ADB.";
+"tabs_refresh" = "Actualiser les onglets";
+"tabs_search_placeholder" = "Rechercher des onglets…";
+"settings_debug_section" = "Débogage";
+"settings_version_label" = "Version";
