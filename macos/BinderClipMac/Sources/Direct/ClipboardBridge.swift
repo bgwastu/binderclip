@@ -163,7 +163,7 @@ final class ClipboardBridge {
         guard stripImageMetadataEnabled else { return image }
         let scrubbed = ImageMetadataScrubber.scrub(image.data, mimeType: image.mimeType)
         guard scrubbed != image.data, let next = try? ImagePayload(mimeType: image.mimeType, data: scrubbed) else { return image }
-        if let generation = ImageClipboard.write(next, to: pasteboard, expectedChangeCount: changeCount) {
+        if let generation = ImageClipboard.write(next, to: pasteboard, expectedChangeCount: changeCount, includeTIFF: false) {
             changeCount = generation
         }
         return next

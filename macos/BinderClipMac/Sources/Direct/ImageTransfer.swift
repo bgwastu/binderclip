@@ -41,7 +41,7 @@ public enum ImageClipboard {
         return payload
     }
 
-    @discardableResult public static func write(_ payload: ImagePayload, to pasteboard: NSPasteboard, expectedChangeCount: Int? = nil) -> Int? {
+    @discardableResult public static func write(_ payload: ImagePayload, to pasteboard: NSPasteboard, expectedChangeCount: Int? = nil, includeTIFF: Bool = true) -> Int? {
         let type: NSPasteboard.PasteboardType = switch payload.mimeType {
         case "image/png": .png
         case "image/jpeg": NSPasteboard.PasteboardType("public.jpeg")
@@ -51,7 +51,7 @@ public enum ImageClipboard {
         }
         // Prepare expensive conversions before taking ownership of the clipboard. The generation
         // returned by declareTypes belongs to this write, even if another app copies immediately.
-        let tiff = NSImage(data: payload.data)?.tiffRepresentation
+        let tiff = includeTIFF ? NSImage(data: payload.data)?.tiffRepresentation : nil
         if let expectedChangeCount, pasteboard.changeCount != expectedChangeCount { return nil }
         let generation = pasteboard.declareTypes(tiff == nil ? [type] : [type, .tiff], owner: nil)
         guard pasteboard.changeCount == generation else { return generation }

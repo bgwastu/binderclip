@@ -55,5 +55,13 @@ final class ClipboardGuardsTests: XCTestCase {
         let jpeg = Data([0xff, 0xd8] + app1 + [0xff, 0xd9])
         let cleanedJPEG = ImageMetadataScrubber.scrub(jpeg, mimeType: "image/jpeg")
         XCTAssertEqual(cleanedJPEG, Data([0xff, 0xd8, 0xff, 0xd9]))
+
+        // Scrubbed pasteboard writes omit explicit TIFF; check item.types since pb.types adds synthesized conversions.
+        let pb = NSPasteboard(name: .init("net.wastu.binderclip.scrubber-test"))
+        defer { pb.releaseGlobally() }
+        let payload = try! ImagePayload(mimeType: "image/jpeg", data: cleanedJPEG)
+        _ = ImageClipboard.write(payload, to: pb, includeTIFF: false)
+        XCTAssertEqual(pb.pasteboardItems?.first?.types, [NSPasteboard.PasteboardType("public.jpeg")])
+        XCTAssertEqual(pb.data(forType: NSPasteboard.PasteboardType("public.jpeg")), cleanedJPEG)
     }
 }
