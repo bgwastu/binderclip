@@ -32,3 +32,11 @@ Update both apps and connect the paired devices over Wi-Fi, mesh or Bluetooth. T
 **Lock Mac.** Tap **Lock Mac** on Android Home. Pairing authorizes this action. Locking does not need Accessibility access. The button is disabled while locking, while the Mac is locked, or when the connection or lock state is unavailable. Unlock locally on the Mac.
 
 BinderClip uses a private macOS lock function. If a macOS update removes it, Lock Mac becomes unavailable. Clipboard sync and Ring Phone continue to work.
+
+## Notification sync (Android → Mac)
+
+Enable **Sync notifications to Mac** in BinderClip’s Android **Settings**, then grant **Notification Access**. On Android 13–16 for sideloaded APKs, open **App Info → ⋮ → Allow restricted settings** if the toggle is disabled. Android 15+ hides one-time passcodes (OTPs) from notification listeners by default.
+
+On the Mac, choose **Notifications** in the menu bar to open the floating notification panel with app icons, inline replies, action buttons, and dismiss/clear controls. macOS banner alerts are **off by default** and can be toggled with the bell button in the panel header. Notifications require a Wi-Fi or mesh connection; when connected over Bluetooth only, the panel displays an unsupported notice.
+
+Clicking a notification card triggers its action on the phone and, when `scrcpy` and `adb` are installed, opens a `scrcpy` window connected to the phone (falling back to `--start-app` if Android blocks or lacks the notification action).

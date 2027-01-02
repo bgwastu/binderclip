@@ -160,3 +160,22 @@
 "ring_stopping" = "Menghentikan…";
 "ring_uncertain" = "Ponsel mungkin masih berdering. Coba hentikan lagi.";
 "ring_failed" = "Ponsel gagal berdering. Periksa volume alarm.";
+
+/* Android Notification Sync */
+"notif_menu_title" = "Notifikasi";
+"notif_menu_count" = "Notifikasi (%d)";
+"notif_banners_on_help" = "Nonaktifkan banner notifikasi macOS";
+"notif_banners_off_help" = "Aktifkan banner notifikasi macOS";
+"notif_clear_all" = "Hapus semua";
+"notif_bluetooth_unsupported" = "Notifikasi tidak didukung melalui Bluetooth. Hubungkan melalui Wi-Fi atau mesh untuk melihat dan membalas.";
+"notif_phone_update_required" = "Perbarui BinderClip di ponsel Anda untuk menyinkronkan notifikasi.";
+"notif_enable_on_phone" = "Aktifkan sinkronisasi notifikasi di %@ untuk melihat notifikasi di sini.";
+"notif_empty" = "Tidak ada notifikasi";
+"notif_dismiss" = "Tutup";
+"notif_open_on_phone" = "Buka di ponsel";
+"notif_expand" = "Perluas";
+"notif_collapse" = "Ciutkan";
+"notif_reply_placeholder" = "Tulis balasan…";
+"notif_send_reply" = "Kirim balasan";
+"notif_action_failed" = "Tidak dapat menyelesaikan tindakan notifikasi.";
+"notif_scrcpy_failed" = "Tidak dapat membuka scrcpy. Periksa koneksi ADB.";

@@ -160,3 +160,22 @@
 "ring_stopping" = "Остановка…";
 "ring_uncertain" = "Телефон может всё ещё звонить. Попробуйте остановить ещё раз.";
 "ring_failed" = "Не удалось включить звонок. Проверьте громкость будильника.";
+
+/* Android Notification Sync */
+"notif_menu_title" = "Уведомления";
+"notif_menu_count" = "Уведомления (%d)";
+"notif_banners_on_help" = "Отключить баннеры macOS";
+"notif_banners_off_help" = "Включить баннеры macOS";
+"notif_clear_all" = "Очистить всё";
+"notif_bluetooth_unsupported" = "Уведомления не поддерживаются через Bluetooth. Подключитесь по Wi-Fi или mesh для просмотра и ответов.";
+"notif_phone_update_required" = "Обновите BinderClip на телефоне для синхронизации уведомлений.";
+"notif_enable_on_phone" = "Включите синхронизацию уведомлений на %@, чтобы видеть их здесь.";
+"notif_empty" = "Нет уведомлений";
+"notif_dismiss" = "Скрыть";
+"notif_open_on_phone" = "Открыть на телефоне";
+"notif_expand" = "Развернуть";
+"notif_collapse" = "Свернуть";
+"notif_reply_placeholder" = "Написать ответ…";
+"notif_send_reply" = "Отправить ответ";
+"notif_action_failed" = "Не удалось выполнить действие.";
+"notif_scrcpy_failed" = "Не удалось открыть scrcpy. Проверьте подключение ADB.";

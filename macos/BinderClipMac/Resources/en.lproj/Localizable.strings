@@ -160,3 +160,22 @@
 "ring_stopping" = "Stopping…";
 "ring_uncertain" = "The phone may still be ringing. Try Stop again.";
 "ring_failed" = "Couldn’t ring the phone. Check its alarm volume.";
+
+/* Android Notification Sync */
+"notif_menu_title" = "Notifications";
+"notif_menu_count" = "Notifications (%d)";
+"notif_banners_on_help" = "Disable macOS notification banners";
+"notif_banners_off_help" = "Enable macOS notification banners";
+"notif_clear_all" = "Clear all";
+"notif_bluetooth_unsupported" = "Notifications aren’t supported over Bluetooth. Connect over Wi-Fi or mesh to view and reply.";
+"notif_phone_update_required" = "Update BinderClip on your phone to sync notifications.";
+"notif_enable_on_phone" = "Enable notification sync on %@ to view notifications here.";
+"notif_empty" = "No notifications";
+"notif_dismiss" = "Dismiss";
+"notif_open_on_phone" = "Open on phone";
+"notif_expand" = "Expand";
+"notif_collapse" = "Collapse";
+"notif_reply_placeholder" = "Write a reply…";
+"notif_send_reply" = "Send reply";
+"notif_action_failed" = "Couldn’t complete notification action.";
+"notif_scrcpy_failed" = "Couldn’t open scrcpy. Check ADB connection.";

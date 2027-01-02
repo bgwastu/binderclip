@@ -16,6 +16,13 @@ import UserNotifications
 */
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdaterDelegate {
     private let transport = WebSocketServer()
+    private let notifications = NotificationStore()
+    private let notificationPanel = NotificationPanelController()
+    private let scrcpy = ScrcpyLauncher()
+    private var notificationBannersEnabled: Bool {
+        get { AppProfile.current.defaults.bool(forKey: "notification-banners-enabled") }
+        set { AppProfile.current.defaults.set(newValue, forKey: "notification-banners-enabled") }
+    }
     private var powerSourceObserver: CFRunLoopSource?
     private let macLock = MacLock()
     private var ringPhone: RingPhone?
@@ -62,12 +69,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             for old in oldValue where !peers.contains(where: { $0.id == old.id }) {
                 hotspot.credentials.remove(peer: old.id)
                 if ringPhone?.peer == old.id { ringPhone?.dismiss() }
+                notifications.clearAll(dropIcons: true)
+                notificationPanel.hide()
                 sendingBatch = nil
                 failedBatch = nil
                 AppProfile.current.defaults.removeObject(forKey: "allow-phone-tab-list-v1")
             }
             ringSupported.formIntersection(peers.filter(\.connected).map(\.id))
             phoneStatus = phoneStatus.filter { id, _ in peers.contains(where: { $0.id == id && $0.connected }) }
+            updateNotificationTransport()
             clipboard.setSyncActive(!peers.isEmpty)
             clipboard.setConnected(peers.contains(where: \.connected))
             if !waitingForUserWake { hotspot.update(peers: peers) }
@@ -224,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         transport.onDeviceControl = { [weak self] peer, type, value in
             self?.receiveControl(peer: peer, type: type, value: value)
         }
+        setupNotifications()
         connectivity.changed = { [weak self] in
             guard let self, !self.waitingForUserWake else { return }
             self.updateOfflineRow()
@@ -250,6 +261,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             self.hotspot.stop()
             self.clipboard.stop()
             self.transport.setSystemSleeping(true)
+            self.notificationPanel.hide()
+            self.notifications.clearAll(dropIcons: false)
+            self.statusIconView.setUnreadDot(false)
             self.statusIconView.resetToIdle(disabled: true)
             DiagnosticLog.shared.flush()
         })
@@ -471,6 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let disabled = !hasConnectedPeers
         button.appearsDisabled = disabled
         statusIconView.resetToIdle(disabled: disabled)
+        statusIconView.setUnreadDot(hasConnectedPeers && notifications.unreadCount > 0)
         if hasConnectedPeers {
             button.toolTip = "\(AppProfile.current.displayName): \(L10n.tr("status_connected"))"
         } else if peers.isEmpty {
@@ -631,6 +646,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
                         menu.addItem(entry)
                     }
                 }
+                let count = notifications.unreadCount
+                let notifTitle = count > 0 ? L10n.tr("notif_menu_count", count) : L10n.tr("notif_menu_title")
+                let notifItem = NSMenuItem(title: notifTitle, action: #selector(toggleNotificationPanel), keyEquivalent: "")
+                notifItem.target = self
+                notifItem.isEnabled = peer.connected
+                menu.addItem(notifItem)
                 let tabs = NSMenuItem(title: L10n.tr("send_browser_tab"), action: nil, keyEquivalent: "")
                 let choices = NSMenu()
                 choices.autoenablesItems = false
@@ -843,6 +864,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         alert.addButton(withTitle: L10n.tr("dialog_cancel_button"))
         if alert.runModal() == .alertFirstButtonReturn {
             transport.removePeer(id)
+            notifications.clearAll(dropIcons: true)
+            notificationPanel.hide()
             pendingClipboard = nil
             pendingSharedTexts.removeAll()
         }
@@ -996,6 +1019,241 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let key = response.notification.request.content.userInfo["notifKey"] as? String {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.notifications.focusedKey = key
+                self.notificationPanel.show(anchor: self.statusItem.button, view: self.makeNotificationShadeView())
+            }
+        }
+        completionHandler()
+    }
+}
+
+private extension AppDelegate {
+    func setupNotifications() {
+        notifications.onRequestIcons = { [weak self] hashes in
+            guard let self, let peer = self.peers.first, peer.connected else { return }
+            self.transport.sendNotificationFrame(["type": "notif_icon_request", "hashes": hashes], to: peer.id)
+        }
+        notifications.onNotificationPosted = { [weak self] item in
+            guard let self else { return }
+            self.scheduleStateRefresh()
+            self.refreshNotificationPanelIfVisible()
+            if self.notificationBannersEnabled && !self.notificationPanel.isVisible && !self.waitingForUserWake {
+                self.postNativeNotificationBanner(item)
+            }
+        }
+        notifications.onActionResult = { [weak self] pending, status in
+            guard let self else { return }
+            self.refreshNotificationPanelIfVisible()
+            self.scheduleStateRefresh()
+            if pending.kind == .open {
+                let fallbackPkg = status == "ok" ? nil : pending.packageName
+                self.launchScrcpyIfAvailable(appName: pending.appName ?? "", fallbackPackage: fallbackPkg)
+            } else if status != "ok" {
+                ToastHUD.shared.show(message: L10n.tr("notif_action_failed"), icon: "exclamationmark.circle")
+            }
+        }
+        transport.onNotificationFrame = { [weak self] peer, type, payload in
+            guard let self, !self.waitingForUserWake, self.peers.first?.id == peer else { return }
+            self.notifications.receive(type: type, payload: payload)
+            self.scheduleStateRefresh()
+            self.refreshNotificationPanelIfVisible()
+        }
+    }
+
+    func updateNotificationTransport() {
+        guard let peer = peers.first, peer.connected else {
+            notifications.updateTransport(.disconnected)
+            refreshNotificationPanelIfVisible()
+            return
+        }
+        switch transport.peerTransportType(peer.id) {
+        case .bluetooth:
+            notifications.updateTransport(.bluetoothUnsupported)
+        case .lan, .mesh:
+            let supports = transport.peerSupportsNotifications(peer.id)
+            if !supports {
+                notifications.updateTransport(.connected(phoneSupports: false, enabled: false, permissionGranted: false))
+            } else if case .connected(true, _, _) = notifications.transportState {
+                // Keep the phone's reported enabled/permission state.
+            } else {
+                notifications.updateTransport(.connected(phoneSupports: true, enabled: false, permissionGranted: false))
+            }
+        case .none:
+            notifications.updateTransport(.disconnected)
+        }
+        refreshNotificationPanelIfVisible()
+    }
+
+    @objc func toggleNotificationPanel() {
+        runAfterMenuCloses { [weak self] in
+            guard let self else { return }
+            self.updateNotificationTransport()
+            self.notificationPanel.toggle(anchor: self.statusItem.button, view: self.makeNotificationShadeView())
+        }
+    }
+
+    func refreshNotificationPanelIfVisible() {
+        guard notificationPanel.isVisible else { return }
+        notificationPanel.update(view: makeNotificationShadeView())
+    }
+
+    func makeNotificationShadeView() -> NotificationShadeView {
+        let phoneName = peers.first?.name ?? L10n.tr("no_phones_yet")
+        let callbacks = NotificationShadeCallbacks(
+            onClose: { [weak self] in self?.notificationPanel.hide() },
+            onOpen: { [weak self] item in self?.openNotificationOnPhone(item) },
+            onAction: { [weak self] item, action in self?.triggerNotificationAction(item, action: action, replyText: nil) },
+            onReply: { [weak self] item, action, text in self?.triggerNotificationAction(item, action: action, replyText: text) },
+            onDismiss: { [weak self] item in self?.dismissNotification(item) },
+            onDismissAll: { [weak self] in self?.dismissAllNotifications() },
+            onToggleBanners: { [weak self] in
+                guard let self else { return }
+                self.notificationBannersEnabled.toggle()
+                self.refreshNotificationPanelIfVisible()
+            },
+            onFocusInput: { [weak self] in
+                self?.notificationPanel.focusKey()
+            }
+        )
+        return NotificationShadeView(
+            store: notifications,
+            phoneName: phoneName,
+            bannersEnabled: notificationBannersEnabled,
+            callbacks: callbacks
+        )
+    }
+
+    func sendTrackedNotificationRequest(
+        _ payload: [String: Any],
+        pending: PendingNotificationRequest,
+        timeoutAction: (() -> Void)? = nil
+    ) {
+        guard let peer = peers.first, peer.connected, transport.peerTransportType(peer.id) != .bluetooth else {
+            return
+        }
+        notifications.trackPending(pending)
+        transport.sendNotificationFrame(payload, to: peer.id)
+        refreshNotificationPanelIfVisible()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in
+            guard let self, self.notifications.expirePending(requestId: pending.requestId) != nil else { return }
+            self.refreshNotificationPanelIfVisible()
+            timeoutAction?()
+        }
+    }
+
+    func openNotificationOnPhone(_ item: SyncedNotification) {
+        guard let peer = peers.first, peer.connected, transport.peerTransportType(peer.id) != .bluetooth else { return }
+        if !item.hasOpenAction {
+            launchScrcpyIfAvailable(appName: item.appName, fallbackPackage: item.packageName)
+            return
+        }
+        let requestID = NotificationLimits.newRequestID()
+        let pending = PendingNotificationRequest(
+            requestId: requestID,
+            key: item.key,
+            packageName: item.packageName,
+            appName: item.appName,
+            kind: .open,
+            hasOpenAction: true
+        )
+        sendTrackedNotificationRequest(
+            ["type": "notif_open", "key": item.key, "requestId": requestID],
+            pending: pending,
+            timeoutAction: { [weak self] in
+                self?.launchScrcpyIfAvailable(appName: item.appName, fallbackPackage: item.packageName)
+            }
+        )
+    }
+
+    func triggerNotificationAction(_ item: SyncedNotification, action: SyncedNotificationAction, replyText: String?) {
+        let requestID = NotificationLimits.newRequestID()
+        let kind: NotificationActionKind = replyText == nil ? .action(actionId: action.id) : .reply(actionId: action.id)
+        var payload: [String: Any] = [
+            "type": replyText == nil ? "notif_action" : "notif_reply",
+            "key": item.key,
+            "actionId": action.id,
+            "requestId": requestID,
+        ]
+        if let replyText { payload["text"] = replyText }
+        let pending = PendingNotificationRequest(
+            requestId: requestID,
+            key: item.key,
+            packageName: item.packageName,
+            appName: item.appName,
+            kind: kind,
+            hasOpenAction: item.hasOpenAction
+        )
+        sendTrackedNotificationRequest(payload, pending: pending) {
+            ToastHUD.shared.show(message: L10n.tr("notif_action_failed"), icon: "exclamationmark.circle")
+        }
+    }
+
+    func dismissNotification(_ item: SyncedNotification) {
+        let requestID = NotificationLimits.newRequestID()
+        let pending = PendingNotificationRequest(
+            requestId: requestID,
+            key: item.key,
+            packageName: item.packageName,
+            appName: item.appName,
+            kind: .dismiss,
+            hasOpenAction: false
+        )
+        sendTrackedNotificationRequest(
+            ["type": "notif_dismiss", "key": item.key, "requestId": requestID],
+            pending: pending
+        )
+    }
+
+    func dismissAllNotifications() {
+        let keys = Array(notifications.items.filter(\.canDismiss).map(\.key).prefix(NotificationLimits.maxDismissAllKeys))
+        guard !keys.isEmpty else { return }
+        let requestID = NotificationLimits.newRequestID()
+        let pending = PendingNotificationRequest(
+            requestId: requestID,
+            key: nil,
+            packageName: nil,
+            appName: nil,
+            kind: .dismissAll,
+            hasOpenAction: false
+        )
+        sendTrackedNotificationRequest(
+            ["type": "notif_dismiss_all", "keys": keys, "requestId": requestID],
+            pending: pending
+        )
+    }
+
+    func launchScrcpyIfAvailable(appName: String, fallbackPackage: String?) {
+        guard scrcpy.isAvailable else { return }
+        let host = peers.first?.endpoint.host
+        scrcpy.open(peerHost: host, appName: appName, packageName: fallbackPackage) { result in
+            if !result.launched {
+                ToastHUD.shared.show(message: L10n.tr("notif_scrcpy_failed"), icon: "exclamationmark.circle")
+            }
+        }
+    }
+
+    func postNativeNotificationBanner(_ item: SyncedNotification) {
+        let content = UNMutableNotificationContent()
+        content.title = item.title.isEmpty ? item.appName : item.title
+        content.subtitle = item.appName
+        content.body = item.displayBody
+        content.sound = .default
+        content.userInfo = ["notifKey": item.key]
+        if let png = notifications.icons.pngData(for: item.iconHash) {
+            let tempURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("binderclip-icon-\(UUID().uuidString).png")
+            if (try? png.write(to: tempURL, options: .atomic)) != nil,
+               let attachment = try? UNNotificationAttachment(identifier: UUID().uuidString, url: tempURL, options: nil) {
+                content.attachments = [attachment]
+            }
+        }
+        let request = UNNotificationRequest(identifier: "phone-" + item.key, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
+    }
 }
 
 extension AppDelegate: CLLocationManagerDelegate {

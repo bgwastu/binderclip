@@ -160,3 +160,22 @@
 "ring_stopping" = "停止中…";
 "ring_uncertain" = "まだ鳴っている可能性があります。もう一度停止してください。";
 "ring_failed" = "鳴らせませんでした。アラーム音量を確認してください。";
+
+/* Android Notification Sync */
+"notif_menu_title" = "通知";
+"notif_menu_count" = "通知 (%d)";
+"notif_banners_on_help" = "macOS 通知バナーをオフにする";
+"notif_banners_off_help" = "macOS 通知バナーをオンにする";
+"notif_clear_all" = "すべて消去";
+"notif_bluetooth_unsupported" = "通知は Bluetooth 経由ではサポートされていません。Wi-Fi またはメッシュで接続してください。";
+"notif_phone_update_required" = "通知を同期するにはスマートフォンの BinderClip を更新してください。";
+"notif_enable_on_phone" = "ここに表示するには %@ で通知の同期を有効にしてください。";
+"notif_empty" = "通知はありません";
+"notif_dismiss" = "消去";
+"notif_open_on_phone" = "スマートフォンで開く";
+"notif_expand" = "展開";
+"notif_collapse" = "折りたたむ";
+"notif_reply_placeholder" = "返信を入力…";
+"notif_send_reply" = "返信を送信";
+"notif_action_failed" = "通知アクションを完了できませんでした。";
+"notif_scrcpy_failed" = "scrcpy を起動できませんでした。ADB 接続を確認してください。";

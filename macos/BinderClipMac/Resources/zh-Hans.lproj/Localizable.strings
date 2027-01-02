@@ -160,3 +160,22 @@
 "ring_stopping" = "正在停止…";
 "ring_uncertain" = "手机可能仍在响铃。请再次尝试停止。";
 "ring_failed" = "无法让手机响铃。请检查闹钟音量。";
+
+/* Android Notification Sync */
+"notif_menu_title" = "通知";
+"notif_menu_count" = "通知 (%d)";
+"notif_banners_on_help" = "关闭 macOS 通知横幅";
+"notif_banners_off_help" = "开启 macOS 通知横幅";
+"notif_clear_all" = "全部清除";
+"notif_bluetooth_unsupported" = "不支持通过蓝牙同步通知。请通过 Wi-Fi 或组网连接以查看和回复。";
+"notif_phone_update_required" = "请更新手机上的 BinderClip 以同步通知。";
+"notif_enable_on_phone" = "请在 %@ 上开启通知同步以在此处查看通知。";
+"notif_empty" = "暂无通知";
+"notif_dismiss" = "清除";
+"notif_open_on_phone" = "在手机上打开";
+"notif_expand" = "展开";
+"notif_collapse" = "收起";
+"notif_reply_placeholder" = "输入回复…";
+"notif_send_reply" = "发送回复";
+"notif_action_failed" = "无法完成通知操作。";
+"notif_scrcpy_failed" = "无法打开 scrcpy，请检查 ADB 连接。";

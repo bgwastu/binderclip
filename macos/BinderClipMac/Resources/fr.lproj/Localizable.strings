@@ -160,3 +160,22 @@
 "ring_stopping" = "Arrêt en cours…";
 "ring_uncertain" = "Le téléphone sonne peut-être encore. Réessayez de l’arrêter.";
 "ring_failed" = "Impossible de faire sonner le téléphone. Vérifiez le volume du réveil.";
+
+/* Android Notification Sync */
+"notif_menu_title" = "Notifications";
+"notif_menu_count" = "Notifications (%d)";
+"notif_banners_on_help" = "Désactiver les bannières macOS";
+"notif_banners_off_help" = "Activer les bannières macOS";
+"notif_clear_all" = "Tout effacer";
+"notif_bluetooth_unsupported" = "Les notifications ne sont pas prises en charge via Bluetooth. Connectez-vous en Wi-Fi ou mesh pour les afficher et répondre.";
+"notif_phone_update_required" = "Mettez à jour BinderClip sur votre téléphone pour synchroniser les notifications.";
+"notif_enable_on_phone" = "Activez la synchronisation des notifications sur %@ pour les voir ici.";
+"notif_empty" = "Aucune notification";
+"notif_dismiss" = "Ignorer";
+"notif_open_on_phone" = "Ouvrir sur le téléphone";
+"notif_expand" = "Déplier";
+"notif_collapse" = "Replier";
+"notif_reply_placeholder" = "Écrire une réponse…";
+"notif_send_reply" = "Envoyer la réponse";
+"notif_action_failed" = "Impossible d’exécuter l’action.";
+"notif_scrcpy_failed" = "Impossible d’ouvrir scrcpy. Vérifiez la connexion ADB.";

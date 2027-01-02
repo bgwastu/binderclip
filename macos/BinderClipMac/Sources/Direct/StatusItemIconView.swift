@@ -23,6 +23,23 @@ final class StatusItemIconView: NSImageView {
         return true
     }
     private let ring = CAShapeLayer()
+    private let unreadDot = CAShapeLayer()
+
+    func setUnreadDot(_ visible: Bool) {
+        unreadDot.removeFromSuperlayer()
+        guard visible else { return }
+        wantsLayer = true
+        let diameter: CGFloat = 6
+        unreadDot.path = CGPath(
+            ellipseIn: CGRect(x: bounds.maxX - diameter, y: bounds.maxY - diameter, width: diameter, height: diameter),
+            transform: nil
+        )
+        unreadDot.fillColor = NSColor.controlAccentColor.cgColor
+        unreadDot.strokeColor = NSColor.windowBackgroundColor.cgColor
+        unreadDot.lineWidth = 1
+        layer?.addSublayer(unreadDot)
+    }
+
     func update(_ event: TransferProgress) {
         ring.removeFromSuperlayer()
         guard event.isActive else { return }

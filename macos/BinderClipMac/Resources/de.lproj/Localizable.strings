@@ -160,3 +160,22 @@
 "ring_stopping" = "Wird gestoppt…";
 "ring_uncertain" = "Das Telefon klingelt möglicherweise noch. Erneut stoppen.";
 "ring_failed" = "Klingeln fehlgeschlagen. Prüfe die Weckerlautstärke.";
+
+/* Android Notification Sync */
+"notif_menu_title" = "Benachrichtigungen";
+"notif_menu_count" = "Benachrichtigungen (%d)";
+"notif_banners_on_help" = "macOS-Banner deaktivieren";
+"notif_banners_off_help" = "macOS-Banner aktivieren";
+"notif_clear_all" = "Alle löschen";
+"notif_bluetooth_unsupported" = "Benachrichtigungen werden über Bluetooth nicht unterstützt. Verbinde dich über WLAN oder Mesh, um sie anzuzeigen und zu beantworten.";
+"notif_phone_update_required" = "Aktualisiere BinderClip auf deinem Telefon, um Benachrichtigungen zu synchronisieren.";
+"notif_enable_on_phone" = "Aktiviere die Benachrichtigungssynchronisierung auf %@, um sie hier zu sehen.";
+"notif_empty" = "Keine Benachrichtigungen";
+"notif_dismiss" = "Schließen";
+"notif_open_on_phone" = "Auf Telefon öffnen";
+"notif_expand" = "Erweitern";
+"notif_collapse" = "Einklappen";
+"notif_reply_placeholder" = "Antwort schreiben…";
+"notif_send_reply" = "Antwort senden";
+"notif_action_failed" = "Benachrichtigungsaktion konnte nicht ausgeführt werden.";
+"notif_scrcpy_failed" = "scrcpy konnte nicht geöffnet werden. Prüfe die ADB-Verbindung.";
