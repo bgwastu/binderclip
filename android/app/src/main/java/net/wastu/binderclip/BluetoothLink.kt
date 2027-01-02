@@ -471,10 +471,14 @@ class BluetoothLink(
             status: Int
         ) {
             if (!currentGatt(attempt, gattInstance)) return
-            if (descriptor.characteristic.uuid == notifyCharUuid && status == BluetoothGatt.GATT_SUCCESS) {
-                synchronized(writeLock) {
-                    DiagnosticLog.info("GATT notify enabled; awaiting encrypted handshake")
-                    notificationGate.subscribed()?.let(::handleFrame)
+            if (descriptor.characteristic.uuid == notifyCharUuid) {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    synchronized(writeLock) {
+                        DiagnosticLog.info("GATT notify enabled; awaiting encrypted handshake")
+                        notificationGate.subscribed()?.let(::handleFrame)
+                    }
+                } else {
+                    drop("GATT subscription rejected (status=$status)")
                 }
             }
         }
