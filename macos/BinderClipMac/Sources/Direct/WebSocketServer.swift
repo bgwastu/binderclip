@@ -1,6 +1,5 @@
 import AppKit
 import CryptoKit
-import Darwin
 import Foundation
 import Network
 import SystemConfiguration
@@ -64,7 +63,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func receiveDeviceControl(_ type: String, value: String, peer: String, source: AnyObject) {
+    func receiveDeviceControl(_ type: String, value: String, peer: String, source: AnyObject) {
         guard value.utf8.count <= (type == "hotspot_profile" ? 133 : 64) else { return }
         DispatchQueue.main.async { [weak self, weak source] in
             guard let self, let source else { return }
@@ -123,7 +122,7 @@ public final class WebSocketServer: @unchecked Sendable {
         return .none
     }
 
-    private let queue = DispatchQueue(label: "net.wastu.binderclip.websocket.server", qos: .userInitiated)
+    let queue = DispatchQueue(label: "net.wastu.binderclip.websocket.server", qos: .userInitiated)
     var onTransferProgress: ((TransferProgress) -> Void)?
     var onFile: ((URL) -> Void)?
     private let fileQueue = DispatchQueue(label: "net.wastu.binderclip.files", qos: .utility)
@@ -132,30 +131,30 @@ public final class WebSocketServer: @unchecked Sendable {
     private let files: FileTransferStore
     private let imageQueue = DispatchQueue(label: "net.wastu.binderclip.images", qos: .utility)
     private var imageSessions: [ObjectIdentifier: ClipboardImageSession] = [:]
-    private let rosterManager: RosterManager
+    let rosterManager: RosterManager
     private let profile: AppProfile
     private let listenPort: UInt16
     private var bluetoothEnabled: Bool
     var onListening: ((UInt16) -> Void)?
     private var listener: NWListener?
-    private let bluetoothConnector = BluetoothConnector()
-    private var pathMonitor: NWPathMonitor?
-    private var pathDebounce: DispatchWorkItem?
-    private var lastLocalAddresses: [String] = []
-    private var lastPathSatisfied = false
-    private var dynamicStore: SCDynamicStore?
-    private var dynamicStoreSource: CFRunLoopSource?
-    private var addressSampler: DispatchSourceTimer?
-    private var addressDebounce: DispatchWorkItem?
+    let bluetoothConnector = BluetoothConnector()
+    var pathMonitor: NWPathMonitor?
+    var pathDebounce: DispatchWorkItem?
+    var lastLocalAddresses: [String] = []
+    var lastPathSatisfied = false
+    var dynamicStore: SCDynamicStore?
+    var dynamicStoreSource: CFRunLoopSource?
+    var addressSampler: DispatchSourceTimer?
+    var addressDebounce: DispatchWorkItem?
     private var heartbeatTimer: DispatchSourceTimer?
-    private var bluetoothRadioWatchTimer: DispatchSourceTimer?
-    private var lifecycle = TransportLifecycle()
+    var bluetoothRadioWatchTimer: DispatchSourceTimer?
+    var lifecycle = TransportLifecycle()
     private var wantsListener = false
     private var pairingAdvertisingUntil: Date?
     private var listenBackoffSeconds: TimeInterval = 1
     private var listenRestart: DispatchWorkItem?
 
-    private var activeSessions: [ObjectIdentifier: WebSocketSession] = [:]
+    var activeSessions: [ObjectIdentifier: WebSocketSession] = [:]
     private let clipboardOrdering: ClipboardOrdering
     private let clipboardCheckpointURL: URL
     private var clipboardText: String?
@@ -163,9 +162,9 @@ public final class WebSocketServer: @unchecked Sendable {
     private var receivedShares = [String]()
     private var sharesBeingDelivered = Set<String>()
     private let sharedTextOutbox: SharedTextOutbox
-    private var lastShareAttempt: [String: Date] = [:]
+    var lastShareAttempt: [String: Date] = [:]
     private var clipboardEventSnapshot: String?
-    private var lastBluetoothPoweredOn: Bool?
+    var lastBluetoothPoweredOn: Bool?
 
     private let stateLock = NSLock()
     private var cachedDeviceName: String
@@ -426,7 +425,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func drainSharedText() {
+    func drainSharedText() {
         guard lifecycle.active else { return }
         let now = SessionLiveness.now()
         for peerID in sharedTextOutbox.peers where rosterManager.peers[peerID] != nil {
@@ -450,7 +449,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func acknowledgeSharedText(_ id: String, from peerID: String) {
+    func acknowledgeSharedText(_ id: String, from peerID: String) {
         do {
             if try sharedTextOutbox.acknowledge(id, from: peerID, key: rosterManager.groupKey) {
                 lastShareAttempt.removeValue(forKey: peerID)
@@ -633,7 +632,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func withCurrentClipboard(_ work: @escaping () -> Void) {
+    func withCurrentClipboard(_ work: @escaping () -> Void) {
         guard let prepare = onPrepareClipboardSync else { work(); return }
         DispatchQueue.main.async { [weak self] in
             prepare()
@@ -664,7 +663,7 @@ public final class WebSocketServer: @unchecked Sendable {
         return clipboardEventSnapshot == event
     }
 
-    private func clipboardState() -> [String: Any] {
+    func clipboardState() -> [String: Any] {
         var json: [String: Any] = ["type": "clipboard_state"]
         if let head = clipboardOrdering.head { json.merge(head.fields) { _, new in new } }
         let available = clipboardOrdering.head?.kind == "empty" ||
@@ -705,7 +704,7 @@ public final class WebSocketServer: @unchecked Sendable {
         } else { reply(clipboardState()) }
     }
 
-    private func handleClipboardControl(_ json: [String: Any], peerID: String, images: Bool, reply: @escaping ([String: Any]) -> Void) {
+    func handleClipboardControl(_ json: [String: Any], peerID: String, images: Bool, reply: @escaping ([String: Any]) -> Void) {
         withCurrentClipboard { [weak self] in
             guard let self, self.rosterManager.peers[peerID] != nil else { return }
             if json["type"] as? String == "clipboard_request" {
@@ -741,7 +740,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func receivedClipboard(text: String?, image: ImagePayload?, stamp: ClipboardStamp?, peerID: String, reply: @escaping ([String: Any]) -> Void) {
+    func receivedClipboard(text: String?, image: ImagePayload?, stamp: ClipboardStamp?, peerID: String, reply: @escaping ([String: Any]) -> Void) {
         guard text == nil || text!.utf8.count <= SyncProtocol.maximumTextBytes else { return }
         let hash = image?.sha256 ?? SyncProtocol.sha256Hex(text ?? "")
         let kind = image == nil ? "text" : "image"
@@ -894,7 +893,7 @@ public final class WebSocketServer: @unchecked Sendable {
         nwConnection.start(queue: queue)
     }
 
-    private func handleConnectionClosed(session: WebSocketSession) {
+    func handleConnectionClosed(session: WebSocketSession) {
         let id = ObjectIdentifier(session.connection)
         let wasActive = activeSessions.removeValue(forKey: id) != nil
         fileQueue.async { [weak self] in self?.fileSessions.removeValue(forKey: id)?.close() }
@@ -940,7 +939,7 @@ public final class WebSocketServer: @unchecked Sendable {
         return peerIDs
     }
 
-    private func publishPresence() {
+    func publishPresence() {
         let authenticated = usableAuthenticatedPeerIDs()
         for peerID in rosterManager.peers.keys {
             rosterManager.setPeerConnected(peerID, connected: PeerPresence.isConnected(peerID: peerID, authenticatedPeerIDs: authenticated))
@@ -1005,7 +1004,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func receiveSharedText(id: String?, text: String, peerID: String, reply: @escaping (String) -> Void) {
+    func receiveSharedText(id: String?, text: String, peerID: String, reply: @escaping (String) -> Void) {
         guard !text.isEmpty, text.utf8.count <= SyncProtocol.maximumTextBytes else { return }
         let key: String?
         if let id {
@@ -1297,202 +1296,7 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    /// Canonical CBOR field order for frames mirrored onto the Bluetooth link.
-    static func btFields(from object: [String: Any]) -> [(String, BtValue)]? {
-        guard let type = object["type"] as? String else { return nil }
-        switch type {
-        case "status_request", "device_status", "ring_start", "ring_stop", "lock_state", "lock_changed":
-            return [("type", .text(type)), ("value", .text(object["value"] as? String ?? ""))]
-        case "clipboard", "clipboard_state", "clipboard_request":
-            var fields: [(String, BtValue)] = [("type", .text(type))]
-            if type == "clipboard" { fields.append(("text", .text(object["text"] as? String ?? ""))) }
-            if let event = object["requestEvent"] as? String { fields.append(("requestEvent", .text(event))) }
-            if let available = object["clipAvailable"] as? Int { fields.append(("clipAvailable", .uint(UInt64(max(0, available))))) }
-            if let stamp = try? ClipboardStamp.parse(object) {
-                fields.append(contentsOf: [
-                    ("clipTime", .uint(UInt64(stamp.time))), ("clipCounter", .uint(UInt64(stamp.counter))),
-                    ("clipOrigin", .text(stamp.origin)), ("clipEvent", .text(stamp.event)),
-                    ("clipKind", .text(stamp.kind)), ("clipHash", .text(stamp.hash)),
-                ])
-            }
-            return fields
-        case "shared_text":
-            guard let id = object["id"] as? String, let text = object["text"] as? String else { return nil }
-            return [("type", .text(type)), ("id", .text(id)), ("text", .text(text))]
-        case "openUrl":
-            guard let url = object["url"] as? String else { return nil }
-            return [("type", .text(type)), ("url", .text(url))]
-        case "ping", "pong":
-            return [("type", .text(type)), ("t", .uint(UInt64(object["t"] as? Int64 ?? 0)))]
-        case "power":
-            return [("type", .text(type)), ("state", .text(object["state"] as? String ?? "awake"))]
-        case "unpair":
-            return [("type", .text(type))]
-        case "rename":
-            return [("type", .text(type)), ("id", .text(object["id"] as? String ?? "")), ("name", .text(object["name"] as? String ?? ""))]
-        default:
-            return nil
-        }
-    }
-
-    /// Watch the Bluetooth radio and re-arm the peripheral when the user toggles it.
-    /// CoreBluetooth only surfaces the state change on a *fresh* manager, so a disabled
-    /// radio at launch (or one turned off later) would otherwise never recover.
-    private func startBluetoothRadioWatch() {
-        guard bluetoothRadioWatchTimer == nil else { return }
-        let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + 15, repeating: 15, leeway: .seconds(3))
-        timer.setEventHandler { [weak self] in
-            self?.tickBluetoothRadioWatch()
-        }
-        timer.resume()
-        bluetoothRadioWatchTimer = timer
-    }
-
-    private func stopBluetoothRadioWatch() {
-        bluetoothRadioWatchTimer?.cancel()
-        bluetoothRadioWatchTimer = nil
-    }
-
-    private func tickBluetoothRadioWatch() {
-        let on = bluetoothConnector.isBluetoothPoweredOn
-        if lastBluetoothPoweredOn == nil {
-            lastBluetoothPoweredOn = on
-            return
-        }
-        if on != lastBluetoothPoweredOn {
-            lastBluetoothPoweredOn = on
-            onLog?(on ? "Bluetooth enabled — BinderClip peripheral (re)advertising"
-                       : "Bluetooth disabled — Bluetooth fallback unavailable")
-            if on {
-                bluetoothConnector.bluetoothStateChanged()
-            }
-        } else if !on {
-            // Radio reads off: re-create the peripheral manager (throttled) so that when the user
-            // re-enables Bluetooth, a fresh manager observes `.poweredOn` and re-advertises.
-            bluetoothConnector.retryPeripheralIfOff()
-        }
-    }
-
-    private func startPathMonitor() {
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { [weak self] path in
-            guard let self else { return }
-            self.pathDebounce?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                self?.handlePathUpdate(path)
-            }
-            self.pathDebounce = work
-            self.queue.asyncAfter(deadline: .now() + 0.2, execute: work)
-        }
-        monitor.start(queue: queue)
-        self.pathMonitor = monitor
-    }
-
-    private func handlePathUpdate(_ path: NWPath) {
-        guard lifecycle.active else { return }
-        let satisfied = path.status == .satisfied
-        let regained = satisfied && !lastPathSatisfied
-        lastPathSatisfied = satisfied
-        if !satisfied {
-            refreshAddresses(reason: "path-unsatisfied")
-            onLog?("Default path unsatisfied")
-            return
-        }
-        if regained {
-            refreshAddresses(reason: "path-regained")
-        }
-    }
-
-    private func startAddressWatch() {
-        lastLocalAddresses = Self.localAddresses()
-        var context = SCDynamicStoreContext(
-            version: 0,
-            info: Unmanaged.passUnretained(self).toOpaque(),
-            retain: nil,
-            release: nil,
-            copyDescription: nil
-        )
-        if let store = SCDynamicStoreCreate(
-            nil,
-            "net.wastu.binderclip.addresses" as CFString,
-            { _, _, info in
-                guard let info else { return }
-                Unmanaged<WebSocketServer>.fromOpaque(info).takeUnretainedValue().scheduleAddressRefresh()
-            },
-            &context
-        ) {
-            let patterns = ["State:/Network/Interface/.*/IPv4", "State:/Network/Global/IPv4"] as CFArray
-            if SCDynamicStoreSetNotificationKeys(store, nil, patterns),
-               let source = SCDynamicStoreCreateRunLoopSource(nil, store, 0) {
-                CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-                dynamicStoreSource = source
-            }
-            dynamicStore = store
-        }
-        let sampler = DispatchSource.makeTimerSource(queue: queue)
-        let interval = dynamicStoreSource == nil ? 30 : 120
-        sampler.schedule(deadline: .now() + .seconds(interval), repeating: .seconds(interval), leeway: .seconds(5))
-        sampler.setEventHandler { [weak self] in
-            self?.refreshAddresses(reason: "sample")
-        }
-        sampler.resume()
-        addressSampler = sampler
-    }
-
-    private func stopAddressWatch() {
-        addressDebounce?.cancel()
-        addressDebounce = nil
-        addressSampler?.cancel()
-        addressSampler = nil
-        let source = dynamicStoreSource
-        dynamicStoreSource = nil
-        dynamicStore = nil
-        if let source {
-            DispatchQueue.main.async {
-                CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-            }
-        }
-    }
-
-    func scheduleAddressRefresh() {
-        queue.async { [weak self] in
-            guard let self, self.lifecycle.active else { return }
-            self.addressDebounce?.cancel()
-            let work = DispatchWorkItem { [weak self] in self?.refreshAddresses(reason: "interfaces") }
-            self.addressDebounce = work
-            self.queue.asyncAfter(deadline: .now() + 0.2, execute: work)
-        }
-    }
-
-    private func refreshAddresses(reason: String) {
-        guard lifecycle.active else { return }
-        EnergyCounters.add("network.address.sample")
-        let addresses = Self.localAddresses()
-        guard addresses != lastLocalAddresses else { return }
-        if reason == "sample" { EnergyCounters.add("network.address.sampleChange") }
-        lastLocalAddresses = addresses
-        refreshBonjour()
-        broadcastCurrentEndpoints()
-        evictSessionsMissingBind(currentLocals: addresses)
-        publishPresence()
-        onLog?("Addresses changed (\(reason)): \(addresses.joined(separator: ", "))")
-    }
-
-    private func evictSessionsMissingBind(currentLocals: [String]) {
-        for session in activeSessions.values where SessionLiveness.shouldEvict(boundLocal: session.boundLocalAddress, currentLocals: currentLocals) {
-            onLog?("Evicting session bound to \(session.boundLocalAddress ?? "unknown")")
-            handleConnectionClosed(session: session)
-        }
-    }
-
-    private func bindSession(_ session: WebSocketSession) {
-        let remote = session.remoteHostString() ?? ""
-        session.boundLocalAddress = SessionLiveness.boundLocalAddress(remote: remote, localAddresses: lastLocalAddresses)
-        session.lastHeard = SessionLiveness.now()
-    }
-
-    private func startHeartbeat() {
+    func startHeartbeat() {
         guard lifecycle.active, heartbeatTimer == nil else { return }
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now() + SyncProtocol.heartbeatInterval, repeating: SyncProtocol.heartbeatInterval, leeway: .milliseconds(200))
@@ -1573,177 +1377,6 @@ public final class WebSocketServer: @unchecked Sendable {
         return ids
     }
 
-    /// Runs on the server queue; the connector hops here from its own serial queue.
-    func handleBluetoothFrame(_ fields: [(String, BtValue)], session: BluetoothSession) {
-        queue.async { [weak self] in
-            guard let self, self.lifecycle.active, self.bluetoothConnector.isCurrentSession(session) else { return }
-            do {
-                let type = fields.first(where: { $0.0 == "type" })?.1.valueAsText
-                if type == "secure_reply", session.secure == nil {
-                    guard let nonce = fields.first(where: { $0.0 == "nonce" })?.1.valueAsText,
-                          let clientNonce = Data(base64Encoded: nonce),
-                          let proof = fields.first(where: { $0.0 == "proof" })?.1.valueAsText,
-                          let proofBytes = Data(base64Encoded: proof) else { throw SecureChannelError.invalidHandshake }
-                    session.secure = try session.handshake.accept(clientNonce: clientNonce, proof: proofBytes, psk: self.rosterManager.groupKey, transport: "ble")
-                    return
-                }
-                guard type == "secure", let encoded = fields.first(where: { $0.0 == "data" })?.1.valueAsText,
-                      let packet = Data(base64Encoded: encoded), let secure = session.secure else { throw SecureChannelError.invalidFrame }
-                let decoded = try BtCbor.decode(Array(secure.open(packet, kind: 3)))
-                self.handleBluetoothFrameLocked(decoded, session: session)
-            } catch { self.bluetoothConnector.dropSession(session) }
-        }
-    }
-
-    func noteBluetoothProgress(_ session: BluetoothSession) {
-        queue.async { [weak self] in
-            guard let self, self.lifecycle.active, session.isAuthenticated, self.bluetoothConnector.isCurrentSession(session) else { return }
-            session.lastHeard = SessionLiveness.now()
-        }
-    }
-
-    func bluetoothSessionClosed(_ session: BluetoothSession) {
-        queue.async { [weak self] in
-            guard let self, let peerID = session.peerID else { return }
-            if var peer = self.rosterManager.peers[peerID] {
-                peer.connected = false
-                _ = self.rosterManager.addOrUpdatePeer(peer)
-            }
-            self.publishPresence()
-            self.onLog?("Bluetooth session closed (\(peerID))")
-        }
-    }
-
-    private func handleBluetoothFrameLocked(_ fields: [(String, BtValue)], session: BluetoothSession) {
-        func text(_ key: String) -> String? {
-            fields.first(where: { $0.0 == key })?.1.valueAsText
-        }
-        func uint(_ key: String) -> UInt64? {
-            if case .uint(let number)? = fields.first(where: { $0.0 == key })?.1 { return number }
-            return nil
-        }
-        let type = text("type") ?? ""
-        if session.isAuthenticated { session.lastHeard = SessionLiveness.now() }
-        switch type {
-        case "device_status", "hotspot_profile", "ring_state", "lock_query", "lock_request":
-            guard session.isAuthenticated, let peer = session.peerID, let value = text("value") else { return }
-            receiveDeviceControl(type, value: value, peer: peer, source: session)
-        case "auth":
-            let clockReceive = Int64(Date().timeIntervalSince1970 * 1000)
-            guard !session.isAuthenticated else { return }
-            let clientID = text("deviceId") ?? ""
-            let clientName = text("deviceName") ?? "Android"
-            guard session.secure != nil, uint("version") == UInt64(SyncProtocol.version),
-                  rosterManager.shouldAcceptPeer(clientID, isPairingScan: false) else {
-                onLog?("Unauthorized Bluetooth connection rejected")
-                bluetoothConnector.dropSession(session)
-                return
-            }
-            session.isAuthenticated = true
-            session.clipboardSync = uint(ClipboardStamp.capability) == 1
-            session.sharing = uint("sharing") == 1
-            session.shareReceipts = session.sharing && uint("shareReceipts") == 1
-            session.peerID = clientID
-            session.peerName = clientName
-            session.livenessBudget = SyncProtocol.heartbeatBudget
-            session.lastHeard = SessionLiveness.now()
-            startHeartbeat()
-            session.cancelAuthDeadline()
-            // Promote pending → active so the session is visible to broadcasts and heartbeats
-            // immediately instead of only after the phone's next frame.
-            self.bluetoothConnector.promoteSession(session)
-
-            // A late fallback handshake must retain a working preferred WebSocket.
-            // Android releases Bluetooth after WebSocket's stability grace period.
-            // Keep the phone's last real network endpoint; Bluetooth has no address worth storing.
-            let endpoint = rosterManager.peers[clientID]?.endpoint ?? DirectEndpoint(host: "bluetooth", port: 0)
-            let peer = Peer(id: clientID, name: clientName, endpoint: endpoint, connected: true, platform: "Android")
-            _ = rosterManager.addOrUpdatePeer(peer)
-            publishPresence()
-
-            let okFields: [(String, BtValue)] = [
-                ("type", .text("auth_ok")),
-                ("deviceId", .text(localDeviceID)),
-                ("deviceName", .text(localDeviceName)),
-                ("version", .uint(UInt64(SyncProtocol.version))),
-                (ClipboardStamp.capability, .uint(1)),
-                ("sharing", .uint(1)),
-                ("shareReceipts", .uint(1)),
-                ("clockProbe", .uint(uint("clockProbe") ?? 0)),
-                ("clockReceive", .uint(UInt64(clockReceive))),
-                ("clockNow", .uint(UInt64(Date().timeIntervalSince1970 * 1000))),
-                ("endpoints", .array(advertisedEndpointList())),
-            ]
-            session.sendFrame(okFields)
-            lastShareAttempt.removeValue(forKey: clientID)
-            drainSharedText()
-            if session.clipboardSync {
-                withCurrentClipboard { [weak self, weak session] in
-                    guard let self, let session, session.isAuthenticated, let fields = Self.btFields(from: self.clipboardState()) else { return }
-                    session.sendFrame(fields)
-                }
-            }
-            onLog?("Connected to \(clientName) over Bluetooth")
-        case "clipboard", "clipboard_state", "clipboard_request":
-            guard session.isAuthenticated, let peerID = session.peerID else { return }
-            var json: [String: Any] = [:]
-            for (key, value) in fields {
-                switch value {
-                case .text(let text): json[key] = text
-                case .uint(let number): if number <= UInt64(Int64.max) { json[key] = Int64(number) }
-                case .array(let values): json[key] = values
-                }
-            }
-            let reply: ([String: Any]) -> Void = { value in
-                if let fields = Self.btFields(from: value) { session.sendFrame(fields) }
-            }
-            if type == "clipboard", let body = text("text") {
-                if uint("shared") == 1 {
-                    receiveSharedText(id: nil, text: body, peerID: peerID, reply: { _ in })
-                    return
-                }
-                let stamp = try? ClipboardStamp.parse(json)
-                guard stamp != nil || !session.clipboardSync else { return }
-                receivedClipboard(text: body, image: nil, stamp: stamp, peerID: peerID, reply: reply)
-            } else if session.clipboardSync {
-                handleClipboardControl(json, peerID: peerID, images: false, reply: reply)
-            }
-        case "shared_text":
-            guard session.isAuthenticated, session.sharing, let peerID = session.peerID,
-                  let id = text("id"), let body = text("text") else { return }
-            receiveSharedText(id: id, text: body, peerID: peerID) { id in
-                session.sendFrame([("type", .text("shared_ack")), ("id", .text(id))])
-            }
-        case "shared_ack":
-            guard session.isAuthenticated, session.shareReceipts, let peerID = session.peerID,
-                  let id = text("id"), ImageFrames.validID(id) else { return }
-            acknowledgeSharedText(id, from: peerID)
-            drainSharedText()
-        case "openUrl":
-            guard session.isAuthenticated, let url = text("url"), let value = URL(string: url) else { return }
-            session.lastHeard = SessionLiveness.now()
-            print("[WebSocketServer] Bluetooth browser link received")
-            DispatchQueue.main.async { [weak self] in
-                self?.onOpenURL?(value)
-            }
-        case "ping":
-            guard session.isAuthenticated else { return }
-            session.lastHeard = SessionLiveness.now()
-            session.sendFrame([("type", .text("pong")), ("t", .uint(uint("t") ?? 0))])
-        case "pong":
-            guard session.isAuthenticated else { return }
-            session.lastHeard = SessionLiveness.now()
-        case "power":
-            guard session.isAuthenticated else { return }
-            session.lastHeard = SessionLiveness.now()
-            let sleeping = text("state") == "sleep"
-            session.livenessBudget = sleeping ? SyncProtocol.heartbeatSleepBudget : SyncProtocol.heartbeatBudget
-            session.nextPing = SessionLiveness.nextPingAfterPowerChange(sleeping: sleeping, now: SessionLiveness.now())
-        default:
-            break
-        }
-    }
-
     private func applyPowerState(_ state: String?, session: WebSocketSession) {
         switch state {
         case "sleep":
@@ -1757,18 +1390,18 @@ public final class WebSocketServer: @unchecked Sendable {
         }
     }
 
-    private func advertisedEndpointList() -> [String] {
+    func advertisedEndpointList() -> [String] {
         let port = listener?.port?.rawValue ?? (listenPort == 0 ? profile.port : listenPort)
         return SyncProtocol.advertisedEndpoints(from: Self.localAddresses(), port: port)
     }
 
-    private func broadcastCurrentEndpoints() {
+    func broadcastCurrentEndpoints() {
         let endpoints = advertisedEndpointList()
         guard !endpoints.isEmpty else { return }
         broadcastText(["type": "endpoints", "endpoints": endpoints])
     }
 
-    private func refreshBonjour() {
+    func refreshBonjour() {
         listener?.service = Self.makeBonjourService(
             deviceID: localDeviceID,
             deviceName: localDeviceName,
@@ -1808,37 +1441,9 @@ public final class WebSocketServer: @unchecked Sendable {
             self?.onPeersChanged?(snapshot)
         }
     }
-
-    public static func localAddresses() -> [String] {
-        var addresses: [String] = []
-        var ifaddr: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return [] }
-        defer { freeifaddrs(ifaddr) }
-
-        var ptr = first
-        while true {
-            let flags = Int32(ptr.pointee.ifa_flags)
-            let isUp = (flags & IFF_UP) != 0
-            let isLoopback = (flags & IFF_LOOPBACK) != 0
-            let isRunning = (flags & IFF_RUNNING) != 0
-
-            if isUp && isRunning && !isLoopback, let addr = ptr.pointee.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) {
-                var hostname = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-                if getnameinfo(addr, socklen_t(addr.pointee.sa_len), &hostname, socklen_t(hostname.count), nil, 0, NI_NUMERICHOST) == 0 {
-                    let ip = String(cString: hostname)
-                    if !ip.hasPrefix("169.254.") && ip != "127.0.0.1" {
-                        addresses.append(ip)
-                    }
-                }
-            }
-            guard let next = ptr.pointee.ifa_next else { break }
-            ptr = next
-        }
-        return addresses
-    }
 }
 
-private final class WebSocketSession: @unchecked Sendable {
+final class WebSocketSession: @unchecked Sendable {
     let connection: NWConnection
     let handshake: SecureHandshake
     var secure: SecureChannel?
