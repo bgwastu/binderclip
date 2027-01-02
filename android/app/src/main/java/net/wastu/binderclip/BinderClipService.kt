@@ -114,9 +114,6 @@ class BinderClipService : Service() {
         /** After boot, Shizuku can take a while to start (e.g. waiting for trusted Wi-Fi). */
         private const val SHIZUKU_GRACE_MS = 120_000L
         private const val SHIZUKU_REBIND_MS = 5_000L
-        /** Require the WebSocket to stay up this long before we tear down a working Bluetooth
-         *  session, so a flaky tunnel cannot cause endless BT reconnect flapping. */
-        private const val BT_TO_WS_GRACE_MS = 15_000L
 
         fun startFromBackground(context: Context) {
             DiagnosticLog.initialize(context)
@@ -149,15 +146,8 @@ class BinderClipService : Service() {
     private var shareRetry: ScheduledFuture<*>? = null
     private var networkDebounceFuture: ScheduledFuture<*>? = null
     private var bluetoothLink: BluetoothLink? = null
-    private var bluetoothEvaluator: ScheduledFuture<*>? = null
+    private lateinit var btFallback: BluetoothFallback
     @Volatile private var networkAvailable = false
-    /** Epoch ms when the WebSocket first became connected on top of an active Bluetooth session. */
-    private var wsStableSinceMs = 0L
-    /** True while a Bluetooth session is live, so the WS probe only runs once per BT session. */
-    private var wsProbedOnThisBtSession = false
-    /** Set when we tear down Bluetooth to hand off to a (stable) WebSocket. If that WebSocket
-     *  later drops, re-arm Bluetooth immediately instead of waiting for the 20s stall detector. */
-    private var btTornDownForWsAtMs = 0L
 
     @Volatile
     private var uiVisible = false
@@ -372,7 +362,7 @@ class BinderClipService : Service() {
             onResolved = ::handleResolvedMac,
         )
 
-        createChannel()
+        serviceNotifications.createChannels()
         enterForeground()
 
         // Transport callbacks arrive on socket and Bluetooth threads. Each one hops onto the work
@@ -382,7 +372,7 @@ class BinderClipService : Service() {
         client = WebSocketClient(
             store = store,
             deviceNameProvider = { DeviceNames.android(this) },
-            onText = ::receiveText,
+            onText = { receiveOrderedClipboard(LocalClipboardContent.Text(it), null) },
             onOpenUrl = { url -> runServiceWork { receiveOpenUrl(url) } },
             onImage = ::receiveImage,
             onSharedAck = ::sharedAcknowledged,
@@ -411,7 +401,7 @@ class BinderClipService : Service() {
                 pairingHint = null
                 store.unpair()
                 resetClipboardOrdering()
-                stopNsdDiscovery()
+                discovery.stop()
                 bluetoothLink?.stop()
                 DiagnosticLog.info("Mac unpaired this phone")
                 runServiceWork { pairingChanged() }
@@ -422,6 +412,19 @@ class BinderClipService : Service() {
         interactive = power?.isInteractive != false
         client.setInteractive(interactive)
 
+        btFallback = BluetoothFallback(
+            reconnectExecutor = reconnectExecutor,
+            runServiceWork = ::runServiceWork,
+            isStopping = { stopping },
+            hasGroupKey = { store.groupKey != null },
+            isEnabled = { store.isBtFallbackEnabled() },
+            isNetworkAvailable = { networkAvailable },
+            remoteSleepUntilMs = { remoteSleepUntilMs },
+            client = client,
+            link = { bluetoothLink },
+            onPromptEnable = { serviceNotifications.promptBtEnable() },
+            onStateChanged = { publishState() },
+        )
         bluetoothLink = BluetoothLink(this, store, { DeviceNames.android(this) }, object : BluetoothLink.Callbacks {
             override fun onDeviceControl(type: String, value: String, isCurrent: () -> Boolean) = deviceControl(type, value, isCurrent)
             override fun onRemoteSleep() = runServiceWork { peerSleeping() }
@@ -437,10 +440,7 @@ class BinderClipService : Service() {
                     .copy(name = remoteName.ifBlank { store.peer?.name ?: "Mac" }, deviceId = remoteId, connected = true)
                 // Bluetooth is live; stop the WebSocket racer from fighting it while we probe for
                 // a better path. New BT session -> allow one WS probe.
-                wsStableSinceMs = 0L
-                wsProbedOnThisBtSession = false
-                btTornDownForWsAtMs = 0L
-                evaluateBluetooth()
+                btFallback.onBluetoothAuthenticated()
                 publishState()
             }
 
@@ -454,8 +454,7 @@ class BinderClipService : Service() {
                     // BLE handed us the live mesh/LAN endpoints. Probe the faster WebSocket path
                     // once per BT session (mesh-first) so a flaky tunnel doesn't tear down and
                     // re-establish Bluetooth in an endless loop. Bluetooth stays as fallback.
-                    if (!client.isConnected() && !wsProbedOnThisBtSession) {
-                        wsProbedOnThisBtSession = true
+                    if (btFallback.shouldProbeWebSocket()) {
                         client.forceReconnect()
                     }
                 }
@@ -467,7 +466,7 @@ class BinderClipService : Service() {
                 if (store.groupKey != null) DiagnosticLog.info("Bluetooth link down ($reason)")
                 client.setReconnectSuppressed(false)
                 if (!client.isConnected()) resumeTextShares()
-                refreshNsdDiscovery()
+                discovery.refresh(store.groupKey != null, client.isConnected())
                 publishState()
             }
 
@@ -477,7 +476,7 @@ class BinderClipService : Service() {
             override fun onSharedAck(id: String) = sharedAcknowledged(id)
             override fun onSharedText(share: QueuedShare, isCurrent: () -> Boolean, acknowledge: () -> Unit) =
                 receiveSharedText(share, isCurrent, acknowledge)
-            override fun onText(text: String) = receiveText(text)
+            override fun onText(text: String) = receiveOrderedClipboard(LocalClipboardContent.Text(text), null)
             override fun onOpenUrl(url: String) = receiveOpenUrl(url)
 
             override fun onRename(deviceId: String, name: String) = runServiceWork {
@@ -488,7 +487,7 @@ class BinderClipService : Service() {
             override fun onUnpair() = runServiceWork {
                 discardPendingPairingSwap()
                 DiagnosticLog.info("Mac unpaired this phone (bluetooth)")
-                stopNsdDiscovery()
+                discovery.stop()
                 unpair()
             }
         })
@@ -505,7 +504,7 @@ class BinderClipService : Service() {
         clipboard.addPrimaryClipChangedListener(clipboardListener!!)
 
         registerNetworkCallback()
-        refreshNsdDiscovery()
+        discovery.refresh(store.groupKey != null, client.isConnected())
         runServiceWork(::evaluateBluetooth)
 
         val screenFilter = IntentFilter().apply {
@@ -666,7 +665,7 @@ class BinderClipService : Service() {
                 runServiceWork {
                     // Removing the paired Mac is a full unpair: Bluetooth and discovery stop too.
                     if (store.peer?.deviceId == id) {
-                        stopNsdDiscovery()
+                        discovery.stop()
                         unpair()
                     }
                 }
@@ -710,9 +709,9 @@ class BinderClipService : Service() {
         fileNotice.close()
         bluetoothLink?.shutdown()
         if (::client.isInitialized) publishState(finalState = true)
-        bluetoothEvaluator?.cancel(false)
+        btFallback.cancel()
         pairingSwapTimeout?.cancel(false)
-        stopNsdDiscovery()
+        discovery.stop()
         unregisterNetworkCallback()
         runCatching { unregisterReceiver(screenStateReceiver) }
         executor.shutdownNow()
@@ -854,7 +853,7 @@ class BinderClipService : Service() {
         updateShizukuCapture()
         resumeTextShares()
         store.peer = store.peer?.copy(name = name, deviceId = id)
-        refreshNsdDiscovery()
+        discovery.refresh(store.groupKey != null, client.isConnected())
         publishState()
     }
 
@@ -864,16 +863,13 @@ class BinderClipService : Service() {
         // If the WebSocket just dropped and we had handed the session to it after tearing down
         // Bluetooth, bring Bluetooth back immediately — the tunnel was flaky and BT is the reliable
         // fallback. Fastest re-arm wins over the 20s stall detector.
-        if (store.groupKey != null && btTornDownForWsAtMs > 0L) {
-            btTornDownForWsAtMs = 0L
+        if (btFallback.consumePostHandoffDrop()) {
             bluetoothLink?.takeIf { store.isBtFallbackEnabled() && !it.isConnected() && !it.isListening() }?.startListening()
         }
         evaluateBluetooth()
-        refreshNsdDiscovery()
+        discovery.refresh(store.groupKey != null, client.isConnected())
         publishState()
     }
-
-    private fun receiveText(text: String) = receiveOrderedClipboard(LocalClipboardContent.Text(text), null)
 
     private fun receiveOpenUrl(url: String) {
         val trimmed = url.trim()
@@ -881,7 +877,7 @@ class BinderClipService : Service() {
             reportFailure(getString(R.string.error_open_link))
             return
         }
-        notifyOpenUrl(trimmed)
+        serviceNotifications.notifyOpenUrl(trimmed)
         syncToast(getString(R.string.toast_received_link))
     }
 
@@ -1342,7 +1338,7 @@ class BinderClipService : Service() {
         val statusText = when {
             pairingHint != null && phase != ConnectionPhase.Connected -> pairingHint!!
             phase == ConnectionPhase.Reconnecting && !lastError.isNullOrBlank() -> lastError!!
-            phase == ConnectionPhase.Connected && !peer?.name.isNullOrBlank() -> peer!!.name
+            phase == ConnectionPhase.Connected && !peer?.name.isNullOrBlank() -> peer.name
             else -> getString(ConnectionStatus.labelRes(phase))
         }
         AppRuntime.state.value = AppState(
@@ -1403,14 +1399,6 @@ class BinderClipService : Service() {
         }
     }
 
-    private fun createChannel() = serviceNotifications.createChannels()
-
-    private fun notifyOpenUrl(url: String) = serviceNotifications.notifyOpenUrl(url)
-
-    private fun stopNsdDiscovery() = discovery.stop()
-
-    private fun refreshNsdDiscovery() = discovery.refresh(store.groupKey != null, client.isConnected())
-
     private fun handleResolvedMac(info: NsdServiceInfo) {
         if (store.groupKey == null) return
         val host = NetworkDiscovery.resolvedIPv4(info) ?: return
@@ -1438,87 +1426,9 @@ class BinderClipService : Service() {
 
     // MARK: - Bluetooth fallback
 
-    // One deadline at a time. A healthy single transport needs no polling timer.
-    private fun checkBluetoothAfter(delayMs: Long) {
-        if (stopping) return
-        bluetoothEvaluator = reconnectExecutor.schedule({ runServiceWork(::evaluateBluetooth) },
-            delayMs.coerceAtLeast(100), TimeUnit.MILLISECONDS)
-    }
+    private fun checkBluetoothAfter(delayMs: Long) = btFallback.scheduleAfter(delayMs)
 
-    private fun evaluateBluetooth() {
-        if (stopping) return
-        bluetoothEvaluator?.cancel(false)
-        bluetoothEvaluator = null
-        val link = bluetoothLink ?: return
-        if (store.groupKey == null) {
-            link.stop()
-            return
-        }
-        if (!store.isBtFallbackEnabled()) {
-            client.setReconnectSuppressed(false)
-            return
-        }
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now < remoteSleepUntilMs) return checkBluetoothAfter(remoteSleepUntilMs - now)
-        val btConnected = link.isConnected()
-        val decision = BtPolicy.decide(
-            paired = true,
-            fallbackEnabled = store.isBtFallbackEnabled(),
-            wsConnected = client.isConnected(),
-            btConnected = btConnected,
-            backoffSeconds = client.currentBackoffSeconds(),
-            networkAvailable = networkAvailable,
-            btAdapterOn = link.adapterEnabled(),
-            permissionGranted = link.hasPermission(),
-            nowMs = android.os.SystemClock.elapsedRealtime(),
-            lastWsConnectedMs = client.lastConnectedAtMs(),
-        )
-
-        when (decision) {
-            BtPolicy.Decision.LISTEN_BT -> {
-                if (!btConnected && !link.isListening()) {
-                    if (!link.canRetry()) checkBluetoothAfter(link.nextScanMs() - now)
-                    else if (!link.startListening()) checkBluetoothAfter(PowerPolicy.SCAN_WINDOW_MS)
-                }
-            }
-            BtPolicy.Decision.IDLE -> if (!btConnected && !client.isConnected()) {
-                checkBluetoothAfter(client.lastConnectedAtMs() + BtPolicy.FALLBACK_AFTER_STALL_MS - now)
-            }
-            BtPolicy.Decision.PROMPT_ENABLE_BT -> {
-                // The fallback is active (paired, off-network/unreachable) but the radio is off.
-                // Apps can't switch the radio on at targetSdk 33+, so guide the user to Settings.
-                if (!link.adapterEnabled()) promptBtEnable()
-            }
-            else -> Unit
-        }
-        // While Bluetooth carries the session, quiet the WebSocket racer so it stops cycling
-        // through LAN/mesh and never fights the BT link. Un-suppress once BT drops.
-        client.setReconnectSuppressed(btConnected && !client.isConnected())
-        // Promote to WebSocket only once it has been stable for a grace period. Without this, a
-        // flaky tunnel (café WARP) that connects then drops would tear BT down every cycle and
-        // flap forever.
-        val wsStable = client.isConnected()
-        if (wsStable && btConnected) {
-            if (wsStableSinceMs == 0L) wsStableSinceMs = android.os.SystemClock.elapsedRealtime()
-            val stableForMs = android.os.SystemClock.elapsedRealtime() - wsStableSinceMs
-            if (stableForMs >= BT_TO_WS_GRACE_MS) {
-                DiagnosticLog.info("WebSocket stable ${stableForMs / 1000}s; tearing down Bluetooth")
-                btTornDownForWsAtMs = System.currentTimeMillis()
-                link.stop()
-                publishState()
-            } else checkBluetoothAfter(BT_TO_WS_GRACE_MS - stableForMs)
-        } else {
-            wsStableSinceMs = 0L
-        }
-        // Only tear down a scanning Bluetooth link if we are not relying on it as the live
-        // transport (i.e. WS is connected AND the grace period elapsed). A mere WS probe that
-        // connects briefly must not kill the fallback.
-        if (client.isConnected() && !btConnected && link.isListening()) {
-            link.stop()
-        }
-    }
-
-    private fun promptBtEnable() = serviceNotifications.promptBtEnable()
+    private fun evaluateBluetooth() = btFallback.evaluate()
 
     // MARK: - Network Monitor
 
