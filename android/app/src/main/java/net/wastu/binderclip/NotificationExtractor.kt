@@ -118,7 +118,7 @@ internal object NotificationExtractor {
         val syncedActions = ArrayList<SyncedAction>()
         notification.actions?.take(NotificationLimits.MAX_ACTIONS)?.forEach { action ->
             val intent = action.actionIntent ?: return@forEach
-            val actionTitle = action.title?.toString()?.trim().orEmpty()
+            val actionTitle = action.title.toString().trim()
             if (actionTitle.isEmpty()) return@forEach
             val remoteInputs = action.remoteInputs
             val hasRemoteInput = !remoteInputs.isNullOrEmpty()

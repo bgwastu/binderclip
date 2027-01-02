@@ -205,19 +205,24 @@ internal class NotificationRequestGuard(
     private val maxRecent: Int = 64,
     private val minIntervalMs: Long = 250L,
 ) {
+    enum class Decision { ACCEPTED, DUPLICATE, RATE_LIMITED }
+
     private val seen = linkedSetOf<String>()
     private var lastActionMs = -minIntervalMs
 
     @Synchronized
-    fun accept(requestId: String, nowMs: Long, rateLimited: Boolean): Boolean {
-        if (!NotificationLimits.REQUEST_ID.matches(requestId)) return false
-        if (requestId in seen) return false
-        if (rateLimited && nowMs - lastActionMs < minIntervalMs) return false
+    fun evaluate(requestId: String, nowMs: Long, rateLimited: Boolean): Decision {
+        if (!NotificationLimits.REQUEST_ID.matches(requestId)) return Decision.DUPLICATE
+        if (requestId in seen) return Decision.DUPLICATE
+        if (rateLimited && nowMs - lastActionMs < minIntervalMs) return Decision.RATE_LIMITED
         if (rateLimited) lastActionMs = nowMs
         seen.add(requestId)
         while (seen.size > maxRecent) seen.remove(seen.first())
-        return true
+        return Decision.ACCEPTED
     }
+
+    fun accept(requestId: String, nowMs: Long, rateLimited: Boolean): Boolean =
+        evaluate(requestId, nowMs, rateLimited) == Decision.ACCEPTED
 
     @Synchronized
     fun reset() {

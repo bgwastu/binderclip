@@ -132,7 +132,14 @@ internal object NotificationBridge {
             "notif_open" -> {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
                 val key = NotificationFrames.validKey(json.optString("key")) ?: return
-                if (!guard.accept(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) return
+                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
+                    NotificationRequestGuard.Decision.DUPLICATE -> return
+                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
+                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
+                        return
+                    }
+                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
+                }
                 val status = executeOpen(context, store, key)
                 send(NotificationFrames.result(requestId, key, status))
             }
@@ -140,7 +147,14 @@ internal object NotificationBridge {
                 val requestId = NotificationFrames.validRequestId(json.optString("requestId")) ?: return
                 val key = NotificationFrames.validKey(json.optString("key")) ?: return
                 val actionId = NotificationFrames.validActionId(json.optString("actionId")) ?: return
-                if (!guard.accept(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) return
+                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
+                    NotificationRequestGuard.Decision.DUPLICATE -> return
+                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
+                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
+                        return
+                    }
+                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
+                }
                 val status = executeAction(context, store, key, actionId, replyText = null)
                 send(NotificationFrames.result(requestId, key, status))
             }
@@ -152,7 +166,14 @@ internal object NotificationBridge {
                     send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
                     return
                 }
-                if (!guard.accept(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) return
+                when (guard.evaluate(requestId, SystemClock.elapsedRealtime(), rateLimited = true)) {
+                    NotificationRequestGuard.Decision.DUPLICATE -> return
+                    NotificationRequestGuard.Decision.RATE_LIMITED -> {
+                        send(NotificationFrames.result(requestId, key, NotificationActionStatus.FAILED))
+                        return
+                    }
+                    NotificationRequestGuard.Decision.ACCEPTED -> Unit
+                }
                 val status = executeAction(context, store, key, actionId, replyText = replyText)
                 send(NotificationFrames.result(requestId, key, status))
             }

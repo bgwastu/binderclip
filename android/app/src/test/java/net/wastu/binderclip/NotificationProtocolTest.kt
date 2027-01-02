@@ -68,7 +68,9 @@ class NotificationProtocolTest {
         assertFalse(guard.accept("bad", 0L, rateLimited = false))
         assertTrue(guard.accept(id1, 0L, rateLimited = true))
         assertFalse(guard.accept(id1, 1_000L, rateLimited = true))
+        assertEquals(NotificationRequestGuard.Decision.DUPLICATE, guard.evaluate(id1, 1_000L, rateLimited = true))
         assertFalse(guard.accept(id2, 50L, rateLimited = true))
+        assertEquals(NotificationRequestGuard.Decision.RATE_LIMITED, guard.evaluate(id2, 50L, rateLimited = true))
         assertTrue(guard.accept(id2, 50L, rateLimited = false)) // dismiss exempt from rate limit
         assertTrue(guard.accept(id3, 250L, rateLimited = true))
         assertTrue(guard.accept(id4, 500L, rateLimited = true))
