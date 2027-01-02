@@ -56,7 +56,7 @@ object ImageClipboard {
         val extension = when (image.mimeType) {
             "image/png" -> "png"; "image/jpeg" -> "jpg"; "image/webp" -> "webp"; else -> "heic"
         }
-        val file = File(directory, "${image.sha256}.$extension")
+        val file = File(directory, "image.$extension")
         file.writeBytes(image.data)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.images", file)
         val description = android.content.ClipDescription(
