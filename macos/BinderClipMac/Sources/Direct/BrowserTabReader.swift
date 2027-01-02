@@ -280,7 +280,7 @@ final class BrowserTabReader {
 
         guard let window = value(app, kAXFocusedWindowAttribute) ?? value(app, kAXMainWindowAttribute),
               CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
-        var elements = [window as! AXUIElement]
+        var elements = [unsafeBitCast(window, to: AXUIElement.self)]
         var page: URL?
         var index = 0
         while index < elements.count, index < 100, DispatchTime.now() < deadline {

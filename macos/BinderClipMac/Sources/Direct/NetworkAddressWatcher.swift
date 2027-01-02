@@ -3,6 +3,11 @@ import Foundation
 import Network
 import SystemConfiguration
 
+private final class DynamicStoreTarget {
+    weak var server: WebSocketServer?
+    init(_ server: WebSocketServer) { self.server = server }
+}
+
 extension WebSocketServer {
     func startPathMonitor() {
         let monitor = NWPathMonitor()
@@ -36,22 +41,30 @@ extension WebSocketServer {
 
     func startAddressWatch() {
         lastLocalAddresses = Self.localAddresses()
+        let box = DynamicStoreTarget(self)
         var context = SCDynamicStoreContext(
             version: 0,
-            info: Unmanaged.passUnretained(self).toOpaque(),
-            retain: nil,
-            release: nil,
+            info: Unmanaged.passRetained(box).toOpaque(),
+            retain: { pointer in
+                _ = Unmanaged<DynamicStoreTarget>.fromOpaque(pointer).retain()
+                return pointer
+            },
+            release: { pointer in
+                Unmanaged<DynamicStoreTarget>.fromOpaque(pointer).release()
+            },
             copyDescription: nil
         )
-        if let store = SCDynamicStoreCreate(
+        let store = SCDynamicStoreCreate(
             nil,
             "net.wastu.binderclip.addresses" as CFString,
             { _, _, info in
                 guard let info else { return }
-                Unmanaged<WebSocketServer>.fromOpaque(info).takeUnretainedValue().scheduleAddressRefresh()
+                Unmanaged<DynamicStoreTarget>.fromOpaque(info).takeUnretainedValue().server?.scheduleAddressRefresh()
             },
             &context
-        ) {
+        )
+        Unmanaged.passUnretained(box).release()
+        if let store {
             let patterns = ["State:/Network/Interface/.*/IPv4", "State:/Network/Global/IPv4"] as CFArray
             if SCDynamicStoreSetNotificationKeys(store, nil, patterns),
                let source = SCDynamicStoreCreateRunLoopSource(nil, store, 0) {
@@ -75,10 +88,15 @@ extension WebSocketServer {
         addressDebounce = nil
         addressSampler?.cancel()
         addressSampler = nil
+        let store = dynamicStore
         let source = dynamicStoreSource
         dynamicStoreSource = nil
         dynamicStore = nil
+        if let store {
+            SCDynamicStoreSetNotificationKeys(store, nil, nil)
+        }
         if let source {
+            // Safe asynchronously because SCDynamicStore holds a weak-target box, avoiding main-queue deadlock.
             DispatchQueue.main.async {
                 CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
             }
