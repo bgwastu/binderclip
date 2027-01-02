@@ -31,6 +31,7 @@ internal class WebSocketClient(
     private val onDisconnected: () -> Unit,
     private val onUnpaired: () -> Unit,
     private val onDeviceControl: (String, String, () -> Boolean) -> Unit = { _, _, _ -> },
+    private val onNotificationFrame: (String, JSONObject, () -> Boolean) -> Unit = { _, _, _ -> },
     private val onRemoteSleep: () -> Unit = {},
     private val onProtocolFailure: (() -> Unit)? = null,
     private val onSyncConnected: ((Boolean, ClipboardClockSample?) -> Unit)? = null,
@@ -83,6 +84,7 @@ internal class WebSocketClient(
     @Volatile private var sharing = false
     @Volatile private var shareReceipts = false
     @Volatile private var browserTabSupported = false
+    @Volatile private var notificationsSupported = false
     private var listSupported = false
     private data class BrowserTabRequest(
         val socket: WebSocket,
@@ -120,6 +122,7 @@ internal class WebSocketClient(
     fun isConnected(): Boolean = isConnected.get()
     fun supportsClipboardSync(): Boolean = isConnected.get() && clipboardSync
     fun supportsBrowserTabs(): Boolean = isConnected.get() && browserTabSupported
+    fun supportsNotifications(): Boolean = isConnected.get() && notificationsSupported
     fun connectedEndpoint(): String? = activeEndpoint
     fun currentBackoffSeconds(): Long = policy.delaySeconds
     fun isConnecting(): Boolean = isConnecting.get()
@@ -222,6 +225,7 @@ internal class WebSocketClient(
         closeImageSessions()
         resetBrowserTabs()
         clipboardSync = false
+        notificationsSupported = false
         activeSocket?.cancel()
         activeSocket = null
         activeEndpoint = null
@@ -281,6 +285,7 @@ internal class WebSocketClient(
                             sendSecureText(webSocket, JSONObject().put("type", "auth").put("deviceId", localId)
                                 .put("deviceName", localName).put("platform", "Android").put("version", SyncProtocol.VERSION)
                                 .put("fileBatches", 1)
+                                .put(NotificationLimits.CAPABILITY, 1)
                                 .put(ImageFrames.CAPABILITY, ImageFrames.VERSION)
                                 .put("sharing", 1).put("shareReceipts", 1)
                                 .put(ClipboardStamp.CAPABILITY, 1).put("clockProbe", android.os.SystemClock.elapsedRealtime())
@@ -378,6 +383,7 @@ internal class WebSocketClient(
                 shareReceipts = json.optInt("shareReceipts") == 1
                 listSupported = json.optInt("browserTabs") == 1
                 browserTabSupported = json.optInt("browserTab") == 1
+                notificationsSupported = json.optInt(NotificationLimits.CAPABILITY) == 1
                 imageExecutor.execute {
                     if (activeSocket !== webSocket) return@execute
                     imageSessions[webSocket] = ClipboardImageSession(
@@ -523,6 +529,13 @@ internal class WebSocketClient(
                     }
                 }
             }
+            "notif_icon_request", "notif_open", "notif_action", "notif_reply", "notif_dismiss", "notif_dismiss_all" -> {
+                if (activeSocket === webSocket && isConnected.get() && notificationsSupported) {
+                    onNotificationFrame(json.getString("type"), json) {
+                        activeSocket === webSocket && generation.get() == myGeneration && isConnected.get()
+                    }
+                }
+            }
             "browser_tab_result" -> {
                 val pending = browserTabRequest ?: return
                 if (activeSocket !== webSocket || pending.socket !== webSocket || json.optString("id") != pending.id) return
@@ -590,6 +603,7 @@ internal class WebSocketClient(
             activeEndpoint = null
             isConnected.set(false)
             clipboardSync = false
+            notificationsSupported = false
             isConnecting.set(false)
 
             store.peer = store.peer?.copy(connected = false)
@@ -616,6 +630,12 @@ internal class WebSocketClient(
     fun sendDeviceControl(type: String, value: String): Boolean {
         val socket = activeSocket ?: return false
         return isConnected.get() && sendSecureText(socket, JSONObject().put("type", type).put("value", value).toString())
+    }
+
+    fun sendNotificationFrame(payload: JSONObject): Boolean {
+        val socket = activeSocket ?: return false
+        if (!isConnected.get() || !notificationsSupported) return false
+        return runCatching { sendSecureText(socket, payload.toString()) }.getOrDefault(false)
     }
 
     fun requestBrowserTab(done: (Int, String?) -> Unit) {
@@ -753,6 +773,7 @@ internal class WebSocketClient(
         closeImageSessions()
         resetBrowserTabs()
         clipboardSync = false
+        notificationsSupported = false
         activeSocket?.close(1000, "Closed by user")
         activeSocket = null
         activeEndpoint = null
@@ -770,6 +791,7 @@ internal class WebSocketClient(
             resetBrowserTabs()
             activeSocket = null
             clipboardSync = false
+            notificationsSupported = false
             closeImageSessions()
             store.unpair()
             cancelPendingReconnect()

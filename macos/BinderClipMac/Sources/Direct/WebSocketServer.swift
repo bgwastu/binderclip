@@ -15,6 +15,36 @@ public enum PeerTransportType: String, Sendable {
 
 public final class WebSocketServer: @unchecked Sendable {
     var onDeviceControl: ((String, String, String) -> Void)?
+    var onNotificationFrame: ((String, String, [String: Any]) -> Void)?
+
+    func sendNotificationFrame(_ payload: [String: Any], to peer: String) {
+        queue.async { [weak self] in
+            guard let self, self.lifecycle.active else { return }
+            guard let socket = self.activeSessions.values.first(where: {
+                $0.isAuthenticated && $0.notifications && $0.peerID == peer
+            }) else { return }
+            socket.sendText(payload)
+        }
+    }
+
+    func peerSupportsNotifications(_ peerID: String) -> Bool {
+        queue.sync {
+            activeSessions.values.contains { $0.isAuthenticated && $0.notifications && $0.peerID == peerID }
+        }
+    }
+
+    private func receiveNotificationFrame(_ type: String, payload: [String: Any], peer: String, source: WebSocketSession) {
+        DispatchQueue.main.async { [weak self, weak source] in
+            guard let self, let source else { return }
+            guard self.queue.sync(execute: {
+                guard self.lifecycle.active, self.rosterManager.peers[peer] != nil else { return false }
+                return self.activeSessions.values.contains {
+                    $0 === source && $0.isAuthenticated && $0.notifications && $0.peerID == peer
+                }
+            }) else { return }
+            self.onNotificationFrame?(peer, type, payload)
+        }
+    }
 
     func sendDeviceControl(_ type: String, value: String = "", to peer: String? = nil) {
         queue.async { [weak self] in
@@ -1058,6 +1088,9 @@ public final class WebSocketServer: @unchecked Sendable {
         case "device_status", "hotspot_profile", "ring_state", "lock_query", "lock_request":
             guard session.isAuthenticated, let peer = session.peerID, let value = json["value"] as? String else { return }
             receiveDeviceControl(type, value: value, peer: peer, source: session)
+        case "notif_state", "notif_snapshot", "notif_upsert", "notif_removed", "notif_clear", "notif_icon", "notif_result":
+            guard session.isAuthenticated, session.notifications, let peer = session.peerID else { return }
+            receiveNotificationFrame(type, payload: json, peer: peer, source: session)
         case "browser_tab_request":
             guard session.isAuthenticated,
                   let requestID = json["id"] as? String, UUID(uuidString: requestID) != nil else { return }
@@ -1179,6 +1212,7 @@ public final class WebSocketServer: @unchecked Sendable {
         session.clipboardSync = json[ClipboardStamp.capability] as? Int == 1
         session.sharing = json["sharing"] as? Int == 1
         session.shareReceipts = session.sharing && json["shareReceipts"] as? Int == 1
+        session.notifications = json[NotificationLimits.capability] as? Int == 1
         session.livenessBudget = SyncProtocol.heartbeatBudget
 
         for (id, other) in activeSessions where id != incomingID && PeerPresence.shouldCancelExtra(
@@ -1208,6 +1242,7 @@ public final class WebSocketServer: @unchecked Sendable {
             "sharing": 1,
             "shareReceipts": 1,
             "fileBatches": 1,
+            NotificationLimits.capability: 1,
             "browserTabs": onTabListRequest == nil ? 0 : 1,
             "browserTab": onBrowserTabRequest == nil ? 0 : 1,
             "clockProbe": json["clockProbe"] as? Int64 ?? 0,
@@ -1811,6 +1846,7 @@ private final class WebSocketSession: @unchecked Sendable {
     var clipboardSync: Bool = false
     var sharing = false
     var shareReceipts = false
+    var notifications = false
     var browserTabRequestInFlight = false
     var peerID: String?
     var peerName: String?
