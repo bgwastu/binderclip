@@ -291,18 +291,10 @@ class BluetoothLink(
         executor.execute {
             if (myAttempt != attemptGeneration) return@execute
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val handle = device.connectGatt(appContext, false, gattCallback(myAttempt), BluetoothDevice.TRANSPORT_LE)
-                    synchronized(writeLock) {
-                        if (myAttempt != attemptGeneration || (!connecting.get() && !connected.get())) handle?.close()
-                        else gatt = handle
-                    }
-                } else {
-                    val handle = device.connectGatt(appContext, false, gattCallback(myAttempt))
-                    synchronized(writeLock) {
-                        if (myAttempt != attemptGeneration || (!connecting.get() && !connected.get())) handle?.close()
-                        else gatt = handle
-                    }
+                val handle = device.connectGatt(appContext, false, gattCallback(myAttempt), BluetoothDevice.TRANSPORT_LE)
+                synchronized(writeLock) {
+                    if (myAttempt != attemptGeneration || (!connecting.get() && !connected.get())) handle?.close()
+                    else gatt = handle
                 }
             } catch (e: SecurityException) {
                 DiagnosticLog.error("GATT connect security error: ${e.message}")
@@ -595,8 +587,16 @@ class BluetoothLink(
             if (!gattInstance.setCharacteristicNotification(notify, true)) { drop("GATT notifications unavailable"); return }
             val descriptor = notify.getDescriptor(cccdUuid)
             if (descriptor != null) {
-                descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                if (!gattInstance.writeDescriptor(descriptor)) drop("GATT subscription could not queue")
+                val queued = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    gattInstance.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    run {
+                        descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                        gattInstance.writeDescriptor(descriptor)
+                    }
+                }
+                if (!queued) drop("GATT subscription could not queue")
             } else {
                 drop("GATT notification descriptor missing")
             }
@@ -922,4 +922,21 @@ class BluetoothLink(
         retry.failed(android.os.SystemClock.elapsedRealtime(), java.util.concurrent.ThreadLocalRandom.current().nextLong(3_001))
         if (wasActive) callbacks.onLinkDown(reason)
     }
+}
+
+/** A peripheral may notify before the CCCD write acknowledgement reaches Android. */
+class GattHandshakeGate {
+    private var ready = false
+    private var pending: ByteArray? = null
+    fun receive(packet: ByteArray): ByteArray? {
+        if (ready) return packet
+        require(pending == null && packet.size <= 16_384) { "Unexpected pre-subscription traffic" }
+        pending = packet
+        return null
+    }
+    fun subscribed(): ByteArray? {
+        ready = true
+        return pending.also { pending = null }
+    }
+    fun reset() { ready = false; pending = null }
 }

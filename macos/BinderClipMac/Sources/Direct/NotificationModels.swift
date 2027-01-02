@@ -30,7 +30,6 @@ enum NotificationLimits {
 
     static func isValidIconHash(_ value: String) -> Bool { isValidHex(value, length: 16) }
     static func isValidRequestID(_ value: String) -> Bool { isValidHex(value, length: 32) }
-    static func isValidActionID(_ value: String) -> Bool { isValidHex(value, length: 32) }
 
     static func isValidPackageName(_ value: String) -> Bool {
         guard !value.isEmpty, value.utf8.count <= maxPackageLength else { return false }
@@ -72,7 +71,7 @@ struct SyncedNotificationAction: Equatable, Identifiable, Sendable {
     let allowFreeForm: Bool
 
     static func parse(_ json: [String: Any]) -> SyncedNotificationAction? {
-        guard let id = json["id"] as? String, NotificationLimits.isValidActionID(id) else { return nil }
+        guard let id = json["id"] as? String, NotificationLimits.isValidRequestID(id) else { return nil }
         let title = NotificationLimits.clipped(json["title"] as? String, max: NotificationLimits.maxActionTitleLength)
         guard !title.isEmpty else { return nil }
         let isReply = json["isReply"] as? Bool ?? false
@@ -271,12 +270,15 @@ final class NotificationStore: ObservableObject {
     @Published private(set) var items: [SyncedNotification] = []
     @Published private(set) var transportState: NotificationTransportState = .disconnected
     @Published private(set) var iconRevision: Int = 0
-    @Published private(set) var pendingKeys: Set<String> = []
     @Published var focusedKey: String?
 
     let icons = NotificationIconCache()
-    private var pendingRequests: [String: PendingNotificationRequest] = [:]
+    @Published private var pendingRequests: [String: PendingNotificationRequest] = [:]
     private var seenSignatures: [String: Int64] = [:]
+
+    func isPending(key: String) -> Bool {
+        pendingRequests.values.contains { $0.key == key }
+    }
 
     var onRequestIcons: (([String]) -> Void)?
     var onActionResult: ((PendingNotificationRequest, String) -> Void)?
@@ -314,7 +316,6 @@ final class NotificationStore: ObservableObject {
             if !items.isEmpty || !pendingRequests.isEmpty || !seenSignatures.isEmpty {
                 items = []
                 pendingRequests.removeAll()
-                pendingKeys.removeAll()
                 seenSignatures.removeAll()
                 focusedKey = nil
                 icons.clearInFlight()
@@ -323,7 +324,6 @@ final class NotificationStore: ObservableObject {
             if !supports || !enabled || !granted {
                 items = []
                 pendingRequests.removeAll()
-                pendingKeys.removeAll()
                 seenSignatures.removeAll()
             }
         }
@@ -333,7 +333,6 @@ final class NotificationStore: ObservableObject {
     func clearAll(dropIcons: Bool = false) {
         items = []
         pendingRequests.removeAll()
-        pendingKeys.removeAll()
         seenSignatures.removeAll()
         focusedKey = nil
         if dropIcons { icons.clear() } else { icons.clearInFlight() }
@@ -374,7 +373,7 @@ final class NotificationStore: ObservableObject {
         case "notif_removed":
             guard let key = payload["key"] as? String, !key.isEmpty else { return }
             items.removeAll { $0.key == key }
-            pendingKeys.remove(key)
+            pendingRequests = pendingRequests.filter { $0.value.key != key }
             seenSignatures.removeValue(forKey: key)
             if focusedKey == key { focusedKey = nil }
 
@@ -393,14 +392,13 @@ final class NotificationStore: ObservableObject {
                   let status = payload["status"] as? String,
                   let pending = pendingRequests.removeValue(forKey: requestId) else { return }
             if let key = pending.key {
-                pendingKeys.remove(key)
                 if status == "ok", pending.kind == .dismiss {
                     items.removeAll { $0.key == key }
                     seenSignatures.removeValue(forKey: key)
                 }
             } else if status == "ok", pending.kind == .dismissAll {
                 items.removeAll { $0.canDismiss }
-                pendingKeys.removeAll()
+                pendingRequests.removeAll()
                 pruneSeen()
             }
             onActionResult?(pending, status)
@@ -412,13 +410,10 @@ final class NotificationStore: ObservableObject {
 
     func trackPending(_ request: PendingNotificationRequest) {
         pendingRequests[request.requestId] = request
-        if let key = request.key { pendingKeys.insert(key) }
     }
 
     func expirePending(requestId: String) -> PendingNotificationRequest? {
-        guard let pending = pendingRequests.removeValue(forKey: requestId) else { return nil }
-        if let key = pending.key { pendingKeys.remove(key) }
-        return pending
+        pendingRequests.removeValue(forKey: requestId)
     }
 
     private func deduplicated(_ list: [SyncedNotification]) -> [SyncedNotification] {

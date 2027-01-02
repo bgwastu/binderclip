@@ -132,7 +132,7 @@ struct NotificationShadeView: View {
     }
 
     private func card(for item: SyncedNotification) -> some View {
-        let isPending = store.pendingKeys.contains(item.key)
+        let isPending = store.isPending(key: item.key)
         let isExpanded = expandedKeys.contains(item.key)
         let isReplying = replyingKey == item.key
         let activeReplyAction = item.actions.first(where: { $0.id == replyingActionID && $0.isReply })

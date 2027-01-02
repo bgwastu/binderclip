@@ -28,7 +28,6 @@ internal object NotificationLimits {
 
     val ICON_HASH = Regex("^[0-9a-f]{16}$")
     val REQUEST_ID = Regex("^[0-9a-f]{32}$")
-    val ACTION_ID = Regex("^[0-9a-f]{32}$")
 
     fun clip(value: String?, maxChars: Int): String {
         if (value.isNullOrEmpty()) return ""
@@ -170,7 +169,7 @@ internal object NotificationFrames {
         id?.takeIf { NotificationLimits.REQUEST_ID.matches(it) }
 
     fun validActionId(id: String?): String? =
-        id?.takeIf { NotificationLimits.ACTION_ID.matches(it) }
+        id?.takeIf { NotificationLimits.REQUEST_ID.matches(it) }
 
     fun validReplyText(text: String?): String? {
         if (text.isNullOrEmpty()) return null

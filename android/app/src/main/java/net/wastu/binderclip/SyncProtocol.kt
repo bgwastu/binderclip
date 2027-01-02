@@ -2,6 +2,7 @@ package net.wastu.binderclip
 
 import org.json.JSONObject
 import java.net.URLDecoder
+import java.net.URI
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.Base64
@@ -194,5 +195,14 @@ object SyncProtocol {
             append("&endpoints=").append(URLEncoder.encode(endpoints.joinToString(","), "UTF-8"))
         }
         return "${profile.pairingScheme}://pair?$query"
+    }
+}
+
+object WebLinks {
+    fun isWebUrl(value: String): Boolean {
+        if (value.isEmpty() || value.any(Char::isWhitespace)) return false
+        val uri = runCatching { URI(value) }.getOrNull() ?: return false
+        return (uri.scheme.equals("http", ignoreCase = true) || uri.scheme.equals("https", ignoreCase = true)) &&
+            !uri.host.isNullOrBlank()
     }
 }
