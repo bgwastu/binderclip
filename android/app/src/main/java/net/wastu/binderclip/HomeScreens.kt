@@ -257,6 +257,9 @@ internal fun SettingsScreen(
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleNotificationSync: (Boolean) -> Unit,
     onManageNotificationApps: () -> Unit,
+    onToggleCleanLinks: (Boolean) -> Unit,
+    onToggleStripImageMetadata: (Boolean) -> Unit,
+    onToggleAutoClearSecrets: (Boolean) -> Unit,
     onToggleAutostart: (Boolean) -> Unit,
     onManage: (RememberedPeer) -> Unit,
     onRequestBluetooth: () -> Unit,
@@ -278,8 +281,51 @@ internal fun SettingsScreen(
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) { Text(peer.name) }
                 }
             }
-            if (!state.automaticClipboardEnabled && !state.shizukuCaptureActive) item {
-                SettingsAction(Icons.Rounded.ContentPaste, R.string.enable_copy, onOpenSetup, 0, 1)
+            item {
+                SettingsGroup(R.string.section_clipboard) {
+                    val modeSummary = when {
+                        state.automaticClipboardEnabled -> R.string.capture_mode_root
+                        state.shizukuCaptureActive -> R.string.capture_mode_shizuku
+                        else -> R.string.capture_mode_manual
+                    }
+                    val manual = !state.automaticClipboardEnabled && !state.shizukuCaptureActive
+                    val count = 4
+                    SettingsAction(
+                        icon = Icons.Rounded.ContentPaste,
+                        label = R.string.capture_mode_title,
+                        onClick = { if (manual) onOpenSetup() },
+                        index = 0,
+                        count = count,
+                        summary = modeSummary,
+                    )
+                    PreferenceToggle(
+                        title = R.string.setting_clean_links,
+                        summary = R.string.setting_clean_links_desc,
+                        icon = Icons.Rounded.CleaningServices,
+                        checked = state.cleanLinksEnabled,
+                        index = 1,
+                        count = count,
+                        onChanged = onToggleCleanLinks,
+                    )
+                    PreferenceToggle(
+                        title = R.string.setting_strip_image_metadata,
+                        summary = R.string.setting_strip_image_metadata_desc,
+                        icon = Icons.Rounded.Image,
+                        checked = state.stripImageMetadataEnabled,
+                        index = 2,
+                        count = count,
+                        onChanged = onToggleStripImageMetadata,
+                    )
+                    PreferenceToggle(
+                        title = R.string.setting_auto_clear_secrets,
+                        summary = R.string.setting_auto_clear_secrets_desc,
+                        icon = Icons.Rounded.Security,
+                        checked = state.autoClearSecretsEnabled,
+                        index = 3,
+                        count = count,
+                        onChanged = onToggleAutoClearSecrets,
+                    )
+                }
             }
             if (missingPermissions.isNotEmpty()) item {
                 SettingsGroup(R.string.section_permissions) {

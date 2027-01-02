@@ -227,4 +227,17 @@
     <string name="notif_access_guide_message">1. Нажмите «Открыть доступ к уведомлениям» и включите BinderClip.\n\n2. Если Android покажет «Ограниченная настройка», откройте сведения о приложении, нажмите меню (⋮), выберите «Разрешить ограниченные настройки» и снова включите доступ.\n\nAndroid 15+ скрывает одноразовые коды от слушателей уведомлений.</string>
     <string name="open_notification_access">Открыть доступ к уведомлениям</string>
     <string name="open_app_info">Открыть о приложении</string>
+    <string name="section_clipboard">Буфер обмена</string>
+    <string name="capture_mode_title">Режим захвата</string>
+    <string name="capture_mode_root">Автоматически (Root)</string>
+    <string name="capture_mode_shizuku">Автоматически (Shizuku)</string>
+    <string name="capture_mode_manual">Вручную (нажатие, отправка или плитка)</string>
+    <string name="setting_clean_links">Очищать ссылки</string>
+    <string name="setting_clean_links_desc">Удалять трекинг-параметры офлайн перед синхронизацией</string>
+    <string name="setting_strip_image_metadata">Удалять метаданные изображений</string>
+    <string name="setting_strip_image_metadata_desc">Удаляет EXIF и XMP из JPEG, PNG, GIF и WebP</string>
+    <string name="setting_auto_clear_secrets">Автоочистка секретов (30 с)</string>
+    <string name="setting_auto_clear_secrets_desc">Блокирует и очищает API-ключи, приватные ключи, JWT, карты и чувствительные данные</string>
+    <string name="toast_secret_blocked">Секрет заблокирован — очистка через 30 с</string>
+    <string name="tile_send_clipboard">Отправить буфер обмена</string>
 </resources>

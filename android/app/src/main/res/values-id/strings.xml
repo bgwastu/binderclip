@@ -227,4 +227,17 @@
     <string name="notif_access_guide_message">1. Ketuk Buka Akses Notifikasi lalu aktifkan BinderClip.\n\n2. Jika Android menampilkan Setelan Terbatas, ketuk Buka Info Aplikasi, pilih menu (⋮), ketuk Izinkan setelan terbatas, lalu kembali dan aktifkan Akses Notifikasi.\n\nAndroid 15+ menyembunyikan kode OTP dari listener notifikasi.</string>
     <string name="open_notification_access">Buka Akses Notifikasi</string>
     <string name="open_app_info">Buka Info Aplikasi</string>
+    <string name="section_clipboard">Papan klip</string>
+    <string name="capture_mode_title">Mode tangkap</string>
+    <string name="capture_mode_root">Otomatis (Root)</string>
+    <string name="capture_mode_shizuku">Otomatis (Shizuku)</string>
+    <string name="capture_mode_manual">Manual (Ketuk, Bagikan, atau Tile)</string>
+    <string name="setting_clean_links">Bersihkan tautan</string>
+    <string name="setting_clean_links_desc">Hapus parameter pelacak secara offline sebelum sinkronisasi</string>
+    <string name="setting_strip_image_metadata">Hapus metadata gambar</string>
+    <string name="setting_strip_image_metadata_desc">Hapus EXIF dan XMP dari JPEG, PNG, GIF, dan WebP</string>
+    <string name="setting_auto_clear_secrets">Hapus otomatis rahasia (30 dtk)</string>
+    <string name="setting_auto_clear_secrets_desc">Blokir &amp; hapus kunci API, private key, JWT, kartu, dan klip sensitif</string>
+    <string name="toast_secret_blocked">Rahasia diblokir — dihapus dalam 30 dtk</string>
+    <string name="tile_send_clipboard">Kirim papan klip</string>
 </resources>

@@ -167,6 +167,18 @@ class DeviceStore(context: Context) {
         get() = prefs.getStringSet("notification_muted_packages", emptySet())?.toSet() ?: emptySet()
         set(value) { prefs.edit().putStringSet("notification_muted_packages", value.toSet()).apply() }
 
+    var cleanLinksEnabled: Boolean
+        get() = prefs.getBoolean("clean_links_enabled", false)
+        set(value) { prefs.edit().putBoolean("clean_links_enabled", value).apply() }
+
+    var stripImageMetadataEnabled: Boolean
+        get() = prefs.getBoolean("strip_image_metadata_enabled", false)
+        set(value) { prefs.edit().putBoolean("strip_image_metadata_enabled", value).apply() }
+
+    var autoClearSecretsEnabled: Boolean
+        get() = prefs.getBoolean("auto_clear_secrets_enabled", false)
+        set(value) { prefs.edit().putBoolean("auto_clear_secrets_enabled", value).apply() }
+
     var peer: RememberedPeer?
         get() {
             val host = prefs.getString("peer_host", null) ?: return null

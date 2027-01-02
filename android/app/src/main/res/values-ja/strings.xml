@@ -227,4 +227,17 @@
     <string name="notif_access_guide_message">1. 「通知へのアクセスを開く」をタップし、BinderClip をオンにしてください。\n\n2. 「制限付き設定」が表示された場合は、「アプリ情報を開く」をタップしてメニュー (⋮) から「制限付き設定を許可」を選び、戻って有効にしてください。\n\nAndroid 15 以降ではワンタイムコードは非表示になります。</string>
     <string name="open_notification_access">通知へのアクセスを開く</string>
     <string name="open_app_info">アプリ情報を開く</string>
+    <string name="section_clipboard">クリップボード</string>
+    <string name="capture_mode_title">取得モード</string>
+    <string name="capture_mode_root">自動（Root）</string>
+    <string name="capture_mode_shizuku">自動（Shizuku）</string>
+    <string name="capture_mode_manual">手動（タップ・共有・タイル）</string>
+    <string name="setting_clean_links">リンクをクリーンアップ</string>
+    <string name="setting_clean_links_desc">同期前にオフラインで追跡パラメータを削除</string>
+    <string name="setting_strip_image_metadata">画像のメタデータを削除</string>
+    <string name="setting_strip_image_metadata_desc">JPEG、PNG、GIF、WebP から EXIF と XMP を削除</string>
+    <string name="setting_auto_clear_secrets">秘密情報を自動消去（30秒）</string>
+    <string name="setting_auto_clear_secrets_desc">APIキー、秘密鍵、JWT、カード番号、機密クリップをブロックして消去</string>
+    <string name="toast_secret_blocked">秘密情報をブロック — 30秒後に消去</string>
+    <string name="tile_send_clipboard">クリップボードを送信</string>
 </resources>

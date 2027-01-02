@@ -227,4 +227,17 @@
     <string name="notif_access_guide_message">1. 点击“打开通知使用权”并开启 BinderClip。\n\n2. 如果系统提示“受限设置”，请点击“打开应用信息”，点按右上角菜单 (⋮)，选择“允许受限设置”，然后返回并开启通知使用权。\n\nAndroid 15+ 会对通知监听服务隐藏一次性验证码。</string>
     <string name="open_notification_access">打开通知使用权</string>
     <string name="open_app_info">打开应用信息</string>
+    <string name="section_clipboard">剪贴板</string>
+    <string name="capture_mode_title">捕获模式</string>
+    <string name="capture_mode_root">自动（Root）</string>
+    <string name="capture_mode_shizuku">自动（Shizuku）</string>
+    <string name="capture_mode_manual">手动（点击、分享或磁贴）</string>
+    <string name="setting_clean_links">清理链接</string>
+    <string name="setting_clean_links_desc">同步前离线移除追踪参数</string>
+    <string name="setting_strip_image_metadata">移除图片元数据</string>
+    <string name="setting_strip_image_metadata_desc">从 JPEG、PNG、GIF 和 WebP 移除 EXIF 和 XMP</string>
+    <string name="setting_auto_clear_secrets">自动清除密钥（30 秒）</string>
+    <string name="setting_auto_clear_secrets_desc">拦截并清除 API 密钥、私钥、JWT、银行卡和敏感内容</string>
+    <string name="toast_secret_blocked">已拦截敏感内容 — 30 秒后清除</string>
+    <string name="tile_send_clipboard">发送剪贴板</string>
 </resources>

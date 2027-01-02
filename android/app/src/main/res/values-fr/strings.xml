@@ -227,4 +227,17 @@
     <string name="notif_access_guide_message">1. Touchez Ouvrir l’accès aux notifications puis activez BinderClip.\n\n2. Si Android affiche Paramètre restreint, ouvrez Infos sur l’application, touchez le menu (⋮), choisissez Autoriser les paramètres restreints puis revenez activer l’accès.\n\nAndroid 15+ masque les codes à usage unique.</string>
     <string name="open_notification_access">Ouvrir l’accès aux notifications</string>
     <string name="open_app_info">Ouvrir les infos</string>
+    <string name="section_clipboard">Presse-papiers</string>
+    <string name="capture_mode_title">Mode de capture</string>
+    <string name="capture_mode_root">Automatique (Root)</string>
+    <string name="capture_mode_shizuku">Automatique (Shizuku)</string>
+    <string name="capture_mode_manual">Manuel (Appui, Partage ou Tuile)</string>
+    <string name="setting_clean_links">Nettoyer les liens</string>
+    <string name="setting_clean_links_desc">Supprimer les traceurs hors ligne avant la synchronisation</string>
+    <string name="setting_strip_image_metadata">Supprimer les métadonnées d’image</string>
+    <string name="setting_strip_image_metadata_desc">Retirer EXIF et XMP des JPEG, PNG, GIF et WebP</string>
+    <string name="setting_auto_clear_secrets">Effacer les secrets (30 s)</string>
+    <string name="setting_auto_clear_secrets_desc">Bloquer et effacer clés API, clés privées, JWT, cartes et contenus sensibles</string>
+    <string name="toast_secret_blocked">Secret bloqué — effacement dans 30 s</string>
+    <string name="tile_send_clipboard">Envoyer le presse-papiers</string>
 </resources>

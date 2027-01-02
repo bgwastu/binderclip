@@ -226,4 +226,17 @@
     <string name="notif_access_guide_message">1. Tap Open Notification Access and toggle BinderClip on.\n\n2. If Android shows Restricted Setting, tap Open App Info, choose the menu (⋮), tap Allow restricted settings, then return and enable Notification Access.\n\nAndroid 15+ hides one-time passcodes from notification listeners.</string>
     <string name="open_notification_access">Open Notification Access</string>
     <string name="open_app_info">Open App Info</string>
+    <string name="section_clipboard">Clipboard</string>
+    <string name="capture_mode_title">Capture mode</string>
+    <string name="capture_mode_root">Automatic (Root)</string>
+    <string name="capture_mode_shizuku">Automatic (Shizuku)</string>
+    <string name="capture_mode_manual">Manual (Tap, Share, or Tile)</string>
+    <string name="setting_clean_links">Clean links</string>
+    <string name="setting_clean_links_desc">Strip tracking parameters offline before syncing</string>
+    <string name="setting_strip_image_metadata">Strip image metadata</string>
+    <string name="setting_strip_image_metadata_desc">Remove EXIF and XMP from JPEG, PNG, GIF, and WebP</string>
+    <string name="setting_auto_clear_secrets">Auto-clear secrets (30s)</string>
+    <string name="setting_auto_clear_secrets_desc">Block sync and clear API keys, private keys, JWTs, cards, and sensitive clips</string>
+    <string name="toast_secret_blocked">Secret blocked — clears in 30s</string>
+    <string name="tile_send_clipboard">Send clipboard</string>
 </resources>

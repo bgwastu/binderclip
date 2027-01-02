@@ -72,6 +72,9 @@ data class AppState(
     val notificationSyncEnabled: Boolean = false,
     val notificationListenerGranted: Boolean = false,
     val notificationMutedPackages: Set<String> = emptySet(),
+    val cleanLinksEnabled: Boolean = false,
+    val stripImageMetadataEnabled: Boolean = false,
+    val autoClearSecretsEnabled: Boolean = false,
 )
 
 object AppRuntime {
@@ -99,6 +102,9 @@ class BinderClipService : Service() {
         val ACTION_SET_AUTOSTART = "${BuildConfig.APPLICATION_ID}.SET_AUTOSTART"
         val ACTION_SET_NOTIFICATION_SYNC = "${BuildConfig.APPLICATION_ID}.SET_NOTIFICATION_SYNC"
         val ACTION_SET_NOTIFICATION_MUTE = "${BuildConfig.APPLICATION_ID}.SET_NOTIFICATION_MUTE"
+        val ACTION_SET_CLEAN_LINKS = "${BuildConfig.APPLICATION_ID}.SET_CLEAN_LINKS"
+        val ACTION_SET_STRIP_IMAGE_METADATA = "${BuildConfig.APPLICATION_ID}.SET_STRIP_IMAGE_METADATA"
+        val ACTION_SET_AUTO_CLEAR_SECRETS = "${BuildConfig.APPLICATION_ID}.SET_AUTO_CLEAR_SECRETS"
         const val EXTRA_PACKAGE_NAME = "package_name"
         const val EXTRA_MUTED = "muted"
         val ACTION_REFRESH_CAPABILITIES = "${BuildConfig.APPLICATION_ID}.REFRESH_CAPABILITIES"
@@ -280,6 +286,7 @@ class BinderClipService : Service() {
     /** Staging for a new pairing, so the Mac we already have survives a failed attempt. */
     private val pairingSwap = PairingSwap()
     private var pairingSwapTimeout: ScheduledFuture<*>? = null
+    private var secretClearFuture: ScheduledFuture<*>? = null
 
     @Volatile
     private var rootAvailable = false
@@ -652,6 +659,25 @@ class BinderClipService : Service() {
                 publishState()
             }
 
+            ACTION_SET_CLEAN_LINKS -> runServiceWork {
+                store.cleanLinksEnabled = intent?.getBooleanExtra("enabled", false) == true
+                publishState()
+            }
+
+            ACTION_SET_STRIP_IMAGE_METADATA -> runServiceWork {
+                store.stripImageMetadataEnabled = intent?.getBooleanExtra("enabled", false) == true
+                publishState()
+            }
+
+            ACTION_SET_AUTO_CLEAR_SECRETS -> runServiceWork {
+                store.autoClearSecretsEnabled = intent?.getBooleanExtra("enabled", false) == true
+                if (!store.autoClearSecretsEnabled) {
+                    secretClearFuture?.cancel(false)
+                    secretClearFuture = null
+                }
+                publishState()
+            }
+
             ACTION_REFRESH_CAPABILITIES -> runServiceWork {
                 ShizukuAccess.refresh()
                 applyClipboardAutomation()
@@ -694,6 +720,7 @@ class BinderClipService : Service() {
             stopping = true
             stopBackgroundPolling()
             networkDebounceFuture?.cancel(false)
+            secretClearFuture?.cancel(false)
             shizukuPausedNotice?.cancel(false)
             shizukuRebind?.cancel(false)
         }
@@ -929,32 +956,84 @@ class BinderClipService : Service() {
         return stamp
     }
 
+    private fun sanitizeOutbound(value: LocalClipboardContent, token: Long?, replaceLocal: Boolean): LocalClipboardContent? {
+        if (store.autoClearSecretsEnabled) {
+            val isSecret = when (value) {
+                is LocalClipboardContent.Text -> ClipboardSecretGuard.containsSecret(value.value)
+                else -> false
+            } || ClipboardSecretGuard.isSensitiveClip(clipboard.primaryClip?.description)
+            if (isSecret) {
+                scheduleSecretClear(token)
+                return null
+            }
+        }
+        return when (value) {
+            is LocalClipboardContent.Text -> if (!store.cleanLinksEnabled) value else {
+                val cleaned = LinkCleaner.cleanText(value.value)
+                if (cleaned != value.value) {
+                    if (replaceLocal) {
+                        val clip = ClipData.newPlainText("BinderClip", cleaned)
+                        clipboard.setPrimaryClip(clip)
+                        lastReadClipboardToken = clipboardToken(clip)
+                    }
+                    LocalClipboardContent.Text(cleaned)
+                } else value
+            }
+            is LocalClipboardContent.Image -> if (!store.stripImageMetadataEnabled) value else {
+                val scrubbed = ImageMetadataScrubber.scrub(value.value.data, value.value.mimeType)
+                if (!scrubbed.contentEquals(value.value.data)) {
+                    LocalClipboardContent.Image(ImagePayload(mimeType = value.value.mimeType, data = scrubbed))
+                } else value
+            }
+            LocalClipboardContent.Unsupported -> value
+        }
+    }
+
+    private fun scheduleSecretClear(expectedToken: Long?) {
+        secretClearFuture?.cancel(false)
+        toast(getString(R.string.toast_secret_blocked))
+        DiagnosticLog.info("Blocked sensitive clipboard item; scheduled clear")
+        secretClearFuture = reconnectExecutor.schedule({
+            runServiceWork {
+                val currentToken = clipboardToken(clipboard.primaryClip)
+                if (expectedToken == null || currentToken == expectedToken) {
+                    runCatching { clipboard.clearPrimaryClip() }
+                    currentClipboard = null
+                    lastReadFingerprint = null
+                    lastReadClipboardToken = null
+                }
+            }
+        }, ClipboardSecretGuard.AUTO_CLEAR_DELAY_MS, TimeUnit.MILLISECONDS)
+    }
+
     private fun captureClipboard(publish: Boolean = false) {
         if (!interactive || !(AppProfile.current.isDebug || uiVisible || automaticClipboardEnabled)) return
         if (debugBoardMirrorsRemote()) return
-        val value = ClipboardClassifier.read(this, clipboard)
+        val raw = ClipboardClassifier.read(this, clipboard)
         // A denied/locked read is not a user clearing the clipboard.
-        if (value == LocalClipboardContent.Unsupported && !AppProfile.current.isDebug && clipboard.primaryClip == null) return
+        if (raw == LocalClipboardContent.Unsupported && !AppProfile.current.isDebug && clipboard.primaryClip == null) return
         val token = clipboardToken(clipboard.primaryClip)
         val changed = hasObservedClipboard && token != null && lastReadClipboardToken != null && token != lastReadClipboardToken
         lastReadClipboardToken = token
+        val value = sanitizeOutbound(raw, token, replaceLocal = uiVisible) ?: return
         observeClipboard(value, force = changed, bootstrap = !hasObservedClipboard, publish = publish)
     }
 
     private fun sendCurrentClipboard(userInitiated: Boolean = false, fromCallback: Boolean = false) {
-        val value = ClipboardClassifier.read(this, clipboard)
-        val fingerprint = clipboardFingerprint(value)
+        val raw = ClipboardClassifier.read(this, clipboard)
+        val rawFingerprint = clipboardFingerprint(raw)
         val token = clipboardToken(clipboard.primaryClip)
-        if (!userInitiated && remoteClipboardEcho == fingerprint && token == remoteClipboardToken) {
+        if (!userInitiated && remoteClipboardEcho == rawFingerprint && token == remoteClipboardToken) {
             remoteClipboardEcho = null
-            lastReadFingerprint = fingerprint
+            lastReadFingerprint = rawFingerprint
             lastReadClipboardToken = token
             hasObservedClipboard = true
             return
         }
         remoteClipboardEcho = null
+        val value = sanitizeOutbound(raw, token, replaceLocal = userInitiated || uiVisible) ?: return
         val changed = fromCallback && (token == null || token != lastReadClipboardToken)
-        lastReadClipboardToken = token
+        lastReadClipboardToken = clipboardToken(clipboard.primaryClip) ?: token
         val stamp = observeClipboard(value, force = userInitiated || changed,
             bootstrap = !hasObservedClipboard && !fromCallback, publish = !userInitiated)
         if (userInitiated && stamp != null && value != LocalClipboardContent.Unsupported) {
@@ -1269,9 +1348,9 @@ class BinderClipService : Service() {
     }
 
     /** Shizuku reads the system clipboard even while BinderClip is in the background; it never writes it. */
-    private fun receiveShizukuClip(value: LocalClipboardContent, token: Long) = runServiceWork {
+    private fun receiveShizukuClip(rawValue: LocalClipboardContent, token: Long) = runServiceWork {
         if (!shizukuCaptureWanted()) return@runServiceWork
-        val fingerprint = clipboardFingerprint(value)
+        val fingerprint = clipboardFingerprint(rawValue)
         val previous = shizukuToken
         shizukuToken = token
         // Debug echoes land on the private board, never on the system clipboard.
@@ -1285,7 +1364,8 @@ class BinderClipService : Service() {
             }
         }
         // Unsupported content (files, empty clips) is never published as a clear.
-        if (value == LocalClipboardContent.Unsupported) return@runServiceWork
+        if (rawValue == LocalClipboardContent.Unsupported) return@runServiceWork
+        val value = sanitizeOutbound(rawValue, token, replaceLocal = false) ?: return@runServiceWork
         val changed = hasObservedClipboard && previous != null && token != previous
         observeClipboard(value, force = changed, bootstrap = !hasObservedClipboard)
     }
@@ -1370,6 +1450,9 @@ class BinderClipService : Service() {
             notificationSyncEnabled = store.notificationSyncEnabled,
             notificationListenerGranted = NotificationBridge.isPermissionGranted(this),
             notificationMutedPackages = store.notificationMutedPackages,
+            cleanLinksEnabled = store.cleanLinksEnabled,
+            stripImageMetadataEnabled = store.stripImageMetadataEnabled,
+            autoClearSecretsEnabled = store.autoClearSecretsEnabled,
         )
     }
 

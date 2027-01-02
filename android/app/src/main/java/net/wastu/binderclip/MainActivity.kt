@@ -119,7 +119,12 @@ class MainActivity : AppCompatActivity() {
         ShizukuAccess.initialize(this)
         startService(BinderClipService.ACTION_START)
         // Only on a fresh launch: a recreated activity would otherwise replay the same link.
-        if (savedInstanceState == null) intent?.dataString?.let(::offerPairingLink)
+        if (savedInstanceState == null) {
+            if (intent?.getBooleanExtra(ClipboardTileService.EXTRA_SEND_ON_OPEN, false) == true) {
+                window.decorView.post { startService(BinderClipService.ACTION_SEND_CURRENT) }
+            }
+            intent?.dataString?.let(::offerPairingLink)
+        }
         setContent {
             BinderClipTheme {
                 val state by AppRuntime.state.collectAsState()
@@ -179,6 +184,15 @@ class MainActivity : AppCompatActivity() {
                     },
                     onToggleNotificationSync = { enabled ->
                         startService(BinderClipService.ACTION_SET_NOTIFICATION_SYNC, enabled = enabled)
+                    },
+                    onToggleCleanLinks = { enabled ->
+                        startService(BinderClipService.ACTION_SET_CLEAN_LINKS, enabled = enabled)
+                    },
+                    onToggleStripImageMetadata = { enabled ->
+                        startService(BinderClipService.ACTION_SET_STRIP_IMAGE_METADATA, enabled = enabled)
+                    },
+                    onToggleAutoClearSecrets = { enabled ->
+                        startService(BinderClipService.ACTION_SET_AUTO_CLEAR_SECRETS, enabled = enabled)
                     },
                     onSetNotificationMute = { pkg, muted ->
                         ContextCompat.startForegroundService(
@@ -297,6 +311,9 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(ClipboardTileService.EXTRA_SEND_ON_OPEN, false)) {
+            window.decorView.post { startService(BinderClipService.ACTION_SEND_CURRENT) }
+        }
         intent.dataString?.let(::offerPairingLink)
     }
 
@@ -420,6 +437,9 @@ internal fun BinderClipScreen(
     onHotspot: (Boolean) -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
     onToggleNotificationSync: (Boolean) -> Unit = {},
+    onToggleCleanLinks: (Boolean) -> Unit = {},
+    onToggleStripImageMetadata: (Boolean) -> Unit = {},
+    onToggleAutoClearSecrets: (Boolean) -> Unit = {},
     onSetNotificationMute: (String, Boolean) -> Unit = { _, _ -> },
     onOpenNotificationListenerSettings: () -> Unit = {},
     onOpenAppInfo: () -> Unit = {},
@@ -562,6 +582,9 @@ internal fun BinderClipScreen(
                                 }
                             },
                             onManageNotificationApps = { showNotifApps = true },
+                            onToggleCleanLinks = onToggleCleanLinks,
+                            onToggleStripImageMetadata = onToggleStripImageMetadata,
+                            onToggleAutoClearSecrets = onToggleAutoClearSecrets,
                             onToggleAutostart = onToggleAutostart,
                             onManage = { selectedDevice = it },
                             onRequestBluetooth = onRequestBluetooth,
