@@ -255,6 +255,8 @@ internal fun SettingsScreen(
     missingPermissions: List<PermissionNeed>,
     onHotspot: (Boolean) -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
+    onToggleNotificationSync: (Boolean) -> Unit,
+    onManageNotificationApps: () -> Unit,
     onToggleAutostart: (Boolean) -> Unit,
     onManage: (RememberedPeer) -> Unit,
     onRequestBluetooth: () -> Unit,
@@ -332,6 +334,32 @@ internal fun SettingsScreen(
                         index = count - 1,
                         count = count,
                         onChanged = onToggleAutostart,
+                    )
+                }
+            }
+            if (state.peer != null) item {
+                SettingsGroup(R.string.section_notifications) {
+                    val count = 2
+                    PreferenceToggle(
+                        title = R.string.notif_sync_title,
+                        summary = when {
+                            !state.notificationSyncEnabled -> R.string.notif_sync_desc_off
+                            !state.notificationListenerGranted -> R.string.notif_sync_desc_permission
+                            else -> R.string.notif_sync_desc_on
+                        },
+                        icon = Icons.Rounded.Notifications,
+                        checked = state.notificationSyncEnabled,
+                        index = 0,
+                        count = count,
+                        onChanged = onToggleNotificationSync,
+                    )
+                    SettingsAction(
+                        icon = Icons.Rounded.NotificationsOff,
+                        label = R.string.notif_excluded_apps,
+                        onClick = onManageNotificationApps,
+                        index = 1,
+                        count = count,
+                        summary = R.string.notif_excluded_apps_summary,
                     )
                 }
             }

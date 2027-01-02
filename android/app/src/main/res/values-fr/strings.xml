@@ -213,4 +213,18 @@
     <string name="lock_failed">Impossible de confirmer le verrouillage du Mac.</string>
     <string name="ring_overlay">Bouton d’arrêt flottant</string>
     <string name="ring_overlay_desc">Affichez Arrêter la sonnerie par-dessus les autres applications quand le Mac fait sonner ce téléphone.</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="notif_sync_title">Synchroniser les notifications avec le Mac</string>
+    <string name="notif_sync_desc_off">Affichez et répondez aux notifications depuis votre Mac via Wi-Fi ou mesh. Bluetooth n’est pas pris en charge.</string>
+    <string name="notif_sync_desc_on">Synchronisation via Wi-Fi ou mesh. Android 15+ masque les codes à usage unique.</string>
+    <string name="notif_sync_desc_permission">Autorisez l’accès aux notifications pour les afficher sur votre Mac.</string>
+    <string name="notif_excluded_apps">Applications exclues</string>
+    <string name="notif_excluded_apps_summary">Choisir les apps dont les notifications restent sur ce téléphone</string>
+    <string name="notif_excluded_apps_desc">Les apps cochées ne seront pas envoyées sur votre Mac.</string>
+    <string name="perm_notification_access">Accès aux notifications</string>
+    <string name="perm_notification_access_desc">Requis pour synchroniser les notifications et réponses avec votre Mac.</string>
+    <string name="notif_access_guide_title">Autoriser l’accès aux notifications</string>
+    <string name="notif_access_guide_message">1. Touchez Ouvrir l’accès aux notifications puis activez BinderClip.\n\n2. Si Android affiche Paramètre restreint, ouvrez Infos sur l’application, touchez le menu (⋮), choisissez Autoriser les paramètres restreints puis revenez activer l’accès.\n\nAndroid 15+ masque les codes à usage unique.</string>
+    <string name="open_notification_access">Ouvrir l’accès aux notifications</string>
+    <string name="open_app_info">Ouvrir les infos</string>
 </resources>

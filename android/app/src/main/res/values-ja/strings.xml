@@ -213,4 +213,18 @@
     <string name="lock_failed">Macのロックを確認できませんでした。</string>
     <string name="ring_overlay">停止ボタンのフローティング表示</string>
     <string name="ring_overlay_desc">Mac からこの端末を鳴らしたときに、他のアプリの上に「音を止める」を表示します。</string>
+    <string name="section_notifications">通知</string>
+    <string name="notif_sync_title">通知を Mac に同期</string>
+    <string name="notif_sync_desc_off">Wi-Fi またはメッシュ経由で Mac から通知の確認と返信ができます。Bluetooth には非対応です。</string>
+    <string name="notif_sync_desc_on">Wi-Fi またはメッシュで同期中です。Android 15 以降ではワンタイムコードは非表示になります。</string>
+    <string name="notif_sync_desc_permission">Mac に通知を表示するには通知へのアクセスを許可してください。</string>
+    <string name="notif_excluded_apps">除外するアプリ</string>
+    <string name="notif_excluded_apps_summary">このスマートフォンにのみ通知を残すアプリを選択</string>
+    <string name="notif_excluded_apps_desc">チェックしたアプリの通知は Mac に送信されません。</string>
+    <string name="perm_notification_access">通知へのアクセス</string>
+    <string name="perm_notification_access_desc">通知と返信を Mac に同期するために必要です。</string>
+    <string name="notif_access_guide_title">通知へのアクセスを許可</string>
+    <string name="notif_access_guide_message">1. 「通知へのアクセスを開く」をタップし、BinderClip をオンにしてください。\n\n2. 「制限付き設定」が表示された場合は、「アプリ情報を開く」をタップしてメニュー (⋮) から「制限付き設定を許可」を選び、戻って有効にしてください。\n\nAndroid 15 以降ではワンタイムコードは非表示になります。</string>
+    <string name="open_notification_access">通知へのアクセスを開く</string>
+    <string name="open_app_info">アプリ情報を開く</string>
 </resources>

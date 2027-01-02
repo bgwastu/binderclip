@@ -213,4 +213,18 @@
     <string name="lock_failed">Tidak dapat memastikan Mac terkunci.</string>
     <string name="ring_overlay">Tombol berhenti mengambang</string>
     <string name="ring_overlay_desc">Tampilkan Hentikan dering di atas aplikasi lain saat Mac membunyikan ponsel ini.</string>
+    <string name="section_notifications">Notifikasi</string>
+    <string name="notif_sync_title">Sinkronkan notifikasi ke Mac</string>
+    <string name="notif_sync_desc_off">Tampilkan dan balas notifikasi dari Mac melalui Wi-Fi atau mesh. Bluetooth tidak didukung.</string>
+    <string name="notif_sync_desc_on">Aktif melalui Wi-Fi atau mesh. Android 15+ menyembunyikan kode sekali pakai dari listener.</string>
+    <string name="notif_sync_desc_permission">Izinkan Akses Notifikasi untuk menampilkan notifikasi di Mac Anda.</string>
+    <string name="notif_excluded_apps">Aplikasi yang dikecualikan</string>
+    <string name="notif_excluded_apps_summary">Pilih aplikasi yang notifikasinya tetap di ponsel ini</string>
+    <string name="notif_excluded_apps_desc">Aplikasi yang dicentang tidak akan ditampilkan di Mac Anda.</string>
+    <string name="perm_notification_access">Akses Notifikasi</string>
+    <string name="perm_notification_access_desc">Diperlukan untuk menyinkronkan notifikasi dan balasan ke Mac Anda.</string>
+    <string name="notif_access_guide_title">Izinkan Akses Notifikasi</string>
+    <string name="notif_access_guide_message">1. Ketuk Buka Akses Notifikasi lalu aktifkan BinderClip.\n\n2. Jika Android menampilkan Setelan Terbatas, ketuk Buka Info Aplikasi, pilih menu (⋮), ketuk Izinkan setelan terbatas, lalu kembali dan aktifkan Akses Notifikasi.\n\nAndroid 15+ menyembunyikan kode OTP dari listener notifikasi.</string>
+    <string name="open_notification_access">Buka Akses Notifikasi</string>
+    <string name="open_app_info">Buka Info Aplikasi</string>
 </resources>

@@ -213,4 +213,18 @@
     <string name="lock_failed">No se pudo confirmar el bloqueo del Mac.</string>
     <string name="ring_overlay">Botón flotante para detener</string>
     <string name="ring_overlay_desc">Muestra Detener sonido sobre otras apps cuando el Mac haga sonar este teléfono.</string>
+    <string name="section_notifications">Notificaciones</string>
+    <string name="notif_sync_title">Sincronizar notificaciones con el Mac</string>
+    <string name="notif_sync_desc_off">Muestra y responde notificaciones desde tu Mac por Wi-Fi o malla. Bluetooth no es compatible.</string>
+    <string name="notif_sync_desc_on">Activo por Wi-Fi o malla. Android 15+ oculta códigos de un solo uso a los oyentes.</string>
+    <string name="notif_sync_desc_permission">Permite el acceso a notificaciones para mostrarlas en tu Mac.</string>
+    <string name="notif_excluded_apps">Aplicaciones excluidas</string>
+    <string name="notif_excluded_apps_summary">Elige las apps cuyas notificaciones se quedan en este teléfono</string>
+    <string name="notif_excluded_apps_desc">Las apps marcadas no se mostrarán en tu Mac.</string>
+    <string name="perm_notification_access">Acceso a notificaciones</string>
+    <string name="perm_notification_access_desc">Necesario para sincronizar notificaciones y respuestas con tu Mac.</string>
+    <string name="notif_access_guide_title">Permitir acceso a notificaciones</string>
+    <string name="notif_access_guide_message">1. Toca Abrir acceso a notificaciones y activa BinderClip.\n\n2. Si Android muestra Ajuste restringido, toca Abrir info de la app, elige el menú (⋮), toca Permitir ajustes restringidos y vuelve para activar el acceso.\n\nAndroid 15+ oculta códigos de un solo uso.</string>
+    <string name="open_notification_access">Abrir acceso a notificaciones</string>
+    <string name="open_app_info">Abrir info de la app</string>
 </resources>

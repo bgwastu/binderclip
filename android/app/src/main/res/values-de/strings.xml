@@ -213,4 +213,18 @@
     <string name="lock_failed">Die Mac-Sperre konnte nicht bestätigt werden.</string>
     <string name="ring_overlay">Schwebende Stopp-Taste</string>
     <string name="ring_overlay_desc">Zeigt „Klingeln stoppen“ über anderen Apps, wenn der Mac dieses Telefon klingeln lässt.</string>
+    <string name="section_notifications">Benachrichtigungen</string>
+    <string name="notif_sync_title">Benachrichtigungen mit Mac synchronisieren</string>
+    <string name="notif_sync_desc_off">Benachrichtigungen über WLAN oder Mesh auf dem Mac anzeigen und beantworten. Bluetooth wird nicht unterstützt.</string>
+    <string name="notif_sync_desc_on">Synchronisierung über WLAN oder Mesh. Android 15+ blendet Einmalcodes aus.</string>
+    <string name="notif_sync_desc_permission">Erlaube den Benachrichtigungszugriff, um Benachrichtigungen auf deinem Mac anzuzeigen.</string>
+    <string name="notif_excluded_apps">Ausgeschlossene Apps</string>
+    <string name="notif_excluded_apps_summary">Apps wählen, deren Benachrichtigungen auf diesem Telefon bleiben</string>
+    <string name="notif_excluded_apps_desc">Ausgewählte Apps werden nicht an deinen Mac gesendet.</string>
+    <string name="perm_notification_access">Benachrichtigungszugriff</string>
+    <string name="perm_notification_access_desc">Erforderlich, um Benachrichtigungen und Antworten mit deinem Mac zu synchronisieren.</string>
+    <string name="notif_access_guide_title">Benachrichtigungszugriff erlauben</string>
+    <string name="notif_access_guide_message">1. Tippe auf Benachrichtigungszugriff öffnen und aktiviere BinderClip.\n\n2. Wenn Android Eingeschränkte Einstellung anzeigt, öffne App-Info, tippe auf das Menü (⋮), wähle Eingeschränkte Einstellungen zulassen und aktiviere den Zugriff danach erneut.\n\nAndroid 15+ blendet Einmalcodes aus.</string>
+    <string name="open_notification_access">Benachrichtigungszugriff öffnen</string>
+    <string name="open_app_info">App-Info öffnen</string>
 </resources>

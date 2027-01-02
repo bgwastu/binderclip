@@ -213,4 +213,18 @@
     <string name="lock_failed">Не удалось подтвердить блокировку Mac.</string>
     <string name="ring_overlay">Плавающая кнопка остановки</string>
     <string name="ring_overlay_desc">Показывать кнопку «Остановить звонок» поверх других приложений, когда Mac включает звонок.</string>
+    <string name="section_notifications">Уведомления</string>
+    <string name="notif_sync_title">Синхронизировать уведомления с Mac</string>
+    <string name="notif_sync_desc_off">Просмотр и ответы на уведомления с Mac по Wi-Fi или mesh. Bluetooth не поддерживается.</string>
+    <string name="notif_sync_desc_on">Синхронизация по Wi-Fi или mesh. Android 15+ скрывает одноразовые коды.</string>
+    <string name="notif_sync_desc_permission">Разрешите доступ к уведомлениям, чтобы показывать их на Mac.</string>
+    <string name="notif_excluded_apps">Исключённые приложения</string>
+    <string name="notif_excluded_apps_summary">Выберите приложения, уведомления которых останутся на телефоне</string>
+    <string name="notif_excluded_apps_desc">Отмеченные приложения не будут передаваться на Mac.</string>
+    <string name="perm_notification_access">Доступ к уведомлениям</string>
+    <string name="perm_notification_access_desc">Необходим для синхронизации уведомлений и ответов с Mac.</string>
+    <string name="notif_access_guide_title">Разрешить доступ к уведомлениям</string>
+    <string name="notif_access_guide_message">1. Нажмите «Открыть доступ к уведомлениям» и включите BinderClip.\n\n2. Если Android покажет «Ограниченная настройка», откройте сведения о приложении, нажмите меню (⋮), выберите «Разрешить ограниченные настройки» и снова включите доступ.\n\nAndroid 15+ скрывает одноразовые коды от слушателей уведомлений.</string>
+    <string name="open_notification_access">Открыть доступ к уведомлениям</string>
+    <string name="open_app_info">Открыть о приложении</string>
 </resources>

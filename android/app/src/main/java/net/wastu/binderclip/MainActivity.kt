@@ -53,6 +53,8 @@ import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -203,6 +205,28 @@ class MainActivity : AppCompatActivity() {
                             BinderClipService.ACTION_SET_BT_FALLBACK,
                             enabled = enabled
                         )
+                    },
+                    onToggleNotificationSync = { enabled ->
+                        startService(BinderClipService.ACTION_SET_NOTIFICATION_SYNC, enabled = enabled)
+                    },
+                    onSetNotificationMute = { pkg, muted ->
+                        ContextCompat.startForegroundService(
+                            this,
+                            Intent(this, BinderClipService::class.java)
+                                .setAction(BinderClipService.ACTION_SET_NOTIFICATION_MUTE)
+                                .putExtra(BinderClipService.EXTRA_PACKAGE_NAME, pkg)
+                                .putExtra(BinderClipService.EXTRA_MUTED, muted),
+                        )
+                    },
+                    onOpenNotificationListenerSettings = {
+                        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                        if (intent.resolveActivity(packageManager) != null) startActivity(intent)
+                        else startActivity(Intent(Settings.ACTION_SETTINGS))
+                    },
+                    onOpenAppInfo = {
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", packageName, null)
+                        })
                     },
                     onToggleAutostart = { enabled ->
                         startService(
@@ -424,6 +448,10 @@ internal fun BinderClipScreen(
     onReconnect: () -> Unit,
     onHotspot: (Boolean) -> Unit,
     onToggleBtFallback: (Boolean) -> Unit,
+    onToggleNotificationSync: (Boolean) -> Unit = {},
+    onSetNotificationMute: (String, Boolean) -> Unit = { _, _ -> },
+    onOpenNotificationListenerSettings: () -> Unit = {},
+    onOpenAppInfo: () -> Unit = {},
     onToggleAutostart: (Boolean) -> Unit = {},
     onRequestBluetooth: () -> Unit,
     onRemove: (String) -> Unit,
@@ -436,6 +464,8 @@ internal fun BinderClipScreen(
     var showSetup by rememberSaveable { mutableStateOf(false) }
     val screenState = rememberSaveableStateHolder()
     var showLogs by remember { mutableStateOf(false) }
+    var showNotifGuide by remember { mutableStateOf(false) }
+    var showNotifApps by remember { mutableStateOf(false) }
     val diagnosticEvents = if (showLogs) DiagnosticLog.events.collectAsState().value else emptyList()
     permissionRevision.hashCode()
 
@@ -463,6 +493,14 @@ internal fun BinderClipScreen(
                 R.string.perm_bluetooth_desc,
                 Icons.Outlined.Settings,
                 onRequestBluetooth
+            )
+        )
+        if (state.peer != null && state.notificationSyncEnabled && !state.notificationListenerGranted) add(
+            PermissionNeed(
+                R.string.perm_notification_access,
+                R.string.perm_notification_access_desc,
+                Icons.Outlined.Notifications,
+                { showNotifGuide = true }
             )
         )
     }
@@ -544,6 +582,15 @@ internal fun BinderClipScreen(
                             missingPermissions = missingPermissions,
                             onHotspot = onHotspot,
                             onToggleBtFallback = onToggleBtFallback,
+                            onToggleNotificationSync = { enabled ->
+                                if (enabled && !state.notificationListenerGranted) {
+                                    onToggleNotificationSync(true)
+                                    showNotifGuide = true
+                                } else {
+                                    onToggleNotificationSync(enabled)
+                                }
+                            },
+                            onManageNotificationApps = { showNotifApps = true },
                             onToggleAutostart = onToggleAutostart,
                             onManage = { selectedDevice = it },
                             onRequestBluetooth = onRequestBluetooth,
@@ -575,6 +622,39 @@ internal fun BinderClipScreen(
         }
     }
 
+    if (showNotifGuide) {
+        AlertDialog(
+            onDismissRequest = { showNotifGuide = false },
+            icon = { Icon(Icons.Outlined.Notifications, null) },
+            title = { Text(stringResource(R.string.notif_access_guide_title)) },
+            text = { Text(stringResource(R.string.notif_access_guide_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotifGuide = false
+                    onOpenNotificationListenerSettings()
+                }) { Text(stringResource(R.string.open_notification_access)) }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        showNotifGuide = false
+                        onOpenAppInfo()
+                    }) { Text(stringResource(R.string.open_app_info)) }
+                    TextButton(onClick = { showNotifGuide = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            },
+        )
+    }
+    if (showNotifApps) {
+        SettingsSheet(onDismiss = { showNotifApps = false }) {
+            ExcludedAppsSheet(
+                mutedPackages = state.notificationMutedPackages,
+                onToggle = onSetNotificationMute,
+            )
+        }
+    }
     if (showLogs) {
         var logQuery by remember { mutableStateOf("") }
         var selectedFilter by remember { mutableStateOf<DiagnosticLevel?>(null) }
@@ -939,6 +1019,74 @@ private fun TabList(pages: List<MacPage>, loading: Boolean, refresh: () -> Unit,
                             style = MaterialTheme.typography.titleSmall)
                         Text(page.domain, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class LaunchableApp(val packageName: String, val label: String)
+
+@Composable
+private fun ExcludedAppsSheet(mutedPackages: Set<String>, onToggle: (String, Boolean) -> Unit) {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var apps by remember { mutableStateOf<List<LaunchableApp>?>(null) }
+    LaunchedEffect(Unit) {
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pm = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            pm.queryIntentActivities(intent, 0)
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                    if (pkg == context.packageName) return@mapNotNull null
+                    val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(pkg)
+                    LaunchableApp(pkg, label)
+                }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase() }
+        }
+        apps = loaded
+    }
+    val filtered = remember(apps, query) {
+        apps.orEmpty().filter {
+            query.isBlank() || it.label.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true)
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.notif_excluded_apps))
+        Text(stringResource(R.string.notif_excluded_apps_desc),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.search)) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.large,
+        )
+        if (apps == null) {
+            Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
+            }
+        } else {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(filtered.size) { index ->
+                    val app = filtered[index]
+                    val excluded = app.packageName in mutedPackages
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onToggle(app.packageName, !excluded) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Checkbox(checked = excluded, onCheckedChange = { onToggle(app.packageName, it) })
+                        Column(Modifier.weight(1f)) {
+                            Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+                            Text(app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

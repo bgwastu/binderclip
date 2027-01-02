@@ -212,4 +212,18 @@
     <string name="lock_failed">Couldn’t confirm that the Mac locked.</string>
     <string name="ring_overlay">Floating Stop button</string>
     <string name="ring_overlay_desc">Show Stop ringing over other apps when your Mac rings this phone.</string>
+    <string name="section_notifications">Notifications</string>
+    <string name="notif_sync_title">Sync notifications to Mac</string>
+    <string name="notif_sync_desc_off">Mirror notifications and reply from your Mac over Wi-Fi or mesh. Bluetooth is unsupported.</string>
+    <string name="notif_sync_desc_on">Mirroring over Wi-Fi or mesh. Android 15+ hides one-time codes from listeners.</string>
+    <string name="notif_sync_desc_permission">Allow Notification Access to mirror notifications to your Mac.</string>
+    <string name="notif_excluded_apps">Excluded apps</string>
+    <string name="notif_excluded_apps_summary">Choose apps whose notifications stay on this phone</string>
+    <string name="notif_excluded_apps_desc">Checked apps will not be mirrored to your Mac.</string>
+    <string name="perm_notification_access">Notification Access</string>
+    <string name="perm_notification_access_desc">Required to mirror notifications and replies to your Mac.</string>
+    <string name="notif_access_guide_title">Allow Notification Access</string>
+    <string name="notif_access_guide_message">1. Tap Open Notification Access and toggle BinderClip on.\n\n2. If Android shows Restricted Setting, tap Open App Info, choose the menu (⋮), tap Allow restricted settings, then return and enable Notification Access.\n\nAndroid 15+ hides one-time passcodes from notification listeners.</string>
+    <string name="open_notification_access">Open Notification Access</string>
+    <string name="open_app_info">Open App Info</string>
 </resources>

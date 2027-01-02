@@ -213,4 +213,18 @@
     <string name="lock_failed">无法确认 Mac 是否已锁定。</string>
     <string name="ring_overlay">悬浮停止按钮</string>
     <string name="ring_overlay_desc">当 Mac 让此手机响铃时，在其他应用上方显示“停止响铃”。</string>
+    <string name="section_notifications">通知</string>
+    <string name="notif_sync_title">同步通知到 Mac</string>
+    <string name="notif_sync_desc_off">通过 Wi-Fi 或组网在 Mac 上查看和回复通知。不支持蓝牙。</string>
+    <string name="notif_sync_desc_on">正在通过 Wi-Fi 或组网同步。Android 15+ 会隐藏一次性验证码。</string>
+    <string name="notif_sync_desc_permission">允许通知使用权以将通知同步到 Mac。</string>
+    <string name="notif_excluded_apps">已排除的应用</string>
+    <string name="notif_excluded_apps_summary">选择仅保留在此手机上的应用通知</string>
+    <string name="notif_excluded_apps_desc">勾选的应用不会同步到你的 Mac。</string>
+    <string name="perm_notification_access">通知使用权</string>
+    <string name="perm_notification_access_desc">用于将通知和回复同步到 Mac。</string>
+    <string name="notif_access_guide_title">允许通知使用权</string>
+    <string name="notif_access_guide_message">1. 点击“打开通知使用权”并开启 BinderClip。\n\n2. 如果系统提示“受限设置”，请点击“打开应用信息”，点按右上角菜单 (⋮)，选择“允许受限设置”，然后返回并开启通知使用权。\n\nAndroid 15+ 会对通知监听服务隐藏一次性验证码。</string>
+    <string name="open_notification_access">打开通知使用权</string>
+    <string name="open_app_info">打开应用信息</string>
 </resources>
