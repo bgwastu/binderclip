@@ -1432,15 +1432,11 @@ class BinderClipService : Service() {
 
     // MARK: - Network Monitor
 
+    private val activeNetworks = HashSet<Network>()
+
     /** Wi-Fi, Ethernet, or VPN (mesh) can carry the WebSocket; cellular alone cannot reach the Mac. */
     private fun refreshNetworkAvailable() {
-        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        networkAvailable = connectivity.allNetworks.any { net ->
-            val caps = connectivity.getNetworkCapabilities(net) ?: return@any false
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-        }
+        networkAvailable = synchronized(activeNetworks) { activeNetworks.isNotEmpty() }
     }
 
     private fun registerNetworkCallback() {
@@ -1456,17 +1452,21 @@ class BinderClipService : Service() {
 
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                synchronized(activeNetworks) { activeNetworks.add(network) }
                 networkAvailable = true
                 scheduleNetworkReconnect("network_available")
             }
 
             override fun onLost(network: Network) {
+                networkAvailable = synchronized(activeNetworks) {
+                    activeNetworks.remove(network)
+                    activeNetworks.isNotEmpty()
+                }
                 scheduleNetworkReconnect("network_lost")
             }
         }
         networkCallback = cb
         connectivity.registerNetworkCallback(request, cb)
-        refreshNetworkAvailable()
     }
 
     @Synchronized private fun scheduleNetworkReconnect(reason: String) {
@@ -1492,5 +1492,7 @@ class BinderClipService : Service() {
             runCatching { connectivity.unregisterNetworkCallback(it) }
             networkCallback = null
         }
+        synchronized(activeNetworks) { activeNetworks.clear() }
+        networkAvailable = false
     }
 }

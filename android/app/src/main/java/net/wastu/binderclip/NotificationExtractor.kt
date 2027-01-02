@@ -221,11 +221,11 @@ internal object NotificationExtractor {
             val canvas = Canvas(bitmap)
             drawable.setBounds(0, 0, size, size)
             drawable.draw(canvas)
-            var bytes = compress(bitmap, size)
+            var bytes = compress(bitmap)
             if (bytes.size > NotificationLimits.MAX_ICON_BYTES) {
                 val smaller = Bitmap.createScaledBitmap(bitmap, 64, 64, true)
                 try {
-                    bytes = compress(smaller, 64)
+                    bytes = compress(smaller)
                 } finally {
                     if (smaller !== bitmap) smaller.recycle()
                 }
@@ -236,7 +236,7 @@ internal object NotificationExtractor {
         }
     }.getOrNull()
 
-    private fun compress(bitmap: Bitmap, @Suppress("UNUSED_PARAMETER") size: Int): ByteArray =
+    private fun compress(bitmap: Bitmap): ByteArray =
         ByteArrayOutputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             out.toByteArray()
